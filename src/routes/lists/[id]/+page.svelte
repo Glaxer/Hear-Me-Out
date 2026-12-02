@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import { page } from "$app/state";
+	import Avatar from "$lib/components/Avatar.svelte";
 	import ExportImage from "$lib/components/ExportImage.svelte";
 	import HotTakes from "$lib/components/HotTakes.svelte";
 	import SocialMeta from "$lib/components/SocialMeta.svelte";
@@ -105,7 +106,13 @@
 	<div>
 		<p class="muted crumbs">
 			<a href="/templates/{data.template.id}">{data.template.title}</a> · by
-			{data.list.profiles?.username ?? "someone"}
+			<span class="byline"
+				><Avatar
+					name={data.list.profiles?.username}
+					path={data.list.profiles?.avatar_path}
+					size={22}
+				/>{data.list.profiles?.username ?? "someone"}</span
+			>
 			{#if chip}<span class="chip">{chip}</span>{/if}
 		</p>
 		<h1>{data.list.title}</h1>
@@ -206,6 +213,12 @@
 </div>
 
 <style>
+	.byline {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		vertical-align: middle;
+	}
 	.head {
 		display: flex;
 		justify-content: space-between;

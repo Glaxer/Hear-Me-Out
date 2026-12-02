@@ -1,5 +1,5 @@
 import { fail, redirect } from "@sveltejs/kit";
-import { IMAGE_BUCKET } from "$lib/images";
+import { AVATAR_BUCKET, IMAGE_BUCKET } from "$lib/images";
 import {
 	enabledOAuthProviders,
 	hasPassword,
@@ -44,9 +44,13 @@ export const load: PageServerLoad = async ({ locals, fetch }) => {
 	};
 };
 
-/** Removes every image in the user's storage folder (best effort, in pages of 1000). */
-async function deleteAllImages(supabase: SupabaseClient, userId: string) {
-	const bucket = supabase.storage.from(IMAGE_BUCKET);
+/** Removes every file in the user's folder of a bucket (best effort, in pages of 1000). */
+async function deleteAllImages(
+	supabase: SupabaseClient,
+	userId: string,
+	bucketName: string
+) {
+	const bucket = supabase.storage.from(bucketName);
 	for (let round = 0; round < 50; round++) {
 		const { data, error } = await bucket.list(userId, { limit: 1000 });
 		if (error || !data || data.length === 0) return;
@@ -57,7 +61,62 @@ async function deleteAllImages(supabase: SupabaseClient, userId: string) {
 	}
 }
 
+/** Saves the new picture and deletes every other file in the user's avatar folder. */
+async function setAvatar(
+	supabase: SupabaseClient,
+	userId: string,
+	path: string | null
+) {
+	const { error } = await supabase
+		.from("profiles")
+		.update({ avatar_path: path })
+		.eq("id", userId);
+	if (error) return error;
+	// Also catches uploads whose save failed earlier
+	const bucket = supabase.storage.from(AVATAR_BUCKET);
+	const { data: files } = await bucket.list(userId, { limit: 100 });
+	const unused = (files ?? [])
+		.map((f) => `${userId}/${f.name}`)
+		.filter((p) => p !== path);
+	if (unused.length) await bucket.remove(unused);
+	return null;
+}
+
 export const actions: Actions = {
+	avatar: async ({ request, locals }) => {
+		const user = locals.user;
+		if (!user) redirect(303, "/login?redirectTo=/me/settings");
+
+		const path = String((await request.formData()).get("path") ?? "");
+		const ownFile = new RegExp(`^${user.id}/[0-9a-f-]{36}\\.(webp|jpg)$`).test(
+			path
+		);
+		if (!ownFile)
+			return fail(400, {
+				section: "avatar",
+				error: "That picture couldn’t be saved. Please try again."
+			});
+
+		if (await setAvatar(locals.supabase, user.id, path))
+			return fail(500, {
+				section: "avatar",
+				error: "Could not save your picture. Please try again."
+			});
+		return { section: "avatar", success: "Profile picture updated." };
+	},
+
+	removeAvatar: async ({ locals }) => {
+		const user = locals.user;
+		if (!user) redirect(303, "/login?redirectTo=/me/settings");
+
+		if (await setAvatar(locals.supabase, user.id, null))
+			return fail(500, {
+				section: "avatar",
+				error: "Could not remove your picture. Please try again."
+			});
+		return { section: "avatar", success: "Profile picture removed." };
+	},
+
 	username: async ({ request, locals }) => {
 		const user = locals.user;
 		if (!user) redirect(303, "/login?redirectTo=/me/settings");
@@ -220,7 +279,10 @@ export const actions: Actions = {
 
 		// Then the images: the login token stays valid for a short while after the account is gone,
 		// which is enough to clear the user's own storage folder (the database can't remove storage files)
-		await deleteAllImages(locals.supabase, user.id);
+		await Promise.all([
+			deleteAllImages(locals.supabase, user.id, IMAGE_BUCKET),
+			deleteAllImages(locals.supabase, user.id, AVATAR_BUCKET)
+		]);
 
 		// Clear the login cookies on this device
 		await locals.supabase.auth.signOut({ scope: "local" });

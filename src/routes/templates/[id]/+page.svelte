@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import { page } from "$app/state";
+	import Avatar from "$lib/components/Avatar.svelte";
 	import ItemTile from "$lib/components/ItemTile.svelte";
 	import ShareLink from "$lib/components/ShareLink.svelte";
 	import SocialMeta from "$lib/components/SocialMeta.svelte";
@@ -65,8 +66,13 @@
 					>{formatChip(data.template.format)}</span
 				>{/if}
 			{#if unlisted}<span class="chip">Link only</span>{/if}
-			<span class="muted"
-				>by {data.template.profiles?.username ?? "someone"}</span
+			<span class="muted byline"
+				>by <Avatar
+					name={data.template.profiles?.username}
+					path={data.template.profiles?.avatar_path}
+					size={22}
+				/>
+				{data.template.profiles?.username ?? "someone"}</span
 			>
 		</p>
 		<h1>{data.template.title}</h1>
@@ -352,7 +358,13 @@
 				>
 					<div class="list-card-head">
 						<strong>{list.title}</strong>
-						<span class="muted">{list.profiles?.username ?? "someone"}</span>
+						<span class="muted byline"
+							><Avatar
+								name={list.profiles?.username}
+								path={list.profiles?.avatar_path}
+								size={22}
+							/>{list.profiles?.username ?? "someone"}</span
+						>
 					</div>
 					<div class="preview" aria-hidden={!data.revealed}>
 						<RankingPreview
@@ -377,6 +389,12 @@
 </section>
 
 <style>
+	.byline {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		vertical-align: middle;
+	}
 	.peek-note {
 		display: flex;
 		justify-content: space-between;
@@ -514,7 +532,7 @@
 		display: flex;
 		justify-content: space-between;
 		gap: 8px;
-		align-items: baseline;
+		align-items: center;
 	}
 	@media (max-width: 640px) {
 		/* Phones: buttons side by side, wrapping as needed, instead of a ragged column */

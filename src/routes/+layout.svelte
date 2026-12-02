@@ -7,6 +7,7 @@
 	import { env } from "$env/dynamic/public";
 	import { afterNavigate, replaceState } from "$app/navigation";
 	import { page } from "$app/state";
+	import Avatar from "$lib/components/Avatar.svelte";
 	import Toaster from "$lib/components/Toaster.svelte";
 	import { tooltip } from "$lib/tooltip";
 	import { REDIRECT_TOASTS, toast } from "$lib/toast.svelte";
@@ -75,7 +76,7 @@
 					aria-label="{data.username ?? 'My page'}: my page"
 					use:tooltip={data.username ?? "My page"}
 				>
-					{(data.username ?? "?").slice(0, 2).toUpperCase()}
+					<Avatar name={data.username} path={data.avatarPath} size={36} />
 				</a>
 			{:else}
 				<a href="/login">Log in</a>

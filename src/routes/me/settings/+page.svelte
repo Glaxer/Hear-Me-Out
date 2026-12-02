@@ -2,7 +2,11 @@
 	import { toastFormError } from "$lib/formErrors.svelte";
 	import { toast } from "$lib/toast.svelte";
 	import { enhance } from "$app/forms";
+	import { tick } from "svelte";
 	import { MIN_PASSWORD_LENGTH } from "$lib/validation";
+	import Avatar from "$lib/components/Avatar.svelte";
+	import AvatarCropper from "$lib/components/AvatarCropper.svelte";
+	import { ImageError, uploadAvatarBlob } from "$lib/upload";
 	import type { ActionData, PageData } from "./$types";
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -41,6 +45,43 @@
 		};
 	}
 
+	let avatarForm = $state<HTMLFormElement>();
+	let avatarPath = $state("");
+
+	let cropper = $state<ReturnType<typeof AvatarCropper>>();
+
+	async function pickAvatar(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = "";
+		if (!file) return;
+		try {
+			await cropper?.open(file);
+		} catch (e) {
+			toast(
+				e instanceof ImageError
+					? `That picture didn’t work: ${e.message}.`
+					: "Could not open your picture. Please try again.",
+				"error"
+			);
+		}
+	}
+
+	async function uploadAvatar(blob: Blob) {
+		if (!data.user) return;
+		busy = "avatar";
+		try {
+			avatarPath = await uploadAvatarBlob(data.user.id, blob);
+		} catch {
+			busy = null;
+			toast("Could not upload your picture. Please try again.", "error");
+			return;
+		}
+		// The hidden input only gets the new path once the page has updated
+		await tick();
+		avatarForm?.requestSubmit();
+	}
+
 	const NAMES: Record<string, string> = {
 		google: "Google",
 		discord: "Discord"
@@ -59,6 +100,51 @@
 
 <p class="muted back"><a href="/me">← My page</a></p>
 <h1>Settings</h1>
+
+<section class="card setting">
+	<h2>Profile picture</h2>
+	<p class="muted">Shown next to your name.</p>
+	<div class="avatar-row">
+		<Avatar name={data.username} path={data.avatarPath} size={80} />
+		<div class="row">
+			<label class="btn btn-secondary btn-small" aria-disabled={!!busy}>
+				{busy === "avatar"
+					? "Uploading…"
+					: data.avatarPath
+						? "Change picture"
+						: "Upload picture"}
+				<input
+					class="file-input"
+					type="file"
+					accept="image/*"
+					disabled={!!busy}
+					onchange={pickAvatar}
+				/>
+			</label>
+			{#if data.avatarPath}
+				<form
+					method="POST"
+					action="?/removeAvatar"
+					use:enhance={submitting("removeAvatar")}
+				>
+					<button class="link-button muted" type="submit" disabled={!!busy}
+						>Remove</button
+					>
+				</form>
+			{/if}
+		</div>
+	</div>
+	<form
+		bind:this={avatarForm}
+		method="POST"
+		action="?/avatar"
+		hidden
+		use:enhance={submitting("avatar")}
+	>
+		<input type="hidden" name="path" value={avatarPath} />
+	</form>
+	<AvatarCropper bind:this={cropper} onsave={uploadAvatar} />
+</section>
 
 <section class="card setting">
 	<h2>Username</h2>
@@ -272,6 +358,31 @@
 </section>
 
 <style>
+	.avatar-row {
+		display: flex;
+		align-items: center;
+		gap: 20px;
+		flex-wrap: wrap;
+	}
+	.avatar-row label {
+		cursor: pointer;
+		position: relative;
+	}
+	.file-input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		opacity: 0;
+		overflow: hidden;
+	}
+	.avatar-row label[aria-disabled="true"] {
+		opacity: 0.6;
+		cursor: default;
+	}
+	.avatar-row label:has(:focus-visible) {
+		outline: 2px solid var(--ink);
+		outline-offset: 2px;
+	}
 	.back {
 		margin: 0 0 8px;
 	}
