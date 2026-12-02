@@ -2,6 +2,7 @@
 	import { toastFormError } from "$lib/formErrors.svelte";
 	import { toast } from "$lib/toast.svelte";
 	import { enhance } from "$app/forms";
+	import { tick } from "svelte";
 	import { MIN_PASSWORD_LENGTH } from "$lib/validation";
 	import Avatar from "$lib/components/Avatar.svelte";
 	import { ImageError, processAvatar, uploadAvatarBlob } from "$lib/upload";
@@ -65,6 +66,8 @@
 			);
 			return;
 		}
+		// The hidden input only gets the new path once the page has updated
+		await tick();
 		avatarForm?.requestSubmit();
 	}
 

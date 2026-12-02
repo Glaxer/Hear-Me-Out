@@ -61,24 +61,24 @@ async function deleteAllImages(
 	}
 }
 
+/** Saves the new picture and deletes every other file in the user's avatar folder. */
 async function setAvatar(
 	supabase: SupabaseClient,
 	userId: string,
 	path: string | null
 ) {
-	const { data: before } = await supabase
-		.from("profiles")
-		.select("avatar_path")
-		.eq("id", userId)
-		.single();
 	const { error } = await supabase
 		.from("profiles")
 		.update({ avatar_path: path })
 		.eq("id", userId);
 	if (error) return error;
-	const old = before?.avatar_path;
-	if (old && old !== path)
-		await supabase.storage.from(AVATAR_BUCKET).remove([old]);
+	// Also catches uploads whose save failed earlier
+	const bucket = supabase.storage.from(AVATAR_BUCKET);
+	const { data: files } = await bucket.list(userId, { limit: 100 });
+	const unused = (files ?? [])
+		.map((f) => `${userId}/${f.name}`)
+		.filter((p) => p !== path);
+	if (unused.length) await bucket.remove(unused);
 	return null;
 }
 
