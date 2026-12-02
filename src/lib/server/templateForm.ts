@@ -1,5 +1,5 @@
 import { MAX_BRACKET_ITEMS, type BracketOrder } from "$lib/bracket";
-import { MIN_BLIND_ITEMS } from "$lib/blind";
+import { MAX_BLIND_ITEMS, MIN_BLIND_ITEMS } from "$lib/blind";
 import { MAX_ITEMS } from "$lib/items";
 import { CATEGORIES, parseTiers } from "$lib/tiers";
 import type { TemplateFormat, TemplateVisibility, Tier } from "$lib/types";
@@ -40,7 +40,12 @@ export function readTemplateForm(
 		rawFormat === "bracket" || rawFormat === "blind" ? rawFormat : "tier_list";
 	const bracketOrder: BracketOrder =
 		form.get("bracket_order") === "ordered" ? "ordered" : "shuffled";
-	const maxItems = format === "bracket" ? MAX_BRACKET_ITEMS : MAX_ITEMS;
+	const maxItems =
+		format === "bracket"
+			? MAX_BRACKET_ITEMS
+			: format === "blind"
+				? MAX_BLIND_ITEMS
+				: MAX_ITEMS;
 
 	const ids = form.getAll("item_id").map((v) => String(v));
 	const labels = form.getAll("item_label").map((v) => String(v).trim());
@@ -74,7 +79,9 @@ export function readTemplateForm(
 			error:
 				format === "bracket"
 					? `Brackets can have at most ${maxItems} items.`
-					: `Templates can have at most ${maxItems} items.`
+					: format === "blind"
+						? `Blind rankings can have at most ${maxItems} items.`
+						: `Templates can have at most ${maxItems} items.`
 		};
 	if (labels.some((l) => !l || l.length > 80))
 		return { ok: false, error: "Every item needs a name (max 80 characters)." };

@@ -23,13 +23,10 @@
 		type Slot
 	} from "$lib/bracket";
 	import {
-		BLIND_SLOTS,
 		isDone,
+		MAX_BLIND_ITEMS,
 		MIN_BLIND_ITEMS,
 		restoreBlind,
-		skipCount,
-		skippedItems,
-		slotCount,
 		type BlindState
 	} from "$lib/blind";
 	import { formatNoun } from "$lib/formats";
@@ -80,7 +77,9 @@
 	// Blind rankings: the order and spots so far (with item keys); null = not started
 	let blind = $state.raw<BlindState | null>(null);
 	const blindDone = $derived(!!blind && isDone(blind));
-	const maxItems = $derived(isBracket ? MAX_BRACKET_ITEMS : MAX_ITEMS);
+	const maxItems = $derived(
+		isBracket ? MAX_BRACKET_ITEMS : isBlind ? MAX_BLIND_ITEMS : MAX_ITEMS
+	);
 	const byes = $derived(byeCount(items.length));
 	const bracketDone = $derived(
 		!!seed &&
@@ -263,6 +262,10 @@
 				return showError(
 					`A blind ranking needs at least ${MIN_BLIND_ITEMS} items.`
 				);
+			if (items.length > MAX_BLIND_ITEMS)
+				return showError(
+					`A blind ranking can have at most ${MAX_BLIND_ITEMS} items. Remove ${items.length - MAX_BLIND_ITEMS} to continue.`
+				);
 			// Keep a ranking in progress only if the items are still the same
 			if (
 				blind &&
@@ -299,13 +302,7 @@
 		items: boardItems,
 		link: page.url.host,
 		bracket: isBracket && seed ? { seed, picks } : undefined,
-		blind:
-			isBlind && blind
-				? {
-						slots: blind.slots,
-						skipped: blindDone ? skippedItems(blind.order, blind.slots) : []
-					}
-				: undefined
+		blind: isBlind && blind ? { slots: blind.slots } : undefined
 	});
 </script>
 
@@ -478,15 +475,14 @@
 					</div>
 					<p class="muted bye-note">
 						{#if items.length < MIN_BLIND_ITEMS}
-							Add at least {MIN_BLIND_ITEMS} items. Up to {BLIND_SLOTS} make a top
-							list of that size; with more, you skip the extra ones.
-						{:else if skipCount(items.length) === 0}
-							{items.length} items: a top {slotCount(items.length)}, no
-							skipping.
+							Add {MIN_BLIND_ITEMS} to {MAX_BLIND_ITEMS} items. Every item gets a
+							spot.
+						{:else if items.length <= MAX_BLIND_ITEMS}
+							{items.length} items: a top {items.length}, every item gets a
+							spot.
 						{:else}
-							{items.length} items: a top {BLIND_SLOTS}, so you skip {skipCount(
-								items.length
-							)}.
+							A blind ranking can have at most {MAX_BLIND_ITEMS} items. Remove {items.length -
+								MAX_BLIND_ITEMS} to continue.
 						{/if}
 					</p>
 				</fieldset>

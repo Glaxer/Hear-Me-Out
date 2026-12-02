@@ -3,12 +3,7 @@
 	import ItemsEditor from "./ItemsEditor.svelte";
 	import ItemTile from "./ItemTile.svelte";
 	import { byeCount, MAX_BRACKET_ITEMS, type BracketOrder } from "$lib/bracket";
-	import {
-		BLIND_SLOTS,
-		MIN_BLIND_ITEMS,
-		skipCount,
-		slotCount
-	} from "$lib/blind";
+	import { MAX_BLIND_ITEMS, MIN_BLIND_ITEMS } from "$lib/blind";
 	import TierControls from "./TierControls.svelte";
 	import { showError, toastFailure } from "$lib/formErrors.svelte";
 	import { appendItemsToForm, MAX_ITEMS, type EditableItem } from "$lib/items";
@@ -71,7 +66,16 @@
 	const isBracket = $derived(format === "bracket");
 	const isBlind = $derived(format === "blind");
 	const formatName = $derived(isBlind ? "blind ranking" : "bracket");
-	const maxItems = $derived(isBracket ? MAX_BRACKET_ITEMS : MAX_ITEMS);
+	const maxItems = $derived(
+		isBracket ? MAX_BRACKET_ITEMS : isBlind ? MAX_BLIND_ITEMS : MAX_ITEMS
+	);
+	const limitName = $derived(
+		isBracket
+			? "A tournament bracket"
+			: isBlind
+				? "A blind ranking"
+				: "A template"
+	);
 
 	// The form owns its state after the first render
 	// svelte-ignore state_referenced_locally
@@ -111,7 +115,7 @@
 		}
 		if (items.length > maxItems) {
 			showError(
-				`A tournament bracket can have at most ${maxItems} items. Remove ${items.length - maxItems} to continue.`
+				`${limitName} can have at most ${maxItems} items. Remove ${items.length - maxItems} to continue.`
 			);
 			cancel();
 			return;
@@ -308,24 +312,15 @@
 					>
 				</label>
 			</div>
-			{#if items.length >= MIN_BLIND_ITEMS}
-				<p class="muted bye-note">
-					{#if skipCount(items.length) === 0}
-						{items.length} items: a top {slotCount(items.length)}, no skipping.
-					{:else}
-						{items.length} items: a top {BLIND_SLOTS}, so {skipCount(
-							items.length
-						)}
-						{skipCount(items.length) === 1 ? "item gets" : "items get"} skipped in
-						each ranking.
-					{/if}
-				</p>
-			{:else}
-				<p class="muted bye-note">
-					Add at least {MIN_BLIND_ITEMS} items. Up to {BLIND_SLOTS} make a top list
-					of that size; with more, people skip the extra ones.
-				</p>
-			{/if}
+			<p class="muted bye-note">
+				{#if items.length < MIN_BLIND_ITEMS}
+					Add {MIN_BLIND_ITEMS} to {MAX_BLIND_ITEMS} items. Every item gets a spot.
+				{:else if items.length <= MAX_BLIND_ITEMS}
+					{items.length} items: a top {items.length}, every item gets a spot.
+				{:else}
+					A blind ranking can have at most {MAX_BLIND_ITEMS} items.
+				{/if}
+			</p>
 		</fieldset>
 	{:else}
 		<fieldset class="field">
@@ -364,9 +359,9 @@
 			</div>
 		{:else}
 			<ItemsEditor bind:items max={maxItems} />
-			{#if isBracket && items.length > maxItems}
+			{#if (isBracket || isBlind) && items.length > maxItems}
 				<p class="form-error">
-					A tournament bracket can have at most {maxItems} items. Remove {items.length -
+					{limitName} can have at most {maxItems} items. Remove {items.length -
 						maxItems} to continue.
 				</p>
 			{/if}

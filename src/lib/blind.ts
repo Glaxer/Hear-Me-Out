@@ -1,9 +1,8 @@
 /**
  * Blind ranking: the "blind" template format.
  *
- * Items are shown one at a time and you put each one in a free spot of your top 10 (or skip it)
- * without knowing what comes next. A placed item can't be moved. With more than 10 items, the
- * extra ones end up skipped: once the top 10 is full, everything left counts as skipped.
+ * Items are shown one at a time and you put each one in a free spot of the ranking without
+ * knowing what comes next. A placed item can't be moved. Every item gets a spot (3 to 12 items).
  *
  * Shapes:
  * - order: the item ids in the order they're shown. Shuffled per ranking, or the template's own
@@ -11,18 +10,13 @@
  * - slots: the ranking, #1 first; null = still empty. Saved in tier_lists.picks.
  */
 
-export const BLIND_SLOTS = 10;
 export const MIN_BLIND_ITEMS = 3;
+export const MAX_BLIND_ITEMS = 12;
 
 export type BlindSlots = (string | null)[];
 
-/** The size of the top list: 10, or fewer when the template has fewer items. */
 export const slotCount = (itemCount: number) =>
-	Math.min(BLIND_SLOTS, itemCount);
-
-/** How many items will end up skipped in total. */
-export const skipCount = (itemCount: number) =>
-	Math.max(0, itemCount - BLIND_SLOTS);
+	Math.min(MAX_BLIND_ITEMS, itemCount);
 
 /** The order items are shown in: the template's order, or shuffled. */
 export function dealOrder(
@@ -42,34 +36,26 @@ export function dealOrder(
 export interface BlindState {
 	order: string[];
 	slots: BlindSlots;
-	skipped: string[];
 }
 
 export function startBlind(order: string[]): BlindState {
 	return {
 		order,
-		slots: Array(slotCount(order.length)).fill(null),
-		skipped: []
+		slots: Array(slotCount(order.length)).fill(null)
 	};
 }
 
-/** Items that have been placed or skipped so far. */
-export const handledCount = (s: BlindState) =>
-	s.slots.filter(Boolean).length + s.skipped.length;
+export const handledCount = (s: BlindState) => s.slots.filter(Boolean).length;
 
 export const emptySlots = (s: BlindState) =>
 	s.slots.filter((x) => x === null).length;
 
-/** Done when every spot is filled (anything not shown yet is skipped). */
+/** Done when every spot is filled. */
 export const isDone = (s: BlindState) => emptySlots(s) === 0;
 
 /** The item to place right now, or null when done. */
 export const currentItem = (s: BlindState): string | null =>
 	isDone(s) ? null : (s.order[handledCount(s)] ?? null);
-
-/** Skips still allowed. 0 once the items left only just fill the empty spots. */
-export const skipsLeft = (s: BlindState) =>
-	s.order.length - handledCount(s) - emptySlots(s);
 
 export function place(s: BlindState, slot: number): BlindState {
 	const item = currentItem(s);
@@ -78,16 +64,6 @@ export function place(s: BlindState, slot: number): BlindState {
 	slots[slot] = item;
 	return { ...s, slots };
 }
-
-export function skip(s: BlindState): BlindState {
-	const item = currentItem(s);
-	if (!item || skipsLeft(s) <= 0) return s;
-	return { ...s, skipped: [...s.skipped, item] };
-}
-
-/** Everything not in the top list, in the order it was shown (unseen ones last). */
-export const skippedItems = (order: string[], slots: BlindSlots) =>
-	order.filter((id) => !slots.includes(id));
 
 /**
  * Reads a draft back from browser storage; null if it doesn't fit these items any more
@@ -98,22 +74,21 @@ export function restoreBlind(
 	itemIds: string[]
 ): BlindState | null {
 	if (!raw || typeof raw !== "object") return null;
-	const { order, slots, skipped } = raw as Partial<BlindState>;
+	const { order, slots } = raw as Partial<BlindState>;
 	const ids = new Set(itemIds);
 	if (
 		!Array.isArray(order) ||
 		!Array.isArray(slots) ||
-		!Array.isArray(skipped) ||
 		order.length !== itemIds.length ||
 		new Set(order).size !== order.length ||
 		!order.every((id) => ids.has(id)) ||
 		slots.length !== slotCount(itemIds.length)
 	)
 		return null;
-	const state = { order, slots, skipped } as BlindState;
-	// The placed and skipped items must be exactly the ones shown so far, in order
+	const state = { order, slots } as BlindState;
+	// The placed items must be exactly the ones shown so far
 	const shown = order.slice(0, handledCount(state));
-	const used = [...slots.filter((x): x is string => !!x), ...skipped];
+	const used = slots.filter((x): x is string => !!x);
 	if (used.length !== shown.length || !shown.every((id) => used.includes(id)))
 		return null;
 	return state;
@@ -148,22 +123,18 @@ export function parseBlindSlots(
 
 export interface BlindVerdictRow {
 	itemId: string;
-	/** Average points: #1 of 10 gets 10, #10 gets 1, skipped gets 0. */
+	/** Average points: #1 of 12 gets 12, #12 gets 1. */
 	score: number;
 	/** Average spot when placed (1 = top), or null if never placed. */
 	averageSpot: number | null;
 	placed: number;
-	skipped: number;
 }
 
-/**
- * The verdict: every item scored over all rankings (higher spots score more, skipped scores
- * nothing), best first. Also the most skipped items.
- */
+/** The verdict: every item scored over all rankings (higher spots score more), best first. */
 export function blindVerdict(
 	itemIds: string[],
 	rankings: { picks: (string | null)[] | null }[]
-): { rows: BlindVerdictRow[]; mostSkipped: BlindVerdictRow[] } {
+): BlindVerdictRow[] {
 	const size = slotCount(itemIds.length);
 	const valid = rankings
 		.map((r) => r.picks ?? [])
@@ -183,14 +154,8 @@ export function blindVerdict(
 			itemId,
 			score: valid.length ? points / valid.length : 0,
 			averageSpot: placed ? spotSum / placed : null,
-			placed,
-			skipped: valid.length - placed
+			placed
 		};
 	});
-	rows.sort((a, b) => b.score - a.score);
-	const mostSkipped = rows
-		.filter((r) => r.skipped > 0)
-		.sort((a, b) => b.skipped - a.skipped || a.score - b.score)
-		.slice(0, 3);
-	return { rows, mostSkipped };
+	return rows.sort((a, b) => b.score - a.score);
 }

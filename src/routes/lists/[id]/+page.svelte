@@ -47,14 +47,7 @@
 			isBracket && data.template.bracket_seed
 				? { seed: data.template.bracket_seed, picks: data.list.picks ?? [] }
 				: undefined,
-		blind: isBlind
-			? {
-					slots: blindSlots,
-					skipped: data.items
-						.map((i) => i.id)
-						.filter((id) => !blindSlots.includes(id))
-				}
-			: undefined,
+		blind: isBlind ? { slots: blindSlots } : undefined,
 		hotTakes: data.hotTakes?.length
 			? {
 					heading: `${author}’s hottest takes`,

@@ -41,17 +41,15 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const isBracket = template.format === "bracket";
 	const isBlind = template.format === "blind";
 	const tally = isBracket && revealed ? championTally(counted) : [];
-	// Blind rankings: everyone's top lists combined, and the most skipped items
 	let blind: {
 		rows: BlindVerdictRow[];
-		mostSkipped: BlindVerdictRow[];
 		slots: number;
 	} | null = null;
 	if (isBlind && revealed) {
 		verdictState = counted.length >= VERDICT_MIN_LISTS ? "ready" : "waiting";
 		if (verdictState === "ready")
 			blind = {
-				...blindVerdict(
+				rows: blindVerdict(
 					items.map((i) => i.id),
 					counted
 				),

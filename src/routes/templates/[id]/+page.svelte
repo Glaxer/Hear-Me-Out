@@ -8,7 +8,7 @@
 	import VerdictSection from "$lib/components/VerdictSection.svelte";
 	import ChampionTally from "$lib/components/ChampionTally.svelte";
 	import BlindVerdict from "$lib/components/BlindVerdict.svelte";
-	import { BLIND_SLOTS, skipCount, slotCount } from "$lib/blind";
+	import { slotCount } from "$lib/blind";
 	import { formatChip } from "$lib/formats";
 	import RankingPreview from "$lib/components/RankingPreview.svelte";
 	import BracketView from "$lib/components/BracketView.svelte";
@@ -200,7 +200,6 @@
 	<BlindVerdict
 		status={data.verdictState}
 		rows={data.blind?.rows ?? []}
-		mostSkipped={data.blind?.mostSkipped ?? []}
 		total={data.rankingCount}
 		minRankings={data.minRankings}
 		slots={slotCount(data.items.length)}
@@ -254,11 +253,7 @@
 				? ""
 				: ", in a random order"}. Put each one in a free spot of your top {slotCount(
 				data.items.length
-			)} without knowing what’s next. Once placed, it can’t move.{skipCount(
-				data.items.length
-			)
-				? ` Only ${BLIND_SLOTS} fit, so you skip ${skipCount(data.items.length)}.`
-				: ""}
+			)} without knowing what’s next. Once placed, it can’t move.
 		</p>
 		<button
 			class="link-button muted"

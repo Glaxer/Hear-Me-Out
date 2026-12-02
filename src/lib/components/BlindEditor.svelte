@@ -9,16 +9,14 @@
 		handledCount,
 		isDone,
 		place,
-		skip,
-		skipsLeft,
 		startBlind,
 		type BlindState
 	} from "$lib/blind";
 	import type { TemplateItem } from "$lib/types";
 
 	/**
-	 * Filling out a blind ranking: one item at a time, put it in a free spot of the top list or
-	 * skip it, without knowing what comes next. Placed items are locked. Starts with a short
+	 * Filling out a blind ranking: one item at a time, put it in a free spot of the ranking
+	 * without knowing what comes next. Placed items are locked. Starts with a short
 	 * explanation; a draft (`initial`) carries on where it was.
 	 */
 	let {
@@ -44,22 +42,10 @@
 		ranking ? byId.get(currentItem(ranking) ?? "") : undefined
 	);
 	const done = $derived(!!ranking && isDone(ranking));
-	const skips = $derived(ranking ? skipsLeft(ranking) : 0);
-	const totalSkips = $derived(
-		ranking ? ranking.order.length - ranking.slots.length : 0
-	);
 	const shownNumber = $derived(ranking ? handledCount(ranking) + 1 : 0);
-	/** "Item 4 of 13 · 2 skips left" */
-	const progress = $derived.by(() => {
-		if (!ranking) return "";
-		const base = `Item ${shownNumber} of ${ranking.order.length}`;
-		if (totalSkips === 0) return base;
-		const left =
-			skips === 0
-				? "No skips left"
-				: `${skips} ${skips === 1 ? "skip" : "skips"} left`;
-		return `${base} · ${left}`;
-	});
+	const progress = $derived(
+		ranking ? `Item ${shownNumber} of ${ranking.order.length}` : ""
+	);
 
 	/** Brief highlight on the chosen spot before the next item, so the tap feels confirmed. */
 	let justPlaced = $state<number | null>(null);
@@ -124,20 +110,10 @@
 					one comes next.
 				</li>
 				<li>
-					Put each one in a free spot of your <strong
-						>top {Math.min(10, items.length)}</strong
+					Put each one in a free spot of your <strong>top {items.length}</strong
 					>. Once placed, it can’t move.
 				</li>
-				{#if items.length > 10}
-					<li>
-						There are {items.length} items, so
-						<strong>{items.length - 10} won’t make it</strong>. Skip the ones
-						you don’t want, but choose wisely: when the skips run out,
-						everything left has to go in.
-					</li>
-				{:else}
-					<li>Every item gets a spot, so think about what might still come.</li>
-				{/if}
+				<li>Every item gets a spot, so think about what might still come.</li>
 			</ol>
 			<button class="btn" type="button" onclick={start}>Start ranking</button>
 		</div>
@@ -202,16 +178,6 @@
 				</ol>
 			</div>
 
-			{#if totalSkips > 0}
-				<button
-					type="button"
-					class="btn btn-secondary skip"
-					disabled={skips === 0}
-					title={skips === 0 ? "Every item left needs a spot" : undefined}
-					onclick={() => update(skip(ranking!))}
-					>{skips === 0 ? "No skips left" : "Skip"}</button
-				>
-			{/if}
 			<p class="muted hint">Pick a number to put it there.</p>
 		</div>
 	{/if}
@@ -414,9 +380,6 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-	.skip {
-		min-width: 160px;
 	}
 	.hint {
 		margin: 0;
