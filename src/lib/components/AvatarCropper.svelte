@@ -19,7 +19,10 @@
 	let url = $state<string | null>(null);
 	let width = $state(1);
 	let height = $state(1);
-	let view = $state(300);
+	// Stage size, and the circle's size inside it (the rest shows the dimmed picture)
+	let stageWidth = $state(300);
+	let stageHeight = $state(300);
+	let view = $state(220);
 	let zoom = $state(1);
 	// The point of the picture (in its own pixels) at the middle of the circle
 	let cx = $state(0);
@@ -57,7 +60,11 @@
 
 	// Read after the dialog is shown: a closed dialog has no size
 	function measure() {
-		if (stage?.clientWidth) view = stage.clientWidth;
+		if (stage?.clientWidth) {
+			stageWidth = stage.clientWidth;
+			stageHeight = stage.clientHeight;
+			view = Math.min(stageWidth, stageHeight) * 0.72;
+		}
 		clamp();
 	}
 
@@ -191,11 +198,17 @@
 					draggable="false"
 					style:width="{width * scale}px"
 					style:height="{height * scale}px"
-					style:transform="translate({view / 2 - cx * scale}px, {view / 2 -
+					style:transform="translate({stageWidth / 2 - cx * scale}px, {stageHeight /
+						2 -
 						cy * scale}px)"
 				/>
 			{/if}
-			<div class="mask" aria-hidden="true"></div>
+			<div
+				class="mask"
+				style:width="{view}px"
+				style:height="{view}px"
+				aria-hidden="true"
+			></div>
 		</div>
 		<label class="zoom">
 			<span>Zoom</span>
@@ -221,7 +234,7 @@
 
 <style>
 	.crop-dialog {
-		width: min(400px, calc(100vw - 32px));
+		width: min(600px, calc(100vw - 32px));
 		padding: 0;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
@@ -248,6 +261,7 @@
 		position: relative;
 		width: 100%;
 		aspect-ratio: 1;
+		max-height: 58vh;
 		overflow: hidden;
 		border-radius: 8px;
 		background: #111;
@@ -271,7 +285,9 @@
 	}
 	.mask {
 		position: absolute;
-		inset: 0;
+		top: 50%;
+		left: 50%;
+		translate: -50% -50%;
 		border-radius: 50%;
 		box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55);
 		outline: 2px solid rgba(255, 255, 255, 0.8);
