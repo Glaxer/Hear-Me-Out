@@ -3,7 +3,8 @@
 	import type { TemplateItem } from "$lib/types";
 
 	/**
-	 * A finished blind ranking: the numbered top list, and the items that were skipped.
+	 * A finished blind ranking: the numbered list. Rankings from before every item got a spot
+	 * also list the items that were skipped.
 	 */
 	let {
 		slots,

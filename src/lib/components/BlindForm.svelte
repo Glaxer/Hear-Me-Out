@@ -4,7 +4,7 @@
 	import BlindEditor from "./BlindEditor.svelte";
 	import ExportImage from "./ExportImage.svelte";
 	import type { ExportOptions } from "$lib/exportImage";
-	import { isDone, skippedItems, type BlindState } from "$lib/blind";
+	import { isDone, type BlindState } from "$lib/blind";
 	import { clearRankDraft, saveRankDraft } from "$lib/drafts";
 	import { showError, toastFailure } from "$lib/formErrors.svelte";
 	import { LIST_VISIBILITY } from "$lib/visibility";
@@ -67,7 +67,7 @@
 					items,
 					blind: {
 						slots: ranking.slots,
-						skipped: complete ? skippedItems(ranking.order, ranking.slots) : []
+						skipped: []
 					}
 				}
 			: null

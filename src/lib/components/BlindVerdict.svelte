@@ -5,14 +5,13 @@
 	import type { TemplateItem } from "$lib/types";
 
 	/**
-	 * For blind rankings: everyone's top list combined, plus the most skipped items. Hidden until
+	 * For blind rankings: everyone's rankings combined. Hidden until
 	 * you've done your own blind ranking, like the other verdicts, so it can't sway you (or spoil
 	 * which items are coming).
 	 */
 	let {
 		status,
 		rows,
-		mostSkipped,
 		total,
 		minRankings,
 		slots,
@@ -22,10 +21,8 @@
 	}: {
 		status: "locked" | "waiting" | "ready";
 		rows: BlindVerdictRow[];
-		mostSkipped: BlindVerdictRow[];
 		total: number;
 		minRankings: number;
-		/** Size of the top list (10, or fewer with fewer items). */
 		slots: number;
 		items: TemplateItem[];
 		templateId: string;
@@ -94,23 +91,14 @@
 						<span class="place" class:first={i === 0}>{i + 1}</span>
 						{@render entry(
 							row,
-							`Average ${spot(row.averageSpot ?? 0)} · in ${row.placed} of ${total} top lists`
+							// Old rankings could leave items out
+							row.placed < total
+								? `Average ${spot(row.averageSpot ?? 0)} · in ${row.placed} of ${total} rankings`
+								: `Average ${spot(row.averageSpot ?? 0)}`
 						)}
 					</li>
 				{/each}
 			</ol>
-			{#if mostSkipped.length}
-				<div class="skipped">
-					<h3>Most skipped</h3>
-					<ol>
-						{#each mostSkipped as row (row.itemId)}
-							<li>
-								{@render entry(row, `Skipped in ${row.skipped} of ${total}`)}
-							</li>
-						{/each}
-					</ol>
-				</div>
-			{/if}
 		</div>
 	{/if}
 </section>
@@ -131,10 +119,7 @@
 		font-size: 1.5rem;
 	}
 	.verdict {
-		display: grid;
-		grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-		gap: 24px;
-		align-items: start;
+		max-width: 640px;
 	}
 	ol {
 		list-style: none;
@@ -186,17 +171,5 @@
 	}
 	.small {
 		font-size: 0.8125rem;
-	}
-	.skipped h3 {
-		margin: 0 0 8px;
-		font-size: 1rem;
-	}
-	.skipped li {
-		opacity: 0.85;
-	}
-	@media (max-width: 720px) {
-		.verdict {
-			grid-template-columns: minmax(0, 1fr);
-		}
 	}
 </style>
