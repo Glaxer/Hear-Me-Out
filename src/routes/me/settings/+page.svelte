@@ -5,7 +5,8 @@
 	import { tick } from "svelte";
 	import { MIN_PASSWORD_LENGTH } from "$lib/validation";
 	import Avatar from "$lib/components/Avatar.svelte";
-	import { ImageError, processAvatar, uploadAvatarBlob } from "$lib/upload";
+	import AvatarCropper from "$lib/components/AvatarCropper.svelte";
+	import { ImageError, uploadAvatarBlob } from "$lib/upload";
 	import type { ActionData, PageData } from "./$types";
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -47,23 +48,33 @@
 	let avatarForm = $state<HTMLFormElement>();
 	let avatarPath = $state("");
 
+	let cropper = $state<ReturnType<typeof AvatarCropper>>();
+
 	async function pickAvatar(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		input.value = "";
-		if (!file || !data.user) return;
-		busy = "avatar";
+		if (!file) return;
 		try {
-			const blob = await processAvatar(file);
-			avatarPath = await uploadAvatarBlob(data.user.id, blob);
+			await cropper?.open(file);
 		} catch (e) {
-			busy = null;
 			toast(
 				e instanceof ImageError
 					? `That picture didn’t work: ${e.message}.`
-					: "Could not upload your picture. Please try again.",
+					: "Could not open your picture. Please try again.",
 				"error"
 			);
+		}
+	}
+
+	async function uploadAvatar(blob: Blob) {
+		if (!data.user) return;
+		busy = "avatar";
+		try {
+			avatarPath = await uploadAvatarBlob(data.user.id, blob);
+		} catch {
+			busy = null;
+			toast("Could not upload your picture. Please try again.", "error");
 			return;
 		}
 		// The hidden input only gets the new path once the page has updated
@@ -92,9 +103,7 @@
 
 <section class="card setting">
 	<h2>Profile picture</h2>
-	<p class="muted">
-		Shown next to your name. Pictures are cropped to a square from the middle.
-	</p>
+	<p class="muted">Shown next to your name.</p>
 	<div class="avatar-row">
 		<Avatar name={data.username} path={data.avatarPath} size={80} />
 		<div class="row">
@@ -134,6 +143,7 @@
 	>
 		<input type="hidden" name="path" value={avatarPath} />
 	</form>
+	<AvatarCropper bind:this={cropper} onsave={uploadAvatar} />
 </section>
 
 <section class="card setting">
