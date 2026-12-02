@@ -11,6 +11,8 @@ create table public.profiles (
   username text not null unique check (char_length(username) between 3 and 30),
   -- true for Google/Discord sign-ups until they pick a username on /welcome
   needs_username boolean not null default false,
+  -- path in the "avatars" storage bucket; always inside the user's own folder
+  avatar_path text check (avatar_path is null or avatar_path like id::text || '/%'),
   created_at timestamptz not null default now()
 );
 
@@ -337,6 +339,29 @@ create policy "users upload to own folder" on storage.objects
 create policy "users delete own images" on storage.objects
   for delete to authenticated using (
     bucket_id = 'item-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+-- ---------------------------------------------------------------------
+-- Storage bucket for profile pictures (public read, users write into their own folder)
+-- ---------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'avatars', 'avatars', true, 524288,
+  array['image/png', 'image/jpeg', 'image/webp']
+)
+on conflict (id) do nothing;
+
+create policy "avatars are public" on storage.objects
+  for select using (bucket_id = 'avatars');
+create policy "users upload own avatar" on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'avatars'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+create policy "users delete own avatar" on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'avatars'
     and (storage.foldername(name))[1] = (select auth.uid())::text
   );
 

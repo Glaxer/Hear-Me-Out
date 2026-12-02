@@ -40,7 +40,7 @@ export interface Template {
 	is_quick?: boolean;
 	list_count: number;
 	created_at: string;
-	profiles?: { username: string } | null;
+	profiles?: Profile | null;
 }
 
 export interface TierList {
@@ -55,6 +55,12 @@ export interface TierList {
 	visibility: ListVisibility;
 	created_at: string;
 	updated_at: string;
-	profiles?: { username: string } | null;
+	profiles?: Profile | null;
 	templates?: { title: string } | null;
+}
+
+/** The public part of a profile, as embedded in templates and tier lists. */
+export interface Profile {
+	username: string;
+	avatar_path?: string | null;
 }

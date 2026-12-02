@@ -170,17 +170,8 @@ img {
 	text-underline-offset: 6px;
 }
 .main-nav .avatar {
-	width: 36px;
-	height: 36px;
-	border-radius: 50%;
 	display: grid;
-	place-items: center;
-	background: var(--tier-s);
-	color: #111;
-	font-family: var(--font-display);
-	font-weight: 800;
-	font-size: 0.875rem;
-	letter-spacing: 0.02em;
+	border-radius: 50%;
 	text-decoration: none;
 	transition: box-shadow 0.12s ease;
 }

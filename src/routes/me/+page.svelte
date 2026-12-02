@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Avatar from "$lib/components/Avatar.svelte";
 	import TemplateCard from "$lib/components/TemplateCard.svelte";
 	import { visibilityChip } from "$lib/visibility";
 	import type { PageData } from "./$types";
@@ -18,9 +19,7 @@
 
 <div class="account card">
 	<div class="who">
-		<span class="avatar" aria-hidden="true"
-			>{(data.username ?? "?").slice(0, 2).toUpperCase()}</span
-		>
+		<Avatar name={data.username} path={data.avatarPath} size={56} />
 		<div>
 			<h1>{data.username ?? "My page"}</h1>
 			{#if data.email}<p class="muted">{data.email}</p>{/if}
@@ -138,20 +137,6 @@
 	}
 	.who p {
 		margin: 2px 0 0;
-	}
-	.avatar {
-		width: 56px;
-		height: 56px;
-		border-radius: 50%;
-		display: grid;
-		place-items: center;
-		background: var(--tier-s);
-		color: #111;
-		font-family: var(--font-display);
-		font-weight: 800;
-		font-size: 1.25rem;
-		letter-spacing: 0.02em;
-		flex: none;
 	}
 	.lists {
 		list-style: none;

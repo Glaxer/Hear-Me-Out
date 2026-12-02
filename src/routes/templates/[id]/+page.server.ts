@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	let query = locals.supabase
 		.from("tier_lists")
 		.select(
-			"id, owner_id, title, tiers, placements, picks, visibility, updated_at, profiles(username)"
+			"id, owner_id, title, tiers, placements, picks, visibility, updated_at, profiles(username, avatar_path)"
 		)
 		.eq("template_id", params.id);
 	// Others' link-only lists stay off this page; your own lists all show

@@ -40,7 +40,7 @@ export async function loadTemplate(
 ): Promise<{ template: Template; items: TemplateItem[] }> {
 	const { data: template } = await supabase
 		.from("templates")
-		.select("*, profiles(username)")
+		.select("*, profiles(username, avatar_path)")
 		.eq("id", id)
 		.maybeSingle();
 
@@ -65,7 +65,7 @@ export async function loadTierList(
 ): Promise<TierList> {
 	const { data } = await supabase
 		.from("tier_lists")
-		.select("*, profiles(username), templates(title)")
+		.select("*, profiles(username, avatar_path), templates(title)")
 		.eq("id", id)
 		.maybeSingle();
 

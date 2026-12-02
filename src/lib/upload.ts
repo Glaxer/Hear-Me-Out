@@ -1,4 +1,4 @@
-import { IMAGE_BUCKET } from "./images";
+import { AVATAR_BUCKET, IMAGE_BUCKET } from "./images";
 import { getBrowserClient } from "./supabase-browser";
 
 const THUMB_SIDE = 256;
@@ -172,6 +172,83 @@ export async function uploadImageBlob(
 	const path = `${userId}/${crypto.randomUUID()}.${extension}`;
 	const { error } = await getBrowserClient()
 		.storage.from(IMAGE_BUCKET)
+		.upload(path, blob, { contentType: type, upsert: false });
+	if (error) throw new Error(error.message);
+	return path;
+}
+
+const AVATAR_SIDE = 256;
+/** The avatars bucket allows 512 KB. */
+const AVATAR_MAX_BYTES = 400 * 1024;
+
+/** Crops the middle square out of the picture and shrinks it to 256px. */
+export async function processAvatar(file: File): Promise<Blob> {
+	const isHeic =
+		/\.(heic|heif)$/i.test(file.name) || /hei[cf]/i.test(file.type);
+	if (!file.type.startsWith("image/") && !isHeic) {
+		throw new ImageError("not an image");
+	}
+	if (file.size > MAX_SOURCE_MB * 1024 * 1024) {
+		throw new ImageError(`larger than ${MAX_SOURCE_MB} MB`);
+	}
+
+	let source: ImageBitmap | HTMLImageElement;
+	try {
+		source = await decode(file);
+	} catch {
+		throw new ImageError(
+			isHeic
+				? "HEIC photos can’t be read by most browsers. Save it as JPG or PNG first"
+				: "your browser couldn’t read this image"
+		);
+	}
+
+	try {
+		const width = source.width || AVATAR_SIDE;
+		const height = source.height || AVATAR_SIDE;
+		const crop = Math.min(width, height);
+		const side = Math.min(AVATAR_SIDE, crop);
+		const canvas = document.createElement("canvas");
+		canvas.width = side;
+		canvas.height = side;
+		const ctx = canvas.getContext("2d")!;
+		// Round pictures: see-through parts would show the page behind, so fill them white
+		ctx.fillStyle = "#fff";
+		ctx.fillRect(0, 0, side, side);
+		ctx.drawImage(
+			source,
+			(width - crop) / 2,
+			(height - crop) / 2,
+			crop,
+			crop,
+			0,
+			0,
+			side,
+			side
+		);
+		for (const quality of [0.85, 0.7, 0.55]) {
+			const webp = await toBlob(canvas, "image/webp", quality);
+			const blob =
+				webp.type === "image/webp"
+					? webp
+					: await toBlob(canvas, "image/jpeg", quality);
+			if (blob.size <= AVATAR_MAX_BYTES) return blob;
+		}
+		throw new ImageError("the image is too detailed to shrink enough");
+	} finally {
+		if ("close" in source) source.close();
+	}
+}
+
+export async function uploadAvatarBlob(
+	userId: string,
+	blob: Blob
+): Promise<string> {
+	const type = blob.type || "image/webp";
+	const extension = type === "image/jpeg" ? "jpg" : "webp";
+	const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+	const { error } = await getBrowserClient()
+		.storage.from(AVATAR_BUCKET)
 		.upload(path, blob, { contentType: type, upsert: false });
 	if (error) throw new Error(error.message);
 	return path;
