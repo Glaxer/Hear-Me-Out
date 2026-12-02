@@ -38,8 +38,8 @@ export interface ExportOptions {
 	};
 	/** A filled-out tournament bracket: drawn as a bracket instead of tiers. */
 	bracket?: { seed: Slot[]; picks: Picks };
-	/** A blind ranking: drawn as a numbered top list, with the skipped items underneath. */
-	blind?: { slots: (string | null)[]; skipped: string[] };
+	/** A blind ranking: drawn as a numbered list. */
+	blind?: { slots: (string | null)[] };
 }
 
 export interface HotTakeRow {
@@ -737,20 +737,14 @@ async function renderBracketImage(
 	return toPng(canvas);
 }
 
-// Blind ranking picture: a numbered top list, then the skipped items in a smaller grid
 const L_WIDTH = 1080;
 const L_ROW_H = 84;
 const L_ROW_GAP = 8;
 const L_RANK_W = 64;
-const L_SKIP_HEAD_H = 64;
-const L_SKIP_COLS = 3;
-const L_SKIP_ROW_H = 48;
-const L_SKIP_MAX = 18;
 
 async function renderBlindImage(
 	opts: ExportOptions,
-	slots: (string | null)[],
-	skipped: string[]
+	slots: (string | null)[]
 ): Promise<Blob> {
 	await Promise.all([
 		document.fonts.load(`800 40px ${DISPLAY}`),
@@ -759,25 +753,18 @@ async function renderBlindImage(
 	]).catch(() => undefined);
 
 	const byId = new Map(opts.items.map((i) => [i.id, i]));
-	const shownSkipped = skipped.filter((id) => byId.has(id));
-	const skippedHere = shownSkipped.slice(0, L_SKIP_MAX);
 	const pictures = new Map<string, ImageBitmap | null>();
 	await Promise.all(
-		[...slots.filter((s): s is string => !!s), ...skippedHere].map(
-			async (id) => {
+		slots
+			.filter((s): s is string => !!s)
+			.map(async (id) => {
 				pictures.set(id, await loadPicture(byId.get(id)?.image_path ?? null));
-			}
-		)
+			})
 	);
 
 	const listH = slots.length * L_ROW_H + (slots.length - 1) * L_ROW_GAP;
-	const skipRows = Math.ceil(skippedHere.length / L_SKIP_COLS);
-	const more = shownSkipped.length - skippedHere.length;
-	const skipH = shownSkipped.length
-		? L_SKIP_HEAD_H + skipRows * L_SKIP_ROW_H + (more > 0 ? 32 : 0)
-		: 0;
 	const top = PAD + HEADER_H;
-	const height = top + listH + skipH + FOOTER_H + PAD / 2;
+	const height = top + listH + FOOTER_H + PAD / 2;
 
 	const canvas = document.createElement("canvas");
 	canvas.width = L_WIDTH * SCALE;
@@ -826,42 +813,6 @@ async function renderBlindImage(
 		drawLines(ctx, label.lines, textX, y + L_ROW_H / 2, label.size, 1.15);
 	});
 
-	// Skipped items
-	if (shownSkipped.length) {
-		let y = top + listH + 28;
-		ctx.textAlign = "left";
-		ctx.textBaseline = "alphabetic";
-		ctx.fillStyle = COLORS.inkSoft;
-		ctx.font = `700 20px ${BODY}`;
-		ctx.fillText(`Skipped (${shownSkipped.length})`, PAD, y + 8);
-		y += L_SKIP_HEAD_H - 28;
-		const colW = (L_WIDTH - PAD * 2) / L_SKIP_COLS;
-		skippedHere.forEach((id, i) => {
-			const x = PAD + (i % L_SKIP_COLS) * colW;
-			const rowY = y + Math.floor(i / L_SKIP_COLS) * L_SKIP_ROW_H;
-			let textX = x;
-			const picture = pictures.get(id);
-			if (picture) {
-				drawCover(ctx, picture, x, rowY, 36, 36, 6);
-				textX += 46;
-			}
-			ctx.fillStyle = COLORS.inkSoft;
-			ctx.textBaseline = "middle";
-			ctx.font = `500 16px ${BODY}`;
-			const [line] = clampLines(
-				ctx,
-				wrap(ctx, byId.get(id)?.label ?? "", colW - (textX - x) - 12),
-				1,
-				colW - (textX - x) - 12
-			);
-			ctx.fillText(line ?? "", textX, rowY + 18);
-		});
-		if (more > 0) {
-			ctx.textBaseline = "middle";
-			ctx.fillText(`+ ${more} more`, PAD, y + skipRows * L_SKIP_ROW_H + 8);
-		}
-	}
-
 	drawFooter(ctx, opts, height - PAD / 2 - FOOTER_H / 2 + 6);
 	pictures.forEach((p) => p?.close());
 	return toPng(canvas);
@@ -870,8 +821,7 @@ async function renderBlindImage(
 export async function renderTierListImage(opts: ExportOptions): Promise<Blob> {
 	if (opts.bracket)
 		return renderBracketImage(opts, opts.bracket.seed, opts.bracket.picks);
-	if (opts.blind)
-		return renderBlindImage(opts, opts.blind.slots, opts.blind.skipped);
+	if (opts.blind) return renderBlindImage(opts, opts.blind.slots);
 	// Make sure the site's fonts are ready before measuring or drawing text
 	await Promise.all([
 		document.fonts.load(`800 40px ${DISPLAY}`),

@@ -4,10 +4,6 @@
  * Items are shown one at a time and you put each one in a free spot of the ranking without
  * knowing what comes next. A placed item can't be moved. Every item gets a spot (3 to 12 items).
  *
- * Before Dec 2026 templates could have more items than the top 10, and the extra ones were
- * skipped. Rankings from then are shorter than the item count; the views and the verdict still
- * read them (unplaced items score 0).
- *
  * Shapes:
  * - order: the item ids in the order they're shown. Shuffled per ranking, or the template's own
  *   order (the creator picks, with the same setting as the bracket order).
@@ -127,7 +123,7 @@ export function parseBlindSlots(
 
 export interface BlindVerdictRow {
 	itemId: string;
-	/** Average points: #1 of 12 gets 12, #12 gets 1, unplaced (old rankings) gets 0. */
+	/** Average points: #1 of 12 gets 12, #12 gets 1. */
 	score: number;
 	/** Average spot when placed (1 = top), or null if never placed. */
 	averageSpot: number | null;
@@ -142,7 +138,7 @@ export function blindVerdict(
 	const size = slotCount(itemIds.length);
 	const valid = rankings
 		.map((r) => r.picks ?? [])
-		.filter((p) => p.length > 0 && p.length <= size);
+		.filter((p) => p.length === size);
 	const rows = itemIds.map((itemId) => {
 		let points = 0;
 		let spotSum = 0;

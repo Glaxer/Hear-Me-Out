@@ -2,10 +2,7 @@
 	import { imageUrl } from "$lib/images";
 	import type { TemplateItem } from "$lib/types";
 
-	/**
-	 * A finished blind ranking: the numbered list. Rankings from before every item got a spot
-	 * also list the items that were skipped.
-	 */
+	/** A finished blind ranking: the numbered list. */
 	let {
 		slots,
 		items
@@ -16,7 +13,6 @@
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
-	const skipped = $derived(items.filter((i) => !slots.includes(i.id)));
 </script>
 
 {#snippet entry(item: TemplateItem | undefined)}
@@ -35,16 +31,6 @@
 			</li>
 		{/each}
 	</ol>
-	{#if skipped.length}
-		<section class="skipped" aria-labelledby="skipped-title">
-			<h2 id="skipped-title" class="muted">Skipped ({skipped.length})</h2>
-			<ul>
-				{#each skipped as item (item.id)}
-					<li>{@render entry(item)}</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
 </div>
 
 <style>
@@ -98,30 +84,5 @@
 		min-width: 0;
 		font-weight: 600;
 		overflow-wrap: anywhere;
-	}
-	.skipped h2 {
-		margin: 0 0 8px;
-		font-size: 1rem;
-	}
-	.skipped ul {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-		gap: 6px 16px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.skipped li {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		min-height: 36px;
-		opacity: 0.75;
-		font-size: 0.9375rem;
-	}
-	.skipped .thumb {
-		width: 32px;
-		height: 32px;
-		border-radius: 6px;
 	}
 </style>

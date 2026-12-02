@@ -89,13 +89,7 @@
 				{#each top as row, i (row.itemId)}
 					<li>
 						<span class="place" class:first={i === 0}>{i + 1}</span>
-						{@render entry(
-							row,
-							// Old rankings could leave items out
-							row.placed < total
-								? `Average ${spot(row.averageSpot ?? 0)} · in ${row.placed} of ${total} rankings`
-								: `Average ${spot(row.averageSpot ?? 0)}`
-						)}
+						{@render entry(row, `Average ${spot(row.averageSpot ?? 0)}`)}
 					</li>
 				{/each}
 			</ol>

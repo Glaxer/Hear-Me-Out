@@ -302,7 +302,7 @@
 		items: boardItems,
 		link: page.url.host,
 		bracket: isBracket && seed ? { seed, picks } : undefined,
-		blind: isBlind && blind ? { slots: blind.slots, skipped: [] } : undefined
+		blind: isBlind && blind ? { slots: blind.slots } : undefined
 	});
 </script>
 

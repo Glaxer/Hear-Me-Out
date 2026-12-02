@@ -65,10 +65,7 @@
 					tiers: [],
 					placements: {},
 					items,
-					blind: {
-						slots: ranking.slots,
-						skipped: []
-					}
+					blind: { slots: ranking.slots }
 				}
 			: null
 	);
