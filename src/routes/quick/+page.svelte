@@ -30,6 +30,7 @@
 		type BlindState
 	} from "$lib/blind";
 	import { formatNoun } from "$lib/formats";
+	import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
 	import {
 		clearQuickDraft,
 		loadQuickDraft,
@@ -146,10 +147,13 @@
 		phase = "edit";
 	}
 
+	let startOverDialog = $state<ReturnType<typeof ConfirmDialog>>();
+	// While choosing, the draft's format isn't loaded yet
+	const startOverNoun = $derived(
+		nounFor(phase === "choose" ? found?.format : format)
+	);
+
 	async function startOver() {
-		// While choosing, the draft's format isn't loaded yet
-		const noun = nounFor(phase === "choose" ? found?.format : format);
-		if (!confirm(`Start over? This deletes your unfinished ${noun}.`)) return;
 		await clearQuickDraft();
 		found = null;
 		startFresh();
@@ -342,8 +346,10 @@
 		</p>
 	</div>
 	{#if phase === "edit" && items.length}
-		<button type="button" class="link-button muted" onclick={startOver}
-			>Start over</button
+		<button
+			type="button"
+			class="link-button muted"
+			onclick={() => startOverDialog?.open()}>Start over</button
 		>
 	{/if}
 </div>
@@ -361,8 +367,10 @@
 			<button type="button" class="btn" onclick={() => found && restore(found)}
 				>Continue</button
 			>
-			<button type="button" class="btn btn-secondary" onclick={startOver}
-				>Start over</button
+			<button
+				type="button"
+				class="btn btn-secondary"
+				onclick={() => startOverDialog?.open()}>Start over</button
 			>
 		</div>
 	</div>
@@ -676,6 +684,16 @@
 		</form>
 	{/if}
 {/if}
+
+<ConfirmDialog
+	bind:this={startOverDialog}
+	title="Start over?"
+	message="This deletes your unfinished {startOverNoun}."
+	confirmLabel="Start over"
+	cancelLabel="Keep it"
+	danger
+	onconfirm={startOver}
+/>
 
 <style>
 	.head {

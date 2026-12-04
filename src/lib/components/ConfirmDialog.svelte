@@ -21,6 +21,7 @@
 	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
+	const titleId = $props.id();
 
 	export function open() {
 		dialog?.showModal();
@@ -34,11 +35,11 @@
 <dialog
 	bind:this={dialog}
 	class="confirm-dialog"
-	aria-labelledby="confirm-title"
+	aria-labelledby={titleId}
 	onclick={(e) => e.target === dialog && close()}
 >
 	<div class="inner">
-		<h2 id="confirm-title">{title}</h2>
+		<h2 id={titleId}>{title}</h2>
 		{#if message}<p class="muted">{message}</p>{/if}
 		<div class="buttons">
 			<button type="button" class="btn btn-secondary" onclick={close}
