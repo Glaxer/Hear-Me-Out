@@ -6,6 +6,7 @@
 	import { MIN_PASSWORD_LENGTH } from "$lib/validation";
 	import Avatar from "$lib/components/Avatar.svelte";
 	import AvatarCropper from "$lib/components/AvatarCropper.svelte";
+	import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
 	import { ImageError, uploadAvatarBlob } from "$lib/upload";
 	import type { ActionData, PageData } from "./$types";
 
@@ -49,6 +50,9 @@
 	let avatarPath = $state("");
 
 	let cropper = $state<ReturnType<typeof AvatarCropper>>();
+	let deleteForm = $state<HTMLFormElement>();
+	let deleteDialog = $state<ReturnType<typeof ConfirmDialog>>();
+	let deleteConfirmed = false;
 
 	async function pickAvatar(event: Event) {
 		const input = event.currentTarget as HTMLInputElement;
@@ -320,18 +324,17 @@
 	</ul>
 	<p class="muted">This can’t be undone.</p>
 	<form
+		bind:this={deleteForm}
 		method="POST"
 		action="?/delete"
 		class="form"
 		use:enhance={({ cancel }) => {
-			if (
-				!confirm(
-					"Delete your account and everything in it? This can’t be undone."
-				)
-			) {
+			if (!deleteConfirmed) {
 				cancel();
+				deleteDialog?.open();
 				return;
 			}
+			deleteConfirmed = false;
 			return submitting("delete")();
 		}}
 	>
@@ -355,6 +358,18 @@
 			{busy === "delete" ? "Deleting…" : "Delete my account"}
 		</button>
 	</form>
+	<ConfirmDialog
+		bind:this={deleteDialog}
+		title="Delete your account?"
+		message="Everything in it goes too: your tier lists, templates and pictures. This can’t be undone."
+		confirmLabel="Delete account"
+		cancelLabel="Keep my account"
+		danger
+		onconfirm={() => {
+			deleteConfirmed = true;
+			deleteForm?.requestSubmit();
+		}}
+	/>
 </section>
 
 <style>

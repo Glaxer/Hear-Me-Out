@@ -2,6 +2,7 @@
 	import { enhance } from "$app/forms";
 	import { page } from "$app/state";
 	import Avatar from "$lib/components/Avatar.svelte";
+	import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
 	import ItemTile from "$lib/components/ItemTile.svelte";
 	import ShareLink from "$lib/components/ShareLink.svelte";
 	import SocialMeta from "$lib/components/SocialMeta.svelte";
@@ -9,7 +10,7 @@
 	import ChampionTally from "$lib/components/ChampionTally.svelte";
 	import BlindVerdict from "$lib/components/BlindVerdict.svelte";
 	import { slotCount } from "$lib/blind";
-	import { formatChip } from "$lib/formats";
+	import { formatChip, formatNoun } from "$lib/formats";
 	import RankingPreview from "$lib/components/RankingPreview.svelte";
 	import BracketView from "$lib/components/BracketView.svelte";
 	import { byeCount, emptyPicks } from "$lib/bracket";
@@ -35,6 +36,9 @@
 	const unlisted = $derived(data.template.visibility === "unlisted");
 	const isBracket = $derived(data.template.format === "bracket");
 	const isBlind = $derived(data.template.format === "blind");
+	let deleteForm = $state<HTMLFormElement>();
+	let deleteDialog = $state<ReturnType<typeof ConfirmDialog>>();
+	let deleteConfirmed = false;
 	const noun = $derived(
 		isBracket ? "bracket" : isBlind ? "blind ranking" : "ranking"
 	);
@@ -160,19 +164,35 @@
 					href="/templates/{data.template.id}/edit">Edit template</a
 				>
 				<form
+					bind:this={deleteForm}
 					method="POST"
 					action="?/delete"
 					use:enhance={({ cancel }) => {
-						if (
-							!confirm("Delete this template and every tier list made from it?")
-						)
+						if (!deleteConfirmed) {
 							cancel();
+							deleteDialog?.open();
+						}
+						deleteConfirmed = false;
 					}}
 				>
 					<button class="btn btn-danger btn-small" type="submit"
 						>Delete template</button
 					>
 				</form>
+				<ConfirmDialog
+					bind:this={deleteDialog}
+					title="Delete this template?"
+					message="Every {formatNoun(
+						data.template.format
+					)} made from it is deleted too. This can’t be undone."
+					confirmLabel="Delete template"
+					cancelLabel="Keep it"
+					danger
+					onconfirm={() => {
+						deleteConfirmed = true;
+						deleteForm?.requestSubmit();
+					}}
+				/>
 			{/if}
 		</div>
 	</div>

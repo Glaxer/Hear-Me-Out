@@ -8,6 +8,8 @@
 	import TierListView from "$lib/components/TierListView.svelte";
 	import BracketView from "$lib/components/BracketView.svelte";
 	import BlindView from "$lib/components/BlindView.svelte";
+	import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
+	import { formatNoun } from "$lib/formats";
 	import { champion } from "$lib/bracket";
 	import { visibilityChip } from "$lib/visibility";
 	import type { PageData } from "./$types";
@@ -22,6 +24,10 @@
 		data.template.format === "bracket" && !!data.template.bracket_seed
 	);
 	const isBlind = $derived(data.template.format === "blind");
+	const listNoun = $derived(formatNoun(data.template.format));
+	let deleteForm = $state<HTMLFormElement>();
+	let deleteDialog = $state<ReturnType<typeof ConfirmDialog>>();
+	let deleteConfirmed = false;
 	const noun = $derived(
 		isBracket ? "bracket" : isBlind ? "blind ranking" : "ranking"
 	);
@@ -128,19 +134,31 @@
 				>Edit</a
 			>
 			<form
+				bind:this={deleteForm}
 				method="POST"
 				action="?/delete"
 				use:enhance={({ cancel }) => {
-					if (
-						!confirm(
-							`Delete this ${isBracket ? "bracket" : isBlind ? "blind ranking" : "tier list"}?`
-						)
-					)
+					if (!deleteConfirmed) {
 						cancel();
+						deleteDialog?.open();
+					}
+					deleteConfirmed = false;
 				}}
 			>
 				<button class="btn btn-danger btn-small" type="submit">Delete</button>
 			</form>
+			<ConfirmDialog
+				bind:this={deleteDialog}
+				title="Delete this {listNoun}?"
+				message="This can’t be undone."
+				confirmLabel="Delete"
+				cancelLabel="Keep it"
+				danger
+				onconfirm={() => {
+					deleteConfirmed = true;
+					deleteForm?.requestSubmit();
+				}}
+			/>
 		{/if}
 	</div>
 </div>
