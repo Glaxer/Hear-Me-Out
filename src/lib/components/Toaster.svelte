@@ -1,4 +1,5 @@
 <script lang="ts">
+	import X from "@lucide/svelte/icons/x";
 	import { dismissToast, toasts, type ToastKind } from "$lib/toast.svelte";
 
 	/** Stroke paths for each icon, drawn white inside the coloured circle (24×24 grid). */
@@ -43,7 +44,7 @@
 				type="button"
 				class="close"
 				onclick={() => dismissToast(t.id)}
-				aria-label="Dismiss">✕</button
+				aria-label="Dismiss"><X size={16} aria-hidden="true" /></button
 			>
 		</div>
 	{/each}

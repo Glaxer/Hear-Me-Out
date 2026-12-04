@@ -1,4 +1,5 @@
 <script lang="ts">
+	import X from "@lucide/svelte/icons/x";
 	import {
 		imageFileName,
 		renderTierListImage,
@@ -151,7 +152,7 @@
 				type="button"
 				class="icon-button"
 				onclick={close}
-				aria-label="Close">✕</button
+				aria-label="Close"><X size={16} aria-hidden="true" /></button
 			>
 		</div>
 

@@ -51,7 +51,7 @@
 		</div>
 	{:else}
 		<p class="empty">
-			No favorites yet. Press the ☆ on a template to keep it here.
+			No favorites yet. Press the star on a template to keep it here.
 		</p>
 	{/if}
 </section>

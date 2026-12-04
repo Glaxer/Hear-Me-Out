@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Star from "@lucide/svelte/icons/star";
 	import TemplateCard from "$lib/components/TemplateCard.svelte";
 	import { CATEGORIES } from "$lib/tiers";
 	import type { PageData } from "./$types";
@@ -49,7 +50,7 @@
 				checked={data.filters.favorites}
 				onchange={(e) => e.currentTarget.form?.requestSubmit()}
 			/>
-			<span aria-hidden="true">★</span> Favorites
+			<Star size={15} fill="currentColor" aria-hidden="true" /> Favorites
 		</label>
 	{/if}
 	<button class="btn" type="submit">Search</button>
@@ -71,7 +72,7 @@
 {:else}
 	<p class="empty">
 		{#if data.filters.favorites && !data.filters.q && !data.filters.category}
-			No favorites yet. Press the ☆ on a template to find it here.
+			No favorites yet. Press the star on a template to find it here.
 		{:else}
 			Nothing found.
 			{#if data.user}<a href="/templates/new">Make a template for it?</a>{/if}
@@ -124,13 +125,13 @@
 		opacity: 0;
 		pointer-events: none;
 	}
-	.favorites-toggle span {
+	.favorites-toggle :global(svg) {
 		color: var(--ink-soft);
 	}
 	.favorites-toggle.on {
 		border-color: #f5c84c;
 	}
-	.favorites-toggle.on span {
+	.favorites-toggle.on :global(svg) {
 		color: #f5c84c;
 	}
 	.favorites-toggle:has(input:focus-visible) {

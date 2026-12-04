@@ -1,4 +1,5 @@
 <script lang="ts">
+	import X from "@lucide/svelte/icons/x";
 	import { tick } from "svelte";
 	import { flip } from "svelte/animate";
 	import {
@@ -507,7 +508,8 @@
 							type="button"
 							class="icon-button remove"
 							onclick={() => removeItem(i)}
-							aria-label="Remove {item.label || `item ${i + 1}`}">✕</button
+							aria-label="Remove {item.label || `item ${i + 1}`}"
+							><X size={16} aria-hidden="true" /></button
 						>
 					</div>
 				</li>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import X from "@lucide/svelte/icons/x";
 	import { MAX_TIER_LABEL, TIER_COLORS, newTierId } from "$lib/tiers";
 	import type { Tier } from "$lib/types";
 
@@ -85,7 +86,8 @@
 				type="button"
 				onclick={() => remove(i)}
 				disabled={tiers.length <= 1}
-				aria-label="Remove tier {tier.label}">✕</button
+				aria-label="Remove tier {tier.label}"
+				><X size={16} aria-hidden="true" /></button
 			>
 		</div>
 	{/each}

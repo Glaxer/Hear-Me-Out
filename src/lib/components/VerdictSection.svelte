@@ -1,4 +1,5 @@
 <script lang="ts">
+	import X from "@lucide/svelte/icons/x";
 	import { tick } from "svelte";
 	import { page } from "$app/state";
 	import ExportImage from "./ExportImage.svelte";
@@ -204,7 +205,7 @@
 							type="button"
 							class="icon-button"
 							onclick={() => (selectedId = null)}
-							aria-label="Close">✕</button
+							aria-label="Close"><X size={16} aria-hidden="true" /></button
 						>
 					</div>
 					<p class="avg">
