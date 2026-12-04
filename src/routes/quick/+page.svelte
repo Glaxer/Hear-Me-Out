@@ -133,12 +133,14 @@
 
 	function startFresh() {
 		releasePreviews();
-		title = defaultTitle;
+		// The front page links straight to a format with ?format=bracket or ?format=blind
+		const wanted = page.url.searchParams.get("format");
+		format = wanted === "bracket" || wanted === "blind" ? wanted : "tier_list";
+		title = titleFor(format);
 		visibility = "unlisted";
 		tiers = defaultTiers();
 		placements = {};
 		items = [];
-		format = "tier_list";
 		bracketOrder = "shuffled";
 		seed = null;
 		picks = [];

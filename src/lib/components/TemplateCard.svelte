@@ -4,6 +4,7 @@
 	import { formatChip } from "$lib/formats";
 	import { imageUrl } from "$lib/images";
 	import { toast } from "$lib/toast.svelte";
+	import Star from "@lucide/svelte/icons/star";
 	import type { Template } from "$lib/types";
 
 	let {
@@ -65,7 +66,11 @@
 					? `Remove “${template.title}” from favorites`
 					: `Add “${template.title}” to favorites`}
 				title={isFavorite ? "Remove from favorites" : "Add to favorites"}
-				>{isFavorite ? "★" : "☆"}</button
+				><Star
+					size={17}
+					strokeWidth={2.25}
+					fill={isFavorite ? "currentColor" : "none"}
+				/></button
 			>
 		</form>
 	{:else if favorite}
@@ -73,40 +78,39 @@
 			class="favorite on"
 			role="img"
 			aria-label="In your favorites"
-			title="In your favorites">★</span
+			title="In your favorites"
+			><Star size={17} strokeWidth={2.25} fill="currentColor" /></span
 		>
 	{/if}
-	<a class="card template-card" href="/templates/{template.id}">
-		<div class="preview" aria-hidden="true">
+	<a class="template-card" href="/templates/{template.id}">
+		<div class="cover" aria-hidden="true">
 			{#each previewItems.slice(0, 4) as item, i (i)}
 				{@const src = imageUrl(item.image_path)}
-				<div class="preview-cell">
+				<div class="cover-cell">
 					{#if src}<img {src} alt="" loading="lazy" />{:else}<span
 							>{item.label}</span
 						>{/if}
 				</div>
 			{:else}
-				<div class="preview-empty">
+				<div class="cover-empty">
 					{#each template.default_tiers.slice(0, 4) as tier (tier.id)}
 						<span style:background={tier.color}></span>
 					{/each}
 				</div>
 			{/each}
+			{#if formatChip(template.format)}
+				<span class="format">{formatChip(template.format)}</span>
+			{/if}
 		</div>
 		<h3>{template.title}</h3>
-		<div class="meta">
-			<span class="chip">{template.category}</span>
-			{#if formatChip(template.format)}<span class="chip"
-					>{formatChip(template.format)}</span
-				>{/if}
-			<span class="muted">
-				{template.list_count}
-				{template.list_count === 1 ? "list" : "lists"}
-			</span>
-		</div>
-		{#if template.profiles?.username}
-			<p class="muted by">by {template.profiles.username}</p>
-		{/if}
+		<p class="meta">{template.category}</p>
+		<p class="meta">
+			{template.list_count}
+			{template.list_count === 1
+				? "ranking"
+				: "rankings"}{#if template.profiles?.username}
+				· {template.profiles.username}{/if}
+		</p>
 	</a>
 </div>
 
@@ -120,76 +124,119 @@
 	}
 	.template-card {
 		display: grid;
-		gap: 10px;
+		align-content: start;
+		gap: 4px;
+		padding: 10px 10px 14px;
+		border-radius: var(--radius);
+		background: var(--surface);
 		text-decoration: none;
-		transition: border-color 0.12s ease;
+		transition: background-color 0.15s ease;
 	}
-	/* Only the border changes on hover (also while on the star), so nothing jumps around */
+	/* Hover only lightens the card (also while on the star): nothing moves */
 	.card-wrap:hover .template-card {
-		border-color: var(--ink-soft);
+		background: var(--surface-2);
+	}
+	.template-card:focus-visible {
+		outline-offset: 3px;
 	}
 	.template-card h3 {
+		margin: 8px 0 0;
+		font-family: var(--font-body);
+		font-size: 1rem;
+		font-weight: 700;
+		letter-spacing: 0;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	.meta {
 		margin: 0;
+		color: var(--ink-soft);
+		font-size: 0.8125rem;
+		line-height: 1.35;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
-	.preview {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 4px;
-		aspect-ratio: 4 / 1;
-	}
-	.preview-cell {
+	/* Square cover from the first four items, like an album cover */
+	.cover {
 		position: relative;
-		border-radius: 6px;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		grid-template-rows: 1fr 1fr;
+		gap: 2px;
+		aspect-ratio: 1;
+		border-radius: var(--radius-small);
 		overflow: hidden;
 		background: var(--surface-2);
+		box-shadow: 0 6px 16px -10px rgb(0 0 0 / 0.6);
+	}
+	/* One to three items: the first one fills the left half */
+	.cover-cell:first-child:nth-last-child(2),
+	.cover-cell:first-child:nth-last-child(3) {
+		grid-row: span 2;
+	}
+	.cover-cell:only-child {
+		grid-column: span 2;
+		grid-row: span 2;
+	}
+	.cover-cell {
+		position: relative;
 		display: grid;
 		place-items: center;
-		font-size: 0.6875rem;
+		padding: 6px;
+		background: var(--surface-3);
+		font-size: 0.75rem;
 		font-weight: 600;
+		line-height: 1.2;
 		text-align: center;
-		padding: 2px;
+		overflow: hidden;
+		overflow-wrap: anywhere;
 	}
-	.preview-cell img {
+	.cover-cell img {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
 	}
-	.preview-empty {
+	.cover-empty {
 		grid-column: 1 / -1;
+		grid-row: 1 / -1;
 		display: grid;
-		gap: 3px;
+		align-content: center;
+		gap: 6px;
+		padding: 16%;
 	}
-	.preview-empty span {
-		border-radius: 3px;
+	.cover-empty span {
+		height: 14px;
+		border-radius: 4px;
 	}
-	.preview-empty span:nth-child(2) {
+	.cover-empty span:nth-child(2) {
 		width: 80%;
 	}
-	.preview-empty span:nth-child(3) {
+	.cover-empty span:nth-child(3) {
 		width: 60%;
 	}
-	.preview-empty span:nth-child(4) {
+	.cover-empty span:nth-child(4) {
 		width: 40%;
 	}
-	.meta {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px;
-		font-size: 0.875rem;
-	}
-	.by {
-		margin: 0;
-		font-size: 0.875rem;
+	.format {
+		position: absolute;
+		left: 8px;
+		bottom: 8px;
+		padding: 3px 9px;
+		border-radius: 999px;
+		background: rgb(10 11 14 / 0.78);
+		color: #f1f2f6;
+		font-size: 0.75rem;
+		font-weight: 650;
 	}
 	/* Small star on the corner of the pictures */
 	/* Round star on the corner of the pictures */
 	.favorite {
 		position: absolute;
-		top: 10px;
-		right: 10px;
+		top: 16px;
+		right: 16px;
 		z-index: 2;
 		display: grid;
 		place-items: center;

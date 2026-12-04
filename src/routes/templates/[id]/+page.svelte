@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Star from "@lucide/svelte/icons/star";
+	import Eye from "@lucide/svelte/icons/eye";
 	import { enhance } from "$app/forms";
 	import { page } from "$app/state";
 	import Avatar from "$lib/components/Avatar.svelte";
@@ -140,7 +142,11 @@
 						aria-pressed={isFavorite}
 						disabled={savingFavorite}
 					>
-						<span aria-hidden="true">{isFavorite ? "★" : "☆"}</span>
+						<Star
+							size={16}
+							fill={isFavorite ? "currentColor" : "none"}
+							aria-hidden="true"
+						/>
 						{isFavorite ? "Favorited" : "Favorite"}
 					</button>
 				</form>
@@ -149,7 +155,7 @@
 					class="btn btn-secondary btn-small favorite-button"
 					href="/login?redirectTo=/templates/{data.template.id}"
 					title="Log in to keep your favorite templates"
-					><span aria-hidden="true">☆</span> Favorite</a
+					><Star size={16} aria-hidden="true" /> Favorite</a
 				>
 			{/if}
 			<a
@@ -200,7 +206,10 @@
 
 {#if data.peeking}
 	<p class="peek-note" role="status">
-		<span>👀 You’re peeking. Make your own {noun} to see where you agree.</span>
+		<span class="peek-text"
+			><Eye size={18} aria-hidden="true" /> You’re peeking. Make your own {noun} to
+			see where you agree.</span
+		>
 		<a href="/templates/{data.template.id}" data-sveltekit-noscroll
 			>Hide it again</a
 		>
@@ -404,6 +413,11 @@
 </section>
 
 <style>
+	.peek-text {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
 	.byline {
 		display: inline-flex;
 		align-items: center;
@@ -451,14 +465,10 @@
 	.more-actions form {
 		margin: 0;
 	}
-	.favorite-button span {
-		font-size: 1rem;
-		line-height: 1;
-	}
 	.favorite-button.on {
 		border-color: #f5c84c;
 	}
-	.favorite-button.on span {
+	.favorite-button.on :global(svg) {
 		color: #f5c84c;
 	}
 	.more-actions {

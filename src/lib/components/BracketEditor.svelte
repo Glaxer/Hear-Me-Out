@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Trophy from "@lucide/svelte/icons/trophy";
 	import { untrack } from "svelte";
 	import { imageUrl } from "$lib/images";
 	import {
@@ -190,7 +191,7 @@
 				>
 			</div>
 			<div class="winner">
-				<span class="trophy" aria-hidden="true">🏆</span>
+				<span class="trophy" aria-hidden="true"><Trophy /></span>
 				<p class="muted">Your champion</p>
 				{#if item.image_path}
 					<img src={imageUrl(item.full_image_path ?? item.image_path)} alt="" />
@@ -398,5 +399,12 @@
 		.progress span {
 			transition: none;
 		}
+	}
+	.trophy {
+		color: var(--accent);
+	}
+	.trophy :global(svg) {
+		width: 1em;
+		height: 1em;
 	}
 </style>

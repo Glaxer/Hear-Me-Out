@@ -8,6 +8,7 @@
 	import { afterNavigate, replaceState } from "$app/navigation";
 	import { page } from "$app/state";
 	import Avatar from "$lib/components/Avatar.svelte";
+	import Logo from "$lib/components/Logo.svelte";
 	import Toaster from "$lib/components/Toaster.svelte";
 	import { tooltip } from "$lib/tooltip";
 	import { REDIRECT_TOASTS, toast } from "$lib/toast.svelte";
@@ -52,11 +53,7 @@
 <header class="site-header">
 	<div class="container header-inner">
 		<a class="logo" href="/" aria-label="Hear Me Out home">
-			<span class="logo-mark" aria-hidden="true">
-				<span style="background: var(--tier-s)"></span>
-				<span style="background: var(--tier-a)"></span>
-				<span style="background: var(--tier-b)"></span>
-			</span>
+			<Logo size={30} />
 			<span class="logo-text">Hear Me Out</span>
 		</a>
 
