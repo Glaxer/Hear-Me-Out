@@ -6,6 +6,7 @@
 	import { clearRankDraft, saveRankDraft } from "$lib/drafts";
 	import { toastFailure } from "$lib/formErrors.svelte";
 	import { LIST_VISIBILITY } from "$lib/visibility";
+	import { unrankedIds } from "$lib/tiers";
 	import type { ExportOptions } from "$lib/exportImage";
 	import type {
 		ListVisibility,
@@ -18,8 +19,10 @@
 		items,
 		tiers,
 		placements = {},
-		title = "",
-		visibility = "public",
+		title = $bindable(""),
+		visibility = $bindable("public"),
+		id = undefined,
+		metaOutside = false,
 		submitLabel = "Save & get link",
 		draftKey = null,
 		exportInfo = null,
@@ -31,6 +34,10 @@
 		placements?: Placements;
 		title?: string;
 		visibility?: ListVisibility;
+		/** The form's id, for title and visibility fields placed outside it (form="…"). */
+		id?: string;
+		/** The page shows the title and visibility fields itself (bound to `title`, `visibility`). */
+		metaOutside?: boolean;
 		submitLabel?: string;
 		/** Template id: keeps an unsaved draft of this ranking in the browser. */
 		draftKey?: string | null;
@@ -49,10 +56,15 @@
 	let formEl = $state<HTMLFormElement>();
 
 	// The form owns these after the first render
-	let currentTitle = $state(untrack(() => title));
-	let currentVisibility = $state<ListVisibility>(untrack(() => visibility));
 	let currentTiers = $state<Tier[]>(untrack(() => tiers));
 	let currentPlacements = $state<Placements>(untrack(() => placements));
+
+	const left = $derived(
+		unrankedIds(
+			items.map((i) => i.id),
+			currentPlacements
+		).length
+	);
 
 	function onEditorChange(t: Tier[], p: Placements) {
 		currentTiers = t;
@@ -64,8 +76,8 @@
 	let firstRun = true;
 	$effect(() => {
 		const draft = {
-			title: currentTitle,
-			visibility: currentVisibility,
+			title: title,
+			visibility: visibility,
 			tiers: currentTiers,
 			placements: currentPlacements
 		};
@@ -80,7 +92,7 @@
 		exportInfo
 			? {
 					...exportInfo,
-					title: currentTitle.trim() || exportInfo.templateTitle,
+					title: title.trim() || exportInfo.templateTitle,
 					tiers: currentTiers,
 					placements: currentPlacements,
 					items
@@ -95,6 +107,7 @@
 
 <form
 	method="POST"
+	{id}
 	bind:this={formEl}
 	use:enhance={() => {
 		submitting = true;
@@ -113,27 +126,29 @@
 		};
 	}}
 >
-	<div class="meta-fields">
-		<div class="field">
-			<label for="list-title">Title</label>
-			<input
-				id="list-title"
-				name="title"
-				type="text"
-				required
-				maxlength="100"
-				bind:value={currentTitle}
-			/>
+	{#if !metaOutside}
+		<div class="meta-fields">
+			<div class="field">
+				<label for="list-title">Title</label>
+				<input
+					id="list-title"
+					name="title"
+					type="text"
+					required
+					maxlength="100"
+					bind:value={title}
+				/>
+			</div>
+			<div class="field">
+				<label for="visibility">Who can see it?</label>
+				<select id="visibility" name="visibility" bind:value={visibility}>
+					{#each LIST_VISIBILITY as v (v.value)}<option value={v.value}
+							>{v.label}</option
+						>{/each}
+				</select>
+			</div>
 		</div>
-		<div class="field">
-			<label for="visibility">Who can see it?</label>
-			<select id="visibility" name="visibility" bind:value={currentVisibility}>
-				{#each LIST_VISIBILITY as v (v.value)}<option value={v.value}
-						>{v.label}</option
-					>{/each}
-			</select>
-		</div>
-	</div>
+	{/if}
 
 	<TierEditor
 		{items}
@@ -143,12 +158,12 @@
 	/>
 
 	<div class="save-bar">
-		{#if guest}
-			<p class="muted guest-note">
-				Log in or sign up to save it, get a link and count in the verdict. Your
-				ranking is kept while you do.
-			</p>
-		{/if}
+		<p class="muted guest-note">
+			{left
+				? `${left} ${left === 1 ? "item" : "items"} left to rank`
+				: "Everything is ranked"}{#if guest}. Log in or sign up to save it and
+				get a link; your ranking is kept while you do.{/if}
+		</p>
 		<div class="save-actions">
 			{#if exportOptions}<ExportImage
 					options={exportOptions}
@@ -173,9 +188,10 @@
 		bottom: 0;
 		/* Above the item cards' number badges and tier labels while scrolling */
 		z-index: 5;
-		padding: 16px 0;
-		margin-top: 16px;
-		background: linear-gradient(to top, var(--bg) 70%, transparent);
+		margin: 16px calc(50% - 50vw) 0;
+		padding: 12px calc(50vw - 50%);
+		border-top: 1px solid var(--line);
+		background: var(--surface-deep);
 		display: flex;
 		justify-content: flex-end;
 		align-items: center;

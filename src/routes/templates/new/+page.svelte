@@ -53,41 +53,20 @@
 	></svelte:head
 >
 
-{#if source}
-	<p class="muted back">
-		<a href="/templates/{source.id}">← {source.title}</a>
-	</p>
-	<h1>Duplicate template</h1>
-	<p class="muted intro">
-		A copy of “{source.title}” by {source.profiles?.username ?? "someone"}.
-		Change anything you like. Nothing is saved until you press the button at the
-		bottom, and the original isn’t affected.
-	</p>
-{:else}
-	<h1>New template</h1>
-	<p class="muted intro">
-		A template is the set of things people rank, as a tier list or a tournament
-		bracket. After you save it, you’ll make your own ranking and get a link to
-		share. You can always add more items later.
-	</p>
-{/if}
-
 {#if data.user}
 	{#key source?.id}
 		<TemplateForm
 			userId={data.user.id}
 			{initial}
 			submitLabel="Save template & start ranking"
+			kicker={source ? "Duplicate template" : "New template"}
+			back={source
+				? { href: `/templates/${source.id}`, label: source.title }
+				: null}
+			note={source
+				? `A copy of “${source.title}” by ${source.profiles?.username ?? "someone"}. Nothing is saved until you press the button, and the original isn’t affected.`
+				: "After you save it, you’ll make your own ranking and get a link to share. You can always add more items later."}
 			cancelHref={source ? `/templates/${source.id}` : "/templates"}
 		/>
 	{/key}
 {/if}
-
-<style>
-	.back {
-		margin: 0 0 8px;
-	}
-	.intro {
-		max-width: 60ch;
-	}
-</style>

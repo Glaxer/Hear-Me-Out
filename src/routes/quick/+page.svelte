@@ -8,6 +8,7 @@
 	import BracketEditor from "$lib/components/BracketEditor.svelte";
 	import ExportImage from "$lib/components/ExportImage.svelte";
 	import ItemsEditor from "$lib/components/ItemsEditor.svelte";
+	import FormatPicker from "$lib/components/FormatPicker.svelte";
 	import SocialMeta from "$lib/components/SocialMeta.svelte";
 	import TierFold from "$lib/components/TierFold.svelte";
 	import TierEditor from "$lib/components/TierEditor.svelte";
@@ -332,44 +333,61 @@
 	description="Drop in some pictures or names, rank them, and save it as an image. No account needed."
 />
 
-<div class="head">
-	<div>
-		<h1>
+<header class="band band-top quick-head">
+	<div class="cover" aria-hidden="true">
+		{#each [0, 1, 2, 3] as i (i)}
+			{@const src = items[i]?.preview}
+			<span class="cover-tile"
+				>{#if src}<img {src} alt="" />{/if}</span
+			>
+		{/each}
+		<span class="cover-chip">From your first 4 items</span>
+	</div>
+	<div class="head-main">
+		<p class="kicker">
 			{isBracket
 				? "Quick bracket"
 				: isBlind
 					? "Quick blind ranking"
 					: "Quick tier list"}
-		</h1>
+		</p>
+		{#if phase === "edit" && mode === "setup"}
+			<label class="visually-hidden" for="quick-name">Name</label>
+			<input
+				class="name-input"
+				id="quick-name"
+				type="text"
+				maxlength="100"
+				placeholder="Name it (optional)"
+				autocomplete="off"
+				bind:value={title}
+			/>
+		{:else}
+			<h1>{title.trim() || defaultTitle}</h1>
+		{/if}
 		<p class="muted lead">
 			{#if mode === "rank" && isBlind}
 				Place each item without knowing what comes next.
-				{data.user
-					? "Save it to get a link."
-					: "Save it as an image, no account needed."}
 			{:else if mode === "rank" && isBracket}
 				Pick the winner of each match.
-				{data.user
-					? "Save it to get a link."
-					: "Save it as an image, no account needed."}
 			{:else if mode === "rank"}
 				Drag the items into the tiers.
-				{data.user
-					? "Save it to get a link."
-					: "Save it as an image, no account needed."}
-			{:else}
-				Pick a format and add the pictures or names you want to rank.
+			{:else if phase === "edit"}
+				Left empty, it’s called “{defaultTitle}”.
 			{/if}
+			{data.user
+				? "Save it to get a link."
+				: "No account needed. Save it as an image, or log in to get a link."}
 		</p>
 	</div>
 	{#if phase === "edit" && items.length}
 		<button
 			type="button"
-			class="link-button muted"
+			class="link-button muted start-over"
 			onclick={() => startOverDialog?.open()}>Start over</button
 		>
 	{/if}
-</div>
+</header>
 
 {#if phase === "loading"}
 	<p class="muted">Loading…</p>
@@ -394,37 +412,9 @@
 {:else}
 	{#if mode === "setup"}
 		<div class="setup">
-			<div class="field name-field">
-				<label for="quick-name">Name</label>
-				<input
-					id="quick-name"
-					type="text"
-					maxlength="100"
-					placeholder="Name it (optional)"
-					autocomplete="off"
-					bind:value={title}
-				/>
-				<small>Left empty, it’s called “{defaultTitle}”.</small>
-			</div>
 			<fieldset class="field">
 				<legend class="field-label">Format</legend>
-				<div class="formats">
-					{#each [{ value: "tier_list", label: "Tier list", hint: "Sort the items into tiers, from S to D." }, { value: "bracket", label: "Tournament bracket", hint: "Items face off two at a time until one winner is left." }, { value: "blind", label: "Blind ranking", hint: `Items show up one at a time. Place each in a top ${MAX_BLIND_ITEMS} without knowing what’s next.` }] as f (f.value)}
-						<label class="option" class:chosen={format === f.value}>
-							<input
-								type="radio"
-								name="quick_format"
-								value={f.value}
-								checked={format === f.value}
-								onchange={() => setFormat(f.value as TemplateFormat)}
-							/>
-							<span class="option-text">
-								<strong>{f.label}</strong>
-								<span class="muted">{f.hint}</span>
-							</span>
-						</label>
-					{/each}
-				</div>
+				<FormatPicker value={format} name="quick_format" onpick={setFormat} />
 			</fieldset>
 
 			{#if isBracket}
@@ -721,17 +711,109 @@
 />
 
 <style>
-	.head {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 16px;
+	.quick-head {
+		display: grid;
+		grid-template-columns: 160px minmax(0, 1fr) auto;
+		gap: 28px;
+		align-items: center;
+		margin-bottom: 24px;
+		padding-block: 32px;
 	}
-	.head h1 {
-		margin-bottom: 4px;
+	.cover {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 4px;
+		width: 160px;
+		aspect-ratio: 1;
+		border-radius: 14px;
+		overflow: hidden;
+	}
+	.cover-tile {
+		position: relative;
+		background: var(--surface-2);
+	}
+	.cover-tile img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.cover-chip {
+		position: absolute;
+		left: 50%;
+		bottom: 8px;
+		translate: -50% 0;
+		padding: 3px 10px;
+		border-radius: 999px;
+		background: rgb(0 0 0 / 0.7);
+		font-size: 0.6875rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.head-main {
+		display: grid;
+		gap: 6px;
+		min-width: 0;
+	}
+	.kicker {
+		margin: 0;
+		color: var(--ink-soft);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	.quick-head h1 {
+		margin: 0;
+		font-size: clamp(1.75rem, 4.5vw, 3.25rem);
+		overflow-wrap: anywhere;
+	}
+	/* A big, quiet title field: like writing the name on top of the page */
+	.name-input {
+		min-height: 0;
+		padding: 2px 0 6px;
+		border: none;
+		border-bottom: 2px dashed var(--surface-3);
+		border-radius: 0;
+		background: none;
+		font-family: var(--font-display);
+		font-size: clamp(1.75rem, 4.5vw, 3.25rem);
+		font-weight: 800;
+		line-height: 1.1;
+	}
+	.name-input:focus {
+		outline: none;
+		border-bottom-color: var(--accent);
+	}
+	.name-input::placeholder {
+		color: var(--ink-faint);
 	}
 	.lead {
-		margin: 0 0 16px;
+		margin: 4px 0 0;
+	}
+	.start-over {
+		align-self: start;
+	}
+	@media (max-width: 860px) {
+		.quick-head {
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 16px;
+			padding-block: 20px 24px;
+		}
+		.cover {
+			grid-column: 1 / -1;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			width: 100%;
+			aspect-ratio: auto;
+		}
+		.cover-tile {
+			aspect-ratio: 1;
+		}
+		.cover-chip {
+			left: auto;
+			right: 8px;
+			translate: none;
+		}
 	}
 	.resume {
 		max-width: 560px;
@@ -739,11 +821,6 @@
 	.resume h2 {
 		margin: 0 0 6px;
 		font-size: 1.25rem;
-	}
-	.formats {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 10px;
 	}
 	.orders {
 		display: grid;
@@ -763,7 +840,7 @@
 	.option:hover {
 		border-color: var(--surface-3);
 	}
-	.option.chosen {
+	.option:has(input:checked) {
 		border-color: var(--accent);
 	}
 	.option input {
@@ -781,34 +858,10 @@
 	.bye-note {
 		margin: 8px 0 0;
 	}
-	@media (max-width: 560px) {
-		.formats {
-			grid-template-columns: 1fr;
-		}
-	}
 	/* Same spacing as the template form */
 	.setup {
 		display: grid;
 		gap: 20px;
-	}
-	/* A big, quiet title field: like writing the name on top of the page */
-	.name-field input {
-		min-height: 0;
-		padding: 4px 0 8px;
-		border: none;
-		border-bottom: 2px dashed var(--surface-3);
-		border-radius: 0;
-		background: none;
-		font-family: var(--font-display);
-		font-size: clamp(1.75rem, 5vw, 2.5rem);
-		font-weight: 800;
-	}
-	.name-field input:focus {
-		outline: none;
-		border-bottom-color: var(--accent);
-	}
-	.name-field input::placeholder {
-		color: var(--ink-faint);
 	}
 	fieldset {
 		border: none;
@@ -858,5 +911,13 @@
 		.meta-fields {
 			grid-template-columns: 1fr;
 		}
+	}
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 </style>
