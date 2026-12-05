@@ -6,7 +6,7 @@
 	let {
 		entries
 	}: {
-		entries: { item: TemplateItem; caption: string; tag?: string }[];
+		entries: { item: TemplateItem; caption?: string; tag?: string }[];
 	} = $props();
 
 	const STEPS = [1, 0.62, 0.42];
@@ -28,7 +28,7 @@
 					>{/if}
 			</span>
 			<strong>{entry.item.label}</strong>
-			<span class="caption">{entry.caption}</span>
+			{#if entry.caption}<span class="caption">{entry.caption}</span>{/if}
 			<span class="step" aria-label="Number {entry.place}">{entry.place}</span>
 		</li>
 	{/each}
