@@ -1,6 +1,8 @@
 <script lang="ts">
 	import ImageOff from "@lucide/svelte/icons/image-off";
 	import X from "@lucide/svelte/icons/x";
+	import Check from "@lucide/svelte/icons/check";
+	import Trash2 from "@lucide/svelte/icons/trash-2";
 	import { tick } from "svelte";
 	import { flip } from "svelte/animate";
 	import {
@@ -33,6 +35,25 @@
 
 	const spaceLeft = $derived(max - items.length);
 
+	/**
+	 * Items added since the box was last closed. They're listed right under the add controls,
+	 * so they can be renamed straight away instead of at the end of a long list.
+	 */
+	let justAdded = $state<string[]>([]);
+	const recent = $derived(
+		justAdded.flatMap((key) => {
+			const index = items.findIndex((i) => i.key === key);
+			return index >= 0 ? [{ item: items[index], index }] : [];
+		})
+	);
+	/** "97, 98 and 99", or "12–40" for many. */
+	function positions(list: number[]): string {
+		if (list.length > 4) return `${list[0]}–${list[list.length - 1]}`;
+		return list.length > 1
+			? `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`
+			: String(list[0]);
+	}
+
 	/** Shrinks each image and adds it as an item named after the file. */
 	async function addFiles(files: File[]) {
 		if (files.length === 0) return;
@@ -40,7 +61,10 @@
 		const result = await imagesToItems(
 			files,
 			spaceLeft,
-			(item) => items.push(item),
+			(item) => {
+				items.push(item);
+				justAdded.push(item.key);
+			},
 			(done, total) => (processing = { done, total }),
 			max
 		);
@@ -121,7 +145,9 @@
 	function addText() {
 		const label = textLabel.trim().slice(0, 80);
 		if (!label || spaceLeft <= 0) return;
-		items.push(newItem(label));
+		const item = newItem(label);
+		items.push(item);
+		justAdded.push(item.key);
 		textLabel = "";
 	}
 
@@ -131,7 +157,11 @@
 			.map((l) => l.trim().slice(0, 80))
 			.filter(Boolean)
 			.slice(0, spaceLeft);
-		for (const label of labels) items.push(newItem(label));
+		for (const label of labels) {
+			const item = newItem(label);
+			items.push(item);
+			justAdded.push(item.key);
+		}
 		if (labels.length)
 			toast(
 				`Added ${labels.length} ${labels.length === 1 ? "item" : "items"}.`
@@ -423,6 +453,52 @@
 		</button>
 	</details>
 
+	{#if recent.length}
+		<section class="just-added" aria-labelledby="just-added-title">
+			<div class="just-head">
+				<h3 id="just-added-title">Just added · {recent.length}</h3>
+				<button
+					type="button"
+					class="done"
+					onclick={() => (justAdded = [])}
+					aria-label="Done, close this list"
+					title="Done"
+					><Check size={18} strokeWidth={3} aria-hidden="true" /></button
+				>
+			</div>
+			<ul>
+				{#each recent as { item, index } (item.key)}
+					<li>
+						<span class="mini"
+							>{#if item.preview}<img src={item.preview} alt="" />{/if}</span
+						>
+						<input
+							class="label-input"
+							type="text"
+							bind:value={item.label}
+							maxlength="80"
+							required
+							placeholder="Item name"
+							aria-label="Name of new item {index + 1}"
+						/>
+						<button
+							type="button"
+							class="trash"
+							onclick={() => removeItem(index)}
+							aria-label="Remove {item.label || `item ${index + 1}`}"
+							><Trash2 size={17} aria-hidden="true" /></button
+						>
+					</li>
+				{/each}
+			</ul>
+			<p class="muted">
+				{recent.length === 1 ? "It goes" : "They go"} to the end of the list ({positions(
+					recent.map((r) => r.index + 1)
+				)}).
+			</p>
+		</section>
+	{/if}
+
 	<!-- The items -->
 	<div class="items-head">
 		<span class="field-label">Items</span>
@@ -625,6 +701,93 @@
 	}
 	.bulk button {
 		justify-self: start;
+	}
+	.just-added {
+		display: grid;
+		gap: 10px;
+		padding: 14px 16px 16px;
+		border: 2px solid var(--accent);
+		border-radius: var(--radius);
+		background: var(--surface);
+		animation: pop-in 0.18s ease-out;
+	}
+	.just-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+	}
+	.just-head h3 {
+		margin: 0;
+		font-family: var(--font-body);
+		font-size: 1rem;
+		font-weight: 700;
+		letter-spacing: 0;
+	}
+	.done {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: none;
+		border-radius: 999px;
+		background: var(--accent);
+		color: var(--accent-ink);
+		cursor: pointer;
+	}
+	.done:hover {
+		background: color-mix(in srgb, var(--accent) 85%, white);
+	}
+	.just-added ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 8px;
+		max-height: 320px;
+		overflow-y: auto;
+	}
+	.just-added li {
+		display: grid;
+		grid-template-columns: 48px minmax(0, 1fr) 36px;
+		align-items: center;
+		gap: 10px;
+	}
+	.mini {
+		width: 48px;
+		height: 48px;
+		border-radius: 8px;
+		overflow: hidden;
+		background: var(--surface-2);
+	}
+	.mini img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.just-added .label-input {
+		min-height: 44px;
+		font-size: 1rem;
+	}
+	.trash {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: none;
+		border-radius: 999px;
+		background: none;
+		color: var(--danger);
+		cursor: pointer;
+	}
+	.trash:hover {
+		background: var(--surface-2);
+	}
+	.just-added p {
+		margin: 0;
+		font-size: 0.8125rem;
 	}
 	.items-head {
 		display: flex;
