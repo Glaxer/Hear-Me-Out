@@ -201,8 +201,10 @@
 		bottom: 0;
 		/* Above the item cards' number badges and tier labels while scrolling */
 		z-index: 5;
-		padding: 16px 0;
-		background: linear-gradient(to top, var(--bg) 70%, transparent);
+		margin-inline: calc(50% - 50vw);
+		padding: 12px calc(50vw - 50%);
+		border-top: 1px solid var(--line);
+		background: var(--surface-deep);
 		display: flex;
 		justify-content: flex-end;
 		align-items: center;

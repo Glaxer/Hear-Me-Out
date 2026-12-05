@@ -2,7 +2,9 @@
 	import { setAuthPreview } from "$lib/authDialog.svelte";
 	import { formatNoun } from "$lib/formats";
 	import { imageUrl } from "$lib/images";
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
+	import { LIST_VISIBILITY } from "$lib/visibility";
+	import type { ListVisibility } from "$lib/types";
 	import { page } from "$app/state";
 	import BlindForm from "$lib/components/BlindForm.svelte";
 	import BracketForm from "$lib/components/BracketForm.svelte";
@@ -55,11 +57,17 @@
 			: null
 	);
 
+	// Tier lists: the title and who can see it sit in the header, next to "Your ranking"
+	let listTitle = $state(untrack(() => defaultTitle));
+	let listVisibility = $state<ListVisibility>("public");
+
 	onMount(() => {
 		const saved = loadRankDraft(data.template.id);
 		if (!saved) return;
 		// Logged in since the draft was made: swap the "My … ranking" title for the username one
 		if (saved.title === guestTitle && data.username) saved.title = defaultTitle;
+		listTitle = saved.title;
+		listVisibility = saved.visibility;
 		draft = saved;
 		// Back from logging in after pressing "Save & share": finish saving straight away
 		autoSubmit = !!data.user && page.url.searchParams.get("resume") === "1";
@@ -83,12 +91,43 @@
 					: "Your ranking"}
 		</h1>
 	</div>
-	{#if data.user?.id === data.template.owner_id}
-		<a
-			class="btn btn-secondary btn-small"
-			href="/templates/{data.template.id}/edit">Add or change items</a
-		>
-	{/if}
+	<div class="head-side">
+		{#if !isBracket && !isBlind}
+			<div class="meta-fields">
+				<div class="field">
+					<label for="list-title">Title</label>
+					<input
+						id="list-title"
+						form="rank-form"
+						name="title"
+						type="text"
+						required
+						maxlength="100"
+						bind:value={listTitle}
+					/>
+				</div>
+				<div class="field">
+					<label for="list-visibility">Who can see it?</label>
+					<select
+						id="list-visibility"
+						form="rank-form"
+						name="visibility"
+						bind:value={listVisibility}
+					>
+						{#each LIST_VISIBILITY as v (v.value)}<option value={v.value}
+								>{v.label}</option
+							>{/each}
+					</select>
+				</div>
+			</div>
+		{/if}
+		{#if data.user?.id === data.template.owner_id}
+			<a
+				class="btn btn-secondary btn-small"
+				href="/templates/{data.template.id}/edit">Add or change items</a
+			>
+		{/if}
+	</div>
 </header>
 
 {#if autoSubmit && !form}
@@ -135,11 +174,13 @@
 		/>
 	{:else}
 		<ListForm
+			id="rank-form"
+			metaOutside
 			items={data.items}
 			tiers={draft?.tiers ?? data.template.default_tiers}
 			placements={draft?.placements ?? {}}
-			title={draft?.title ?? defaultTitle}
-			visibility={draft?.visibility ?? "public"}
+			bind:title={listTitle}
+			bind:visibility={listVisibility}
 			draftKey={data.template.id}
 			guest={!data.user}
 			submitLabel={data.user ? "Save & get link" : "Save & share"}
@@ -154,6 +195,33 @@
 {/key}
 
 <style>
+	.head-side {
+		display: flex;
+		align-items: flex-end;
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+	.meta-fields {
+		display: grid;
+		grid-template-columns: minmax(200px, 280px) minmax(160px, 250px);
+		gap: 12px;
+	}
+	.meta-fields label {
+		font-size: 0.8125rem;
+	}
+	.meta-fields input,
+	.meta-fields select {
+		min-height: 40px;
+	}
+	@media (max-width: 640px) {
+		.head-side,
+		.meta-fields {
+			width: 100%;
+		}
+		.meta-fields {
+			grid-template-columns: 1fr;
+		}
+	}
 	.restored {
 		margin: 0 0 12px;
 		font-size: 0.875rem;

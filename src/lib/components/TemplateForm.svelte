@@ -5,6 +5,7 @@
 	import { byeCount, MAX_BRACKET_ITEMS, type BracketOrder } from "$lib/bracket";
 	import { MAX_BLIND_ITEMS, MIN_BLIND_ITEMS } from "$lib/blind";
 	import TierFold from "./TierFold.svelte";
+	import FormatPicker from "./FormatPicker.svelte";
 	import { showError, toastFailure } from "$lib/formErrors.svelte";
 	import { appendItemsToForm, MAX_ITEMS, type EditableItem } from "$lib/items";
 	import { CATEGORIES } from "$lib/tiers";
@@ -23,7 +24,10 @@
 		submitLabel,
 		cancelHref,
 		formatLocked = false,
-		itemsLocked = false
+		itemsLocked = false,
+		kicker,
+		back = null,
+		note = ""
 	}: {
 		userId: string;
 		initial: {
@@ -40,25 +44,13 @@
 		cancelHref: string;
 		formatLocked?: boolean;
 		itemsLocked?: boolean;
+		/** Small line above the title in the header, e.g. "New template". */
+		kicker: string;
+		back?: { href: string; label: string } | null;
+		/** A short explanation under the description, in the header. */
+		note?: string;
 	} = $props();
 
-	const FORMATS: { value: TemplateFormat; label: string; hint: string }[] = [
-		{
-			value: "tier_list",
-			label: "Tier list",
-			hint: "Sort the items into tiers, from S to D."
-		},
-		{
-			value: "bracket",
-			label: "Tournament bracket",
-			hint: "Items face off two at a time until one winner is left."
-		},
-		{
-			value: "blind",
-			label: "Blind ranking",
-			hint: `Items show up one at a time. Place each in a top ${MAX_BLIND_ITEMS} without knowing what’s next.`
-		}
-	];
 	// svelte-ignore state_referenced_locally
 	let format = $state<TemplateFormat>(initial.format);
 	// svelte-ignore state_referenced_locally
@@ -146,86 +138,63 @@
 	}}
 >
 	<input type="hidden" name="format" value={format} />
-	<div class="top card">
-		{#if formatLocked}
-			<p class="muted format-note">
-				Format: <strong>{FORMATS.find((f) => f.value === format)?.label}</strong
+	<!-- Header: a cover made from the first four items, the title and description as big fields -->
+	<header class="band band-top form-head">
+		<div class="cover" aria-hidden="true">
+			{#each [0, 1, 2, 3] as i (i)}
+				{@const src = items[i]?.preview}
+				<span class="cover-tile"
+					>{#if src}<img {src} alt="" />{/if}</span
 				>
-			</p>
-		{:else}
-			<fieldset class="field">
-				<legend class="field-label">Format</legend>
-				<div class="formats">
-					{#each FORMATS as f (f.value)}
-						<label class="format-option" class:chosen={format === f.value}>
-							<input
-								type="radio"
-								name="format_choice"
-								value={f.value}
-								bind:group={format}
-							/>
-							<span class="format-art" aria-hidden="true">
-								{#if f.value === "bracket"}
-									<svg viewBox="0 0 64 40" fill="none" stroke-width="3"
-										><path
-											d="M2 4h14v10H2M2 26h14v10H2M16 9h10v22H16M26 20h14"
-											stroke="var(--surface-3)"
-										/><path d="M40 20h10" stroke="var(--accent)" /></svg
-									>
-								{:else if f.value === "blind"}
-									<span class="art-blind"
-										><span class="q">?</span><span class="slots"
-											><span></span><span></span><span></span></span
-										></span
-									>
-								{:else}
-									<span class="art-tiers"
-										>{#each [["var(--tier-s)", 3], ["var(--tier-a)", 2], ["var(--tier-b)", 1]] as const as [c, n], r (r)}<span
-												class="art-row"
-												><span style:background={c}
-												></span>{#each Array(n) as _, i (i)}<span
-													></span>{/each}</span
-											>{/each}</span
-									>
-								{/if}
-							</span>
-							<span class="format-text">
-								<strong>{f.label}</strong>
-								<span class="muted">{f.hint}</span>
-							</span>
-						</label>
-					{/each}
-				</div>
-			</fieldset>
-		{/if}
-
-		<div class="field">
-			<label for="title">Title</label>
+			{/each}
+			<span class="cover-chip">From your first 4 items</span>
+		</div>
+		<div class="head-main">
+			{#if back}<p class="muted back">
+					<a href={back.href}>← {back.label}</a>
+				</p>{/if}
+			<p class="kicker">{kicker}</p>
+			<label class="visually-hidden" for="title">Title</label>
 			<input
+				class="title-input"
 				id="title"
 				name="title"
 				type="text"
 				required
 				maxlength="100"
-				placeholder="Cafeteria food, week 42"
+				placeholder="Name your template"
 				value={initial.title}
 			/>
-		</div>
-
-		<div class="field">
-			<label for="description"
-				>Description <span class="muted">(optional)</span></label
+			<label class="visually-hidden" for="description"
+				>Description (optional)</label
 			>
 			<textarea
+				class="description-input"
 				id="description"
 				name="description"
 				maxlength="500"
-				placeholder="What are we ranking, and why?"
+				rows="1"
+				placeholder="Add a description (optional)"
 				>{initial.description}</textarea
 			>
+			{#if note}<p class="muted note">{note}</p>{/if}
 		</div>
+		<button class="btn head-save" type="submit" disabled={submitting}>
+			{submitting ? (status ?? "Saving…") : submitLabel}
+		</button>
+	</header>
 
-		<div class="pair">
+	<div class="top card">
+		<fieldset class="field">
+			<legend class="field-label">Format</legend>
+			<FormatPicker bind:value={format} locked={formatLocked} />
+			{#if formatLocked}<small
+					>The format can’t change once a template is made, since rankings
+					depend on it.</small
+				>{/if}
+		</fieldset>
+
+		<div class="side-fields">
 			<div class="field">
 				<label for="category">Category</label>
 				<select id="category" name="category" required value={initial.category}>
@@ -423,11 +392,108 @@
 		gap: 18px;
 		padding: 20px;
 	}
-	.pair {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 18px;
+	/* Format on the left, category and visibility stacked on the right */
+	.top {
+		grid-template-columns: minmax(0, 1fr) 300px;
 		align-items: start;
+	}
+	.side-fields {
+		display: grid;
+		gap: 18px;
+	}
+	.form-head {
+		display: grid;
+		grid-template-columns: 160px minmax(0, 1fr) auto;
+		gap: 28px;
+		align-items: center;
+		margin-bottom: 0;
+		padding-block: 32px;
+	}
+	.cover {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 4px;
+		width: 160px;
+		aspect-ratio: 1;
+		border-radius: 14px;
+		overflow: hidden;
+	}
+	.cover-tile {
+		position: relative;
+		background: var(--surface-2);
+	}
+	.cover-tile img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.cover-chip {
+		position: absolute;
+		left: 50%;
+		bottom: 8px;
+		translate: -50% 0;
+		padding: 3px 10px;
+		border-radius: 999px;
+		background: rgb(0 0 0 / 0.7);
+		font-size: 0.6875rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.head-main {
+		display: grid;
+		gap: 6px;
+		min-width: 0;
+	}
+	.back {
+		margin: 0;
+		font-size: 0.875rem;
+	}
+	.kicker {
+		margin: 0;
+		color: var(--ink-soft);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	.title-input,
+	.description-input {
+		min-height: 0;
+		padding: 2px 0 6px;
+		border: none;
+		border-bottom: 2px dashed var(--surface-3);
+		border-radius: 0;
+		background: none;
+	}
+	.title-input {
+		font-family: var(--font-display);
+		font-size: clamp(1.75rem, 4.5vw, 3.25rem);
+		font-weight: 800;
+		line-height: 1.1;
+	}
+	.description-input {
+		resize: none;
+		field-sizing: content;
+		color: var(--ink-soft);
+		font-size: 1rem;
+	}
+	.title-input:focus,
+	.description-input:focus {
+		outline: none;
+		border-bottom-color: var(--accent);
+	}
+	.title-input::placeholder,
+	.description-input::placeholder {
+		color: var(--ink-faint);
+	}
+	.note {
+		margin: 4px 0 0;
+		max-width: 60ch;
+		font-size: 0.875rem;
+	}
+	.head-save {
+		align-self: start;
 	}
 	/* Items on the left, the tiers (or the order of a bracket or blind ranking) on the right */
 	.body {
@@ -460,102 +526,6 @@
 		padding: 12px calc(50vw - 50%);
 		border-top: 1px solid var(--line);
 		background: var(--surface-deep);
-	}
-	.format-note {
-		margin: 0;
-	}
-	.formats {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 8px;
-	}
-	.format-option {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		padding: 8px 8px 12px;
-		border: 2px solid var(--line);
-		border-radius: 12px;
-		background: var(--surface-deep);
-		cursor: pointer;
-		transition: border-color 0.12s ease;
-	}
-	.format-option:hover {
-		border-color: var(--surface-3);
-	}
-	.format-option.chosen {
-		border-color: var(--accent);
-	}
-	.format-option input {
-		position: absolute;
-		opacity: 0;
-		pointer-events: none;
-	}
-	.format-option:has(input:focus-visible) {
-		outline: 3px solid var(--focus);
-		outline-offset: 2px;
-	}
-	.format-art {
-		display: grid;
-		place-items: center;
-		height: 56px;
-		border-radius: 8px;
-		background: var(--bg);
-	}
-	.format-art svg {
-		width: 64px;
-		height: 40px;
-	}
-	.art-tiers,
-	.art-row {
-		display: flex;
-		gap: 3px;
-	}
-	.art-tiers {
-		flex-direction: column;
-	}
-	.art-row span {
-		width: 10px;
-		height: 10px;
-		border-radius: 2px;
-		background: var(--surface-3);
-	}
-	.art-row span:first-child {
-		width: 14px;
-	}
-	.art-blind {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-	}
-	.q {
-		display: grid;
-		place-items: center;
-		width: 22px;
-		height: 26px;
-		border-radius: 5px;
-		background: var(--surface-3);
-		font-weight: 800;
-		font-size: 0.8125rem;
-	}
-	.slots {
-		display: grid;
-		gap: 2px;
-	}
-	.slots span {
-		width: 26px;
-		height: 8px;
-		border-radius: 2px;
-		border: 1px dashed #4a4b52;
-	}
-	.format-text {
-		display: grid;
-		gap: 2px;
-		padding: 0 4px;
-	}
-	.format-text .muted {
-		font-size: 0.8125rem;
-		line-height: 1.35;
 	}
 	.order-option {
 		display: flex;
@@ -604,6 +574,31 @@
 		gap: 4px;
 	}
 	@media (max-width: 860px) {
+		.top {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		/* The cover becomes a strip of four, and saving is in the bar at the bottom */
+		.form-head {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 16px;
+			padding-block: 20px 24px;
+		}
+		.cover {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			width: 100%;
+			aspect-ratio: auto;
+		}
+		.cover-tile {
+			aspect-ratio: 1;
+		}
+		.cover-chip {
+			left: auto;
+			right: 8px;
+			translate: none;
+		}
+		.head-save {
+			display: none;
+		}
 		.body {
 			grid-template-columns: 1fr;
 		}
@@ -616,21 +611,6 @@
 	@media (max-width: 560px) {
 		.top {
 			padding: 16px;
-		}
-		.pair {
-			grid-template-columns: 1fr;
-		}
-		.formats {
-			grid-template-columns: 1fr;
-		}
-		/* Phones: each format is a row, with the drawing on the left */
-		.format-option {
-			flex-direction: row;
-			align-items: center;
-		}
-		.format-art {
-			flex: none;
-			width: 96px;
 		}
 		.save-bar {
 			justify-content: space-between;

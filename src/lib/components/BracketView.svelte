@@ -21,7 +21,8 @@
 		picks,
 		items,
 		current = null,
-		onselect
+		onselect,
+		showChampion = true
 	}: {
 		seed: Slot[];
 		picks: Picks;
@@ -29,6 +30,8 @@
 		/** The match being picked right now, highlighted. */
 		current?: number | null;
 		onselect?: (index: number) => void;
+		/** Off where the champion is already shown next to the bracket. */
+		showChampion?: boolean;
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
@@ -94,23 +97,25 @@
 				</div>
 			</section>
 		{/each}
-		<section class="round champion-round" aria-label="Champion">
-			<h3>Champion</h3>
-			<div class="matches">
-				<div class="champion" class:empty={!winner}>
-					{#if winner && byId.get(winner)}
-						{@const item = byId.get(winner)!}
-						<span class="trophy" aria-hidden="true"><Trophy /></span>
-						{#if item.image_path}
-							<img src={imageUrl(item.image_path)} alt="" />
+		{#if showChampion}
+			<section class="round champion-round" aria-label="Champion">
+				<h3>Champion</h3>
+				<div class="matches">
+					<div class="champion" class:empty={!winner}>
+						{#if winner && byId.get(winner)}
+							{@const item = byId.get(winner)!}
+							<span class="trophy" aria-hidden="true"><Trophy /></span>
+							{#if item.image_path}
+								<img src={imageUrl(item.image_path)} alt="" />
+							{/if}
+							<strong>{item.label}</strong>
+						{:else}
+							<span class="muted">Not decided yet</span>
 						{/if}
-						<strong>{item.label}</strong>
-					{:else}
-						<span class="muted">Not decided yet</span>
-					{/if}
+					</div>
 				</div>
-			</div>
-		</section>
+			</section>
+		{/if}
 	</div>
 </div>
 

@@ -14,6 +14,8 @@ declare global {
 		interface PageState {
 			/** Phones: everyone's bracket is open as its own screen. */
 			everyoneBracket?: boolean;
+			/** Phones: your bracket is open as its own screen while filling it out. */
+			bracketScreen?: boolean;
 		}
 	}
 }
