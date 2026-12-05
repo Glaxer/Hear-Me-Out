@@ -17,6 +17,8 @@
 	let username = $state("");
 	let providers = $state<string[]>([]);
 	let providersLoaded = false;
+	// Stays rendered after closing, so the sheet doesn't empty while it slides away
+	let rendered = $state(false);
 
 	const login = $derived(authDialog.mode === "login");
 	const query = $derived(
@@ -49,6 +51,7 @@
 		if (authDialog.open && dialog && !dialog.open) {
 			error = null;
 			checkEmail = false;
+			rendered = true;
 			dialog.showModal();
 			if (!providersLoaded) {
 				providersLoaded = true;
@@ -73,7 +76,7 @@
 	onclose={() => (authDialog.open = false)}
 	onclick={(e) => e.target === dialog && dialog?.close()}
 >
-	{#if authDialog.open}
+	{#if rendered}
 		<div class="inner">
 			<div class="head">
 				<div>
