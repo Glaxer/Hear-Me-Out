@@ -176,7 +176,8 @@
 					{:else}
 						<a
 							class="round"
-							href="/login?redirectTo=/templates/{data.template.id}"
+							href="/login?redirectTo=/templates/{data.template
+								.id}&reason=favorite"
 							aria-label="Log in to add to favorites"
 							use:tooltip={"Favorite"}><Star size={19} aria-hidden="true" /></a
 						>

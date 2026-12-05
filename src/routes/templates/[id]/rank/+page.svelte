@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { setAuthPreview } from "$lib/authDialog.svelte";
+	import { formatNoun } from "$lib/formats";
+	import { imageUrl } from "$lib/images";
 	import { onMount } from "svelte";
 	import { page } from "$app/state";
 	import BlindForm from "$lib/components/BlindForm.svelte";
@@ -11,6 +14,15 @@
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	const isBracket = $derived(data.template.format === "bracket");
+	$effect(() =>
+		setAuthPreview(
+			formatNoun(data.template.format),
+			data.items.map((i) => ({
+				label: i.label,
+				src: imageUrl(i.image_path)
+			}))
+		)
+	);
 	const isBlind = $derived(data.template.format === "blind");
 	/** Whether the draft has any of your own picks in it (byes don't count). */
 	const draftHasWork = (d: RankDraft) =>
