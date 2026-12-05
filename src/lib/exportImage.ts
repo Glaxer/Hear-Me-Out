@@ -40,6 +40,8 @@ export interface ExportOptions {
 	bracket?: { seed: Slot[]; picks: Picks };
 	/** A blind ranking: drawn as a numbered list. */
 	blind?: { slots: (string | null)[] };
+	/** A blind ranking verdict: a podium for the top three, then the rest, best first. */
+	blindVerdict?: { rows: { item: TemplateItem; spot: string }[] };
 }
 
 export interface HotTakeRow {
@@ -775,23 +777,9 @@ async function renderBlindImage(
 			})
 	);
 
-	// Verdict images: the most divisive items under the list
-	const divisive = (opts.divisive ?? []).filter((d) => byId.has(d.item.id));
-	await Promise.all(
-		divisive
-			.filter((d) => !pictures.has(d.item.id))
-			.map(async (d) => {
-				pictures.set(d.item.id, await loadPicture(d.item.image_path));
-			})
-	);
-
 	const listH = slots.length * L_ROW_H + (slots.length - 1) * L_ROW_GAP;
 	const top = PAD + HEADER_H;
-	// One row of up to three, like the page on desktop
-	const divisiveH = divisive.length
-		? DIV_HEAD_H + DIV_TILE + DIV_ROW_GAP + 10
-		: 0;
-	const height = top + listH + divisiveH + FOOTER_H + PAD / 2;
+	const height = top + listH + FOOTER_H + PAD / 2;
 
 	const canvas = document.createElement("canvas");
 	canvas.width = L_WIDTH * SCALE;
@@ -840,48 +828,256 @@ async function renderBlindImage(
 		drawLines(ctx, label.lines, textX, y + L_ROW_H / 2, label.size, 1.15);
 	});
 
-	if (divisive.length) {
-		let y = top + listH + 24;
+	drawFooter(ctx, opts, height - PAD / 2 - FOOTER_H / 2 + 6);
+	pictures.forEach((p) => p?.close());
+	return toPng(canvas);
+}
+
+/** Height of the "Most divisive" card of a blind verdict picture, with the gap above it. */
+const DIV_CARD_H = 24 + 30 + 26 + 16 + DIV_TILE + 24;
+const blindDivisiveH = (count: number) => (count ? 16 + DIV_CARD_H : 0);
+
+/** "Most divisive" for blind verdicts: a card with up to three items side by side, like the page. */
+function drawBlindDivisive(
+	ctx: CanvasRenderingContext2D,
+	rows: DivisiveRow[],
+	pictures: Map<string, ImageBitmap | null>,
+	top: number,
+	width: number
+) {
+	const inner = width - PAD * 2;
+	const y0 = top + 16;
+	ctx.fillStyle = COLORS.surface;
+	ctx.beginPath();
+	ctx.roundRect(PAD, y0, inner, DIV_CARD_H, 16);
+	ctx.fill();
+	const x0 = PAD + 24;
+	const rowW = inner - 48;
+	ctx.textAlign = "left";
+	ctx.textBaseline = "alphabetic";
+	ctx.fillStyle = COLORS.ink;
+	ctx.font = `700 22px ${BODY}`;
+	ctx.fillText("Most divisive", x0, y0 + 24 + 22, rowW);
+	ctx.font = `500 16px ${BODY}`;
+	ctx.fillStyle = COLORS.inkSoft;
+	ctx.fillText(
+		"The ones people disagree on most.",
+		x0,
+		y0 + 24 + 30 + 18,
+		rowW
+	);
+	const y = y0 + 24 + 30 + 26 + 16;
+	const colGap = 24;
+	const colW = (rowW - colGap * 2) / 3;
+	rows.forEach((row, i) => {
+		const x = x0 + i * (colW + colGap);
+		drawItem(
+			ctx,
+			row.item,
+			pictures.get(row.item.id) ?? null,
+			x,
+			y,
+			DIV_TILE,
+			false
+		);
+		const textX = x + DIV_TILE + 14;
+		const textW = colW - DIV_TILE - 14;
 		ctx.textAlign = "left";
 		ctx.textBaseline = "alphabetic";
 		ctx.fillStyle = COLORS.ink;
-		ctx.font = `800 26px ${DISPLAY}`;
-		ctx.fillText("Most divisive", PAD, y + 24, rowW);
-		ctx.font = `500 16px ${BODY}`;
+		ctx.font = `700 19px ${BODY}`;
+		ctx.fillText(
+			ellipsize(ctx, row.item.label, textW),
+			textX,
+			y + DIV_TILE / 2 - 4
+		);
 		ctx.fillStyle = COLORS.inkSoft;
-		ctx.fillText("The ones people disagree on most", PAD, y + 48, rowW);
-		y += DIV_HEAD_H - 14;
-		const colGap = 24;
-		const colW = (rowW - colGap * 2) / 3;
-		divisive.forEach((row, i) => {
-			const x = PAD + i * (colW + colGap);
+		ctx.font = `500 15px ${BODY}`;
+		ctx.fillText(
+			ellipsize(ctx, row.summary, textW),
+			textX,
+			y + DIV_TILE / 2 + 20
+		);
+	});
+}
+
+// Blind verdict picture: laid out like the verdict on the page
+const ACCENT = "#f05d5e";
+const BADGE = "#14213d";
+const POD_PIC = 150;
+const POD_STEP = 150;
+const POD_STEPS = [1, 0.62, 0.42];
+const POD_TEXT_H = 72;
+const POD_PAD = 24;
+const REST_PIC = 64;
+const REST_GAP = 20;
+
+async function renderBlindVerdictImage(
+	opts: ExportOptions,
+	rows: { item: TemplateItem; spot: string }[]
+): Promise<Blob> {
+	await Promise.all([
+		document.fonts.load(`800 40px ${DISPLAY}`),
+		document.fonts.load(`700 22px ${BODY}`),
+		document.fonts.load(`500 16px ${BODY}`)
+	]).catch(() => undefined);
+
+	const divisive = opts.divisive ?? [];
+	const pictures = new Map<string, ImageBitmap | null>();
+	await Promise.all(
+		[...rows.map((r) => r.item), ...divisive.map((d) => d.item)].map(
+			async (item) => {
+				if (!pictures.has(item.id))
+					pictures.set(item.id, await loadPicture(item.image_path));
+			}
+		)
+	);
+
+	const width = WIDTH;
+	const inner = width - PAD * 2;
+	const podium = rows.slice(0, 3);
+	const rest = rows.slice(3);
+	const restRows = Math.ceil(rest.length / 3);
+	const top = PAD + HEADER_H;
+	const podiumH = POD_PAD + POD_PIC + POD_TEXT_H + POD_STEP;
+	const restH = restRows
+		? POD_PAD * 2 + restRows * REST_PIC + (restRows - 1) * REST_GAP
+		: 0;
+	const height =
+		top +
+		podiumH +
+		(restH ? 16 + restH : 0) +
+		blindDivisiveH(divisive.length) +
+		FOOTER_H +
+		PAD / 2;
+
+	const canvas = document.createElement("canvas");
+	canvas.width = width * SCALE;
+	canvas.height = height * SCALE;
+	const ctx = canvas.getContext("2d")!;
+	ctx.scale(SCALE, SCALE);
+	ctx.fillStyle = COLORS.bg;
+	ctx.fillRect(0, 0, width, height);
+	drawHeader(ctx, opts, width);
+
+	// Podium: second, first, third from left to right, standing on steps
+	ctx.save();
+	ctx.beginPath();
+	ctx.roundRect(PAD, top, inner, podiumH, 16);
+	ctx.clip();
+	ctx.fillStyle = COLORS.surface;
+	ctx.fillRect(PAD, top, inner, podiumH);
+	const stepGap = 12;
+	const colW = (inner - POD_PAD * 2 - stepGap * 2) / 3;
+	const bottom = top + podiumH;
+	[1, 0, 2].forEach((place, col) => {
+		const row = podium[place];
+		if (!row) return;
+		const x = PAD + POD_PAD + col * (colW + stepGap);
+		const stepH = POD_STEP * POD_STEPS[place];
+		const first = place === 0;
+		ctx.fillStyle = first ? ACCENT : COLORS.line;
+		ctx.beginPath();
+		ctx.roundRect(x, bottom - stepH, colW, stepH + 12, [12, 12, 0, 0]);
+		ctx.fill();
+		ctx.fillStyle = first ? "#17181c" : COLORS.ink;
+		ctx.font = `800 40px ${DISPLAY}`;
+		ctx.textAlign = "center";
+		ctx.textBaseline = "top";
+		ctx.fillText(String(place + 1), x + colW / 2, bottom - stepH + 10);
+		// Picture, name and average spot above the step
+		const picY = bottom - stepH - POD_TEXT_H - POD_PIC;
+		const picX = x + (colW - POD_PIC) / 2;
+		if (first) {
+			ctx.fillStyle = ACCENT;
+			ctx.beginPath();
+			ctx.roundRect(picX - 4, picY - 4, POD_PIC + 8, POD_PIC + 8, 14);
+			ctx.fill();
+		}
+		drawItem(
+			ctx,
+			row.item,
+			pictures.get(row.item.id) ?? null,
+			picX,
+			picY,
+			POD_PIC,
+			false
+		);
+		ctx.textAlign = "center";
+		ctx.textBaseline = "alphabetic";
+		ctx.fillStyle = COLORS.ink;
+		ctx.font = `700 21px ${BODY}`;
+		ctx.fillText(
+			ellipsize(ctx, row.item.label, colW),
+			x + colW / 2,
+			picY + POD_PIC + 34
+		);
+		ctx.fillStyle = COLORS.inkSoft;
+		ctx.font = `500 17px ${BODY}`;
+		ctx.fillText(`Avg. ${row.spot}`, x + colW / 2, picY + POD_PIC + 58);
+	});
+	ctx.restore();
+
+	// The rest: three columns, each with its number on the picture's corner
+	if (restRows) {
+		const y0 = top + podiumH + 16;
+		ctx.fillStyle = COLORS.surface;
+		ctx.beginPath();
+		ctx.roundRect(PAD, y0, inner, restH, 16);
+		ctx.fill();
+		const restColW = (inner - POD_PAD * 2 - 24 * 2) / 3;
+		rest.forEach((row, i) => {
+			const x = PAD + POD_PAD + (i % 3) * (restColW + 24);
+			const y = y0 + POD_PAD + Math.floor(i / 3) * (REST_PIC + REST_GAP);
 			drawItem(
 				ctx,
 				row.item,
 				pictures.get(row.item.id) ?? null,
 				x,
 				y,
-				DIV_TILE,
+				REST_PIC,
 				false
 			);
-			const textX = x + DIV_TILE + 14;
-			const textW = colW - DIV_TILE - 14;
+			ctx.fillStyle = BADGE;
+			ctx.strokeStyle = COLORS.surface;
+			ctx.lineWidth = 3;
+			ctx.beginPath();
+			ctx.arc(x + 6, y + 6, 14, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.stroke();
 			ctx.fillStyle = COLORS.ink;
+			ctx.font = `800 13px ${BODY}`;
+			ctx.textAlign = "center";
+			ctx.textBaseline = "middle";
+			ctx.fillText(String(i + 4), x + 6, y + 7);
+			const textX = x + REST_PIC + 14;
+			const textW = restColW - REST_PIC - 14;
+			ctx.textAlign = "left";
+			ctx.textBaseline = "alphabetic";
 			ctx.font = `700 19px ${BODY}`;
 			ctx.fillText(
 				ellipsize(ctx, row.item.label, textW),
 				textX,
-				y + DIV_TILE / 2 - 4
+				y + REST_PIC / 2 - 4
 			);
 			ctx.fillStyle = COLORS.inkSoft;
 			ctx.font = `500 15px ${BODY}`;
 			ctx.fillText(
-				ellipsize(ctx, row.summary, textW),
+				ellipsize(ctx, `Average spot ${row.spot}`, textW),
 				textX,
-				y + DIV_TILE / 2 + 20
+				y + REST_PIC / 2 + 20
 			);
 		});
 	}
+
+	if (divisive.length)
+		drawBlindDivisive(
+			ctx,
+			divisive,
+			pictures,
+			top + podiumH + (restH ? 16 + restH : 0),
+			width
+		);
 
 	drawFooter(ctx, opts, height - PAD / 2 - FOOTER_H / 2 + 6);
 	pictures.forEach((p) => p?.close());
@@ -891,6 +1087,8 @@ async function renderBlindImage(
 export async function renderTierListImage(opts: ExportOptions): Promise<Blob> {
 	if (opts.bracket)
 		return renderBracketImage(opts, opts.bracket.seed, opts.bracket.picks);
+	if (opts.blindVerdict)
+		return renderBlindVerdictImage(opts, opts.blindVerdict.rows);
 	if (opts.blind) return renderBlindImage(opts, opts.blind.slots);
 	// Make sure the site's fonts are ready before measuring or drawing text
 	await Promise.all([

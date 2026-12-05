@@ -57,7 +57,7 @@
 				: [];
 		})
 	);
-	/** "Share": the verdict as a numbered list, optionally with the most divisive items. */
+	/** "Share": the verdict as on the page (podium, then the rest), optionally with "Most divisive". */
 	const exportOptions = $derived<ExportOptions>({
 		title: `${templateTitle}: the verdict`,
 		author: "",
@@ -67,7 +67,12 @@
 		placements: {},
 		items,
 		link: `${page.url.host}/templates/${templateId}`,
-		blind: { slots: top.map((r) => r.itemId) },
+		blindVerdict: {
+			rows: top.flatMap((row) => {
+				const item = byId.get(row.itemId);
+				return item ? [{ item, spot: spot(row.averageSpot ?? 0) }] : [];
+			})
+		},
 		divisive: divisive.map((d) => ({
 			item: d.item,
 			distribution: [],
