@@ -265,6 +265,7 @@
 	<BlindVerdict
 		status={data.verdictState}
 		rows={data.blind?.rows ?? []}
+		yourSlots={data.blind?.yourSlots ?? null}
 		total={data.rankingCount}
 		minRankings={data.minRankings}
 		slots={slotCount(data.items.length)}

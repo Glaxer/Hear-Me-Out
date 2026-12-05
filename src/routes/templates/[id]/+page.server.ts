@@ -67,6 +67,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	let blind: {
 		rows: BlindVerdictRow[];
 		slots: number;
+		yourSlots: (string | null)[] | null;
 	} | null = null;
 	if (isBlind && revealed) {
 		verdictState = counted.length >= VERDICT_MIN_LISTS ? "ready" : "waiting";
@@ -76,7 +77,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 					items.map((i) => i.id),
 					counted
 				),
-				slots: slotCount(items.length)
+				slots: slotCount(items.length),
+				// Your newest blind ranking (lists are newest first)
+				yourSlots: locals.user
+					? (shownLists.find((l) => l.owner_id === locals.user!.id && l.picks)
+							?.picks ?? null)
+					: null
 			};
 	}
 	if (revealed && template.format === "tier_list") {
