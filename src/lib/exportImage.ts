@@ -38,9 +38,10 @@ export interface ExportOptions {
 	};
 	/** A filled-out tournament bracket: drawn as a bracket instead of tiers. */
 	bracket?: { seed: Slot[]; picks: Picks };
-	/** A blind ranking: drawn as a numbered list. */
+	/** A blind ranking: drawn like the blind verdict (podium, then the rest), without averages. */
 	blind?: { slots: (string | null)[] };
 	/** A blind ranking verdict: a podium for the top three, then the rest, best first. */
+	/** Spots are the averages ("#2.4"); empty for a personal ranking. */
 	blindVerdict?: { rows: { item: TemplateItem; spot: string }[] };
 }
 
@@ -752,87 +753,6 @@ async function renderBracketImage(
 	return toPng(canvas);
 }
 
-const L_WIDTH = 1080;
-const L_ROW_H = 84;
-const L_ROW_GAP = 8;
-const L_RANK_W = 64;
-
-async function renderBlindImage(
-	opts: ExportOptions,
-	slots: (string | null)[]
-): Promise<Blob> {
-	await Promise.all([
-		document.fonts.load(`800 40px ${DISPLAY}`),
-		document.fonts.load(`700 22px ${BODY}`),
-		document.fonts.load(`500 16px ${BODY}`)
-	]).catch(() => undefined);
-
-	const byId = new Map(opts.items.map((i) => [i.id, i]));
-	const pictures = new Map<string, ImageBitmap | null>();
-	await Promise.all(
-		slots
-			.filter((s): s is string => !!s)
-			.map(async (id) => {
-				pictures.set(id, await loadPicture(byId.get(id)?.image_path ?? null));
-			})
-	);
-
-	const listH = slots.length * L_ROW_H + (slots.length - 1) * L_ROW_GAP;
-	const top = PAD + HEADER_H;
-	const height = top + listH + FOOTER_H + PAD / 2;
-
-	const canvas = document.createElement("canvas");
-	canvas.width = L_WIDTH * SCALE;
-	canvas.height = height * SCALE;
-	const ctx = canvas.getContext("2d")!;
-	ctx.scale(SCALE, SCALE);
-	ctx.fillStyle = COLORS.bg;
-	ctx.fillRect(0, 0, L_WIDTH, height);
-	drawHeader(ctx, opts, L_WIDTH);
-
-	// The top list
-	const rowW = L_WIDTH - PAD * 2;
-	slots.forEach((id, i) => {
-		const y = top + i * (L_ROW_H + L_ROW_GAP);
-		ctx.fillStyle = COLORS.surface;
-		ctx.beginPath();
-		ctx.roundRect(PAD, y, rowW, L_ROW_H, 12);
-		ctx.fill();
-		// Number
-		ctx.fillStyle = i === 0 ? "#f5c84c" : COLORS.ink;
-		ctx.font = `800 34px ${DISPLAY}`;
-		ctx.textAlign = "center";
-		ctx.textBaseline = "middle";
-		ctx.fillText(String(i + 1), PAD + L_RANK_W / 2 + 4, y + L_ROW_H / 2 + 2);
-		const item = id ? byId.get(id) : null;
-		let textX = PAD + L_RANK_W + 12;
-		const picture = id ? pictures.get(id) : null;
-		if (picture) {
-			const size = L_ROW_H - 16;
-			drawCover(ctx, picture, textX, y + 8, size, size, 8);
-			textX += size + 16;
-		}
-		ctx.textAlign = "left";
-		ctx.fillStyle = item ? COLORS.ink : COLORS.inkSoft;
-		const label = fitText(
-			ctx,
-			item?.label ?? "—",
-			BODY,
-			700,
-			{ w: PAD + rowW - 20 - textX, h: L_ROW_H - 16 },
-			26,
-			16,
-			1.15
-		);
-		ctx.font = `700 ${label.size}px ${BODY}`;
-		drawLines(ctx, label.lines, textX, y + L_ROW_H / 2, label.size, 1.15);
-	});
-
-	drawFooter(ctx, opts, height - PAD / 2 - FOOTER_H / 2 + 6);
-	pictures.forEach((p) => p?.close());
-	return toPng(canvas);
-}
-
 /** Height of the "Most divisive" card of a blind verdict picture, with the gap above it. */
 const DIV_CARD_H = 24 + 30 + 26 + 16 + DIV_TILE + 24;
 const blindDivisiveH = (count: number) => (count ? 16 + DIV_CARD_H : 0);
@@ -986,7 +906,9 @@ async function renderBlindVerdictImage(
 		ctx.textBaseline = "top";
 		ctx.fillText(String(place + 1), x + colW / 2, bottom - stepH + 10);
 		// Picture, name and average spot above the step
-		const picY = bottom - stepH - POD_TEXT_H - POD_PIC;
+		// Without an average under the name, the picture sits a little lower
+		const picY =
+			bottom - stepH - (row.spot ? POD_TEXT_H : POD_TEXT_H - 24) - POD_PIC;
 		const picX = x + (colW - POD_PIC) / 2;
 		if (first) {
 			ctx.fillStyle = ACCENT;
@@ -1012,9 +934,11 @@ async function renderBlindVerdictImage(
 			x + colW / 2,
 			picY + POD_PIC + 34
 		);
-		ctx.fillStyle = COLORS.inkSoft;
-		ctx.font = `500 17px ${BODY}`;
-		ctx.fillText(`Avg. ${row.spot}`, x + colW / 2, picY + POD_PIC + 58);
+		if (row.spot) {
+			ctx.fillStyle = COLORS.inkSoft;
+			ctx.font = `500 17px ${BODY}`;
+			ctx.fillText(`Avg. ${row.spot}`, x + colW / 2, picY + POD_PIC + 58);
+		}
 	});
 	ctx.restore();
 
@@ -1055,18 +979,21 @@ async function renderBlindVerdictImage(
 			ctx.textAlign = "left";
 			ctx.textBaseline = "alphabetic";
 			ctx.font = `700 19px ${BODY}`;
+			// A personal ranking has no average: the name sits in the middle
 			ctx.fillText(
 				ellipsize(ctx, row.item.label, textW),
 				textX,
-				y + REST_PIC / 2 - 4
+				y + REST_PIC / 2 + (row.spot ? -4 : 7)
 			);
-			ctx.fillStyle = COLORS.inkSoft;
-			ctx.font = `500 15px ${BODY}`;
-			ctx.fillText(
-				ellipsize(ctx, `Average spot ${row.spot}`, textW),
-				textX,
-				y + REST_PIC / 2 + 20
-			);
+			if (row.spot) {
+				ctx.fillStyle = COLORS.inkSoft;
+				ctx.font = `500 15px ${BODY}`;
+				ctx.fillText(
+					ellipsize(ctx, `Average spot ${row.spot}`, textW),
+					textX,
+					y + REST_PIC / 2 + 20
+				);
+			}
 		});
 	}
 
@@ -1089,7 +1016,17 @@ export async function renderTierListImage(opts: ExportOptions): Promise<Blob> {
 		return renderBracketImage(opts, opts.bracket.seed, opts.bracket.picks);
 	if (opts.blindVerdict)
 		return renderBlindVerdictImage(opts, opts.blindVerdict.rows);
-	if (opts.blind) return renderBlindImage(opts, opts.blind.slots);
+	// A personal blind ranking: the same podium layout as the verdict, without averages
+	if (opts.blind) {
+		const byId = new Map(opts.items.map((i) => [i.id, i]));
+		return renderBlindVerdictImage(
+			opts,
+			opts.blind.slots.flatMap((id) => {
+				const item = id ? byId.get(id) : undefined;
+				return item ? [{ item, spot: "" }] : [];
+			})
+		);
+	}
 	// Make sure the site's fonts are ready before measuring or drawing text
 	await Promise.all([
 		document.fonts.load(`800 40px ${DISPLAY}`),
