@@ -9,6 +9,8 @@
 	import BracketView from "$lib/components/BracketView.svelte";
 	import BlindView from "$lib/components/BlindView.svelte";
 	import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
+	import ShareLink from "$lib/components/ShareLink.svelte";
+	import { timeAgo } from "$lib/time";
 	import { formatNoun } from "$lib/formats";
 	import { champion } from "$lib/bracket";
 	import { visibilityChip } from "$lib/visibility";
@@ -100,13 +102,18 @@
 						size={26}
 					/><strong>{data.list.profiles?.username ?? "someone"}</strong></span
 				>
-				· <a href="/templates/{data.template.id}">{data.template.title}</a>
+				· ranked {timeAgo(data.list.updated_at)}
 				{#if chip}<span class="chip">{chip}</span>{/if}
 			</p>
 			<h1>{data.list.title}</h1>
 		</div>
 		<div class="row">
+			{#if data.list.visibility !== "private"}<ShareLink
+					url="{page.url.origin}/lists/{data.list.id}"
+					label="Share"
+				/>{/if}
 			<ExportImage
+				label="Image"
 				options={exportOptions}
 				optional={!isBracket && !isBlind && data.hotTakes?.length
 					? { key: "hotTakes", label: "Include hot takes" }

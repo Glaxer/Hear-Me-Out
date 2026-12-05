@@ -1,5 +1,6 @@
 <script lang="ts">
 	import X from "@lucide/svelte/icons/x";
+	import ImageIcon from "@lucide/svelte/icons/image";
 	import {
 		imageFileName,
 		renderTierListImage,
@@ -20,12 +21,15 @@
 		options,
 		shareUrl = null,
 		noLinkHint = "",
-		optional = null
+		optional = null,
+		label = "Share"
 	}: {
 		options: ExportOptions;
 		shareUrl?: string | null;
 		noLinkHint?: string;
 		optional?: { key: "divisive" | "hotTakes"; label: string } | null;
+		/** The button's text; "Image" where a separate "Share" copies the link. */
+		label?: string;
 	} = $props();
 
 	let includeExtra = $state(true);
@@ -136,7 +140,8 @@
 </script>
 
 <button class="btn btn-secondary btn-small export" type="button" onclick={open}>
-	Share
+	{#if label === "Image"}<ImageIcon size={16} aria-hidden="true" />{/if}
+	{label}
 </button>
 
 <dialog

@@ -117,22 +117,41 @@
 				>
 			{/if}
 		</div>
+		{#if data.prevId || data.nextId}
+			<!-- Phones: the arrows sit under the picture, so they never move -->
+			<div class="phone-nav">
+				{#if data.prevId}<a
+						class="nav-btn"
+						href={itemHref(data.prevId)}
+						data-sveltekit-replacestate
+						data-sveltekit-noscroll
+						aria-label="Previous item">‹</a
+					>{:else}<span class="nav-btn off" aria-hidden="true">‹</span>{/if}
+				<span class="muted">Swipe to browse</span>
+				{#if data.nextId}<a
+						class="nav-btn"
+						href={itemHref(data.nextId)}
+						data-sveltekit-replacestate
+						data-sveltekit-noscroll
+						aria-label="Next item">›</a
+					>{:else}<span class="nav-btn off" aria-hidden="true">›</span>{/if}
+			</div>
+		{/if}
 		<figcaption>
-			<h1>{data.item.label}</h1>
-			<p class="ranking">
-				{#if data.tier}
-					<span
+			<h1>
+				{#if data.tier}<span
 						class="tier-badge"
 						style:background={data.tier.color}
 						style:color={textOn(data.tier.color)}>{data.tier.label}</span
-					>
-					<span class="muted">in {data.list.owner ?? "this"}’s ranking</span>
-				{:else if data.place}
-					<span class="tier-badge place">{data.place}</span>
-					<span class="muted">in {data.list.owner ?? "this"}’s ranking</span>
-				{:else}
-					<span class="muted">Not ranked in this list</span>
-				{/if}
+					>{:else if data.place}<span class="tier-badge place"
+						>{data.place}</span
+					>{/if}
+				{data.item.label}
+			</h1>
+			<p class="muted ranking">
+				{data.tier || data.place
+					? `in ${data.list.owner ?? "this"}’s ranking`
+					: "Not ranked in this list"}
 			</p>
 			{#if onlySmall && isOwner}
 				<p class="muted note">
@@ -233,15 +252,52 @@
 	.next {
 		right: 12px;
 	}
+	figcaption {
+		text-align: center;
+	}
 	figcaption h1 {
-		margin: 0 0 8px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin: 0 0 4px;
 		font-size: clamp(1.5rem, 4vw, 2.25rem);
 	}
+	figcaption h1 .tier-badge {
+		font-family: var(--font-body);
+		font-size: 1rem;
+		letter-spacing: 0;
+	}
 	.ranking {
-		display: flex;
-		align-items: center;
-		gap: 10px;
 		margin: 0;
+		font-size: 0.9375rem;
+	}
+	.note {
+		margin-inline: auto;
+	}
+	.phone-nav {
+		display: none;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-top: 12px;
+		font-size: 0.8125rem;
+	}
+	.nav-btn {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		background: var(--surface-2);
+		color: var(--ink);
+		font-size: 1.75rem;
+		line-height: 1;
+		text-decoration: none;
+	}
+	.nav-btn.off {
+		opacity: 0.35;
 	}
 	.tier-badge.place {
 		background: var(--accent);
@@ -263,6 +319,7 @@
 	.keys {
 		font-size: 0.8125rem;
 		margin: 0;
+		text-align: center;
 	}
 	.keys-touch {
 		display: none;
@@ -271,6 +328,13 @@
 	@media (max-width: 560px) {
 		.stage {
 			--stage-h: clamp(220px, 58vh, 520px);
+		}
+		.stage .nav,
+		.keys {
+			display: none;
+		}
+		.phone-nav {
+			display: flex;
 		}
 	}
 	@media (pointer: coarse) {
