@@ -382,7 +382,7 @@
 			<fieldset class="field">
 				<legend class="field-label">Format</legend>
 				<div class="formats">
-					{#each [{ value: "tier_list", label: "Tier list", hint: "Sort the items into tiers, from S to D." }, { value: "bracket", label: "Tournament bracket", hint: "Items face off two at a time until one winner is left." }, { value: "blind", label: "Blind ranking", hint: "Items show up one at a time. Place each in a top 10 without knowing what’s next." }] as f (f.value)}
+					{#each [{ value: "tier_list", label: "Tier list", hint: "Sort the items into tiers, from S to D." }, { value: "bracket", label: "Tournament bracket", hint: "Items face off two at a time until one winner is left." }, { value: "blind", label: "Blind ranking", hint: `Items show up one at a time. Place each in a top ${MAX_BLIND_ITEMS} without knowing what’s next.` }] as f (f.value)}
 						<label class="option" class:chosen={format === f.value}>
 							<input
 								type="radio"
