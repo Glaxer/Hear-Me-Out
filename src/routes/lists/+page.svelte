@@ -2,9 +2,33 @@
 	import Zap from "@lucide/svelte/icons/zap";
 	import Avatar from "$lib/components/Avatar.svelte";
 	import ListCard from "$lib/components/ListCard.svelte";
+	import { page } from "$app/state";
+	import type { TemplateFormat } from "$lib/types";
 	import type { PageData } from "./$types";
 
 	let { data }: { data: PageData } = $props();
+
+	const FILTERS: { format: TemplateFormat; label: string; noun: string }[] = [
+		{ format: "tier_list", label: "Tier lists", noun: "tier list" },
+		{ format: "bracket", label: "Brackets", noun: "bracket" },
+		{ format: "blind", label: "Blind", noun: "blind ranking" }
+	];
+	const formatOf = (list: PageData["lists"][number]): TemplateFormat =>
+		list.templates?.format ?? "tier_list";
+	const counts = $derived(
+		FILTERS.map((f) => ({
+			...f,
+			count: data.lists.filter((l) => formatOf(l) === f.format).length
+		})).filter((f) => f.count > 0)
+	);
+	// ?format=bracket: a link, so the filter survives going back from a list
+	const active = $derived(
+		counts.find((f) => f.format === page.url.searchParams.get("format"))
+			?.format ?? null
+	);
+	const shown = $derived(
+		active ? data.lists.filter((l) => formatOf(l) === active) : data.lists
+	);
 </script>
 
 <svelte:head><title>My tier lists · Hear Me Out</title></svelte:head>
@@ -24,7 +48,11 @@
 			<p class="muted">
 				{data.lists.length
 					? `${data.lists.length} ${data.lists.length === 1 ? "tier list" : "tier lists"}`
-					: "No tier lists yet"}
+					: "No tier lists yet"}{#if counts.length > 1}<span class="breakdown"
+						>{" · "}{counts
+							.map((f) => `${f.count} ${f.noun}${f.count === 1 ? "" : "s"}`)
+							.join(", ")}</span
+					>{/if}
 			</p>
 		</div>
 		<div class="actions">
@@ -37,8 +65,28 @@
 </div>
 
 {#if data.lists.length}
+	{#if counts.length > 1}
+		<nav class="filters" aria-label="Show">
+			<a
+				class="filter"
+				href="/lists"
+				data-sveltekit-noscroll
+				data-sveltekit-replacestate
+				aria-current={active ? undefined : "page"}>All {data.lists.length}</a
+			>
+			{#each counts as f (f.format)}
+				<a
+					class="filter"
+					href="?format={f.format}"
+					data-sveltekit-noscroll
+					data-sveltekit-replacestate
+					aria-current={active === f.format ? "page" : undefined}>{f.label}</a
+				>
+			{/each}
+		</nav>
+	{/if}
 	<div class="list-grid">
-		{#each data.lists as list (list.id)}
+		{#each shown as list (list.id)}
 			<ListCard {list} />
 		{/each}
 	</div>
@@ -60,6 +108,29 @@
 <style>
 	.head {
 		margin-bottom: 28px;
+	}
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-bottom: 18px;
+	}
+	.filter {
+		padding: 8px 14px;
+		border-radius: 999px;
+		background: var(--surface);
+		color: var(--ink);
+		font-size: 0.9375rem;
+		font-weight: 600;
+		text-decoration: none;
+		transition: background 0.12s ease;
+	}
+	.filter:hover {
+		background: var(--surface-2);
+	}
+	.filter[aria-current="page"] {
+		background: var(--ink);
+		color: var(--bg);
 	}
 	.head-inner {
 		display: flex;
@@ -146,6 +217,9 @@
 		}
 	}
 	@media (max-width: 760px) {
+		.breakdown {
+			display: none;
+		}
 		.head-inner {
 			flex-direction: column;
 			align-items: center;
