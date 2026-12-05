@@ -20,7 +20,8 @@
 	import { formatChip, formatNoun } from "$lib/formats";
 	import RankingPreview from "$lib/components/RankingPreview.svelte";
 	import BracketView from "$lib/components/BracketView.svelte";
-	import { byeCount, emptyPicks } from "$lib/bracket";
+	import RoundPanel from "$lib/components/RoundPanel.svelte";
+	import { byeCount, emptyPicks, matches } from "$lib/bracket";
 	import { visibilityChip } from "$lib/visibility";
 	import { toast } from "$lib/toast.svelte";
 	import { showError } from "$lib/formErrors.svelte";
@@ -56,6 +57,7 @@
 	const byes = $derived(byeCount(data.items.length));
 	// Writable: the button overrides it; it resets when going to another template
 	let showBracket = $derived(data.items.length <= 16);
+	let previewRound = $state(0);
 	// The cover: the first four items, like the template cards
 	const coverItems = $derived(data.items.slice(0, 4));
 </script>
@@ -308,7 +310,17 @@
 				: ""}
 		</p>
 		{#if showBracket}
-			<BracketView {seed} picks={emptyPicks(seed)} items={data.items} />
+			<div class="preview-wide">
+				<BracketView {seed} picks={emptyPicks(seed)} items={data.items} />
+			</div>
+			<!-- Phones: one round at a time instead of a bracket that scrolls sideways -->
+			<div class="card preview-rounds">
+				<RoundPanel
+					all={matches(seed, emptyPicks(seed))}
+					items={data.items}
+					bind:round={previewRound}
+				/>
+			</div>
 		{/if}
 	</section>
 {:else if isBlind}
@@ -586,6 +598,18 @@
 	}
 	.show-items {
 		margin-top: 20px;
+	}
+	.preview-rounds {
+		display: none;
+		padding: 16px;
+	}
+	@media (max-width: 900px) {
+		.preview-wide {
+			display: none;
+		}
+		.preview-rounds {
+			display: block;
+		}
 	}
 	.bracket-preview {
 		margin-top: 28px;

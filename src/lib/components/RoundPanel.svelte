@@ -64,8 +64,9 @@
 	<div class="round-name" aria-live="polite">
 		<strong>{roundName(size, round)}</strong>
 		<span class="muted"
-			>Round {round + 1} of {rounds}{#if playable.length}{" · "}{picked} of {playable.length}
-				picked{/if}</span
+			>Round {round + 1} of {rounds}{#if playable.length}{" · "}{onselect
+					? `${picked} of ${playable.length} picked`
+					: `${playable.length} ${playable.length === 1 ? "match" : "matches"}`}{/if}</span
 		>
 	</div>
 	<button
