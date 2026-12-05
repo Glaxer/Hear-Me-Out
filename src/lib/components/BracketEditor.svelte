@@ -267,7 +267,14 @@
 					<h3 id="whole-heading">Your bracket</h3>
 					<span class="muted">Click any match to change your pick</span>
 				</div>
-				<BracketView {seed} {picks} {items} current={null} onselect={goTo} />
+				<BracketView
+					{seed}
+					{picks}
+					{items}
+					current={null}
+					onselect={goTo}
+					showChampion={false}
+				/>
 			</section>
 			<div class="champion-col">
 				<div class="card winner" id="bracket-match">
