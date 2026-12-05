@@ -57,7 +57,7 @@
 			: null
 	);
 
-	// Tier lists and brackets: the title and who can see it sit in the header, next to "Your …"
+	// Tier lists: the title and who can see it sit in the header, next to "Your ranking"
 	let listTitle = $state(untrack(() => defaultTitle));
 	let listVisibility = $state<ListVisibility>("public");
 
@@ -92,7 +92,7 @@
 		</h1>
 	</div>
 	<div class="head-side">
-		{#if !isBlind}
+		{#if !isBracket && !isBlind}
 			<div class="meta-fields">
 				<div class="field">
 					<label for="list-title">Title</label>
@@ -140,13 +140,11 @@
 {#key draft}
 	{#if isBracket && data.template.bracket_seed}
 		<BracketForm
-			id="rank-form"
-			metaOutside
 			items={data.items}
 			seed={data.template.bracket_seed}
 			picks={draft?.picks ?? null}
-			bind:title={listTitle}
-			bind:visibility={listVisibility}
+			title={draft?.title ?? defaultTitle}
+			visibility={draft?.visibility ?? "public"}
 			draftKey={data.template.id}
 			guest={!data.user}
 			submitLabel={data.user ? "Save & get link" : "Save & share"}
