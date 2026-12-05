@@ -54,7 +54,7 @@ export interface HotTakeRow {
 
 export interface DivisiveRow {
 	item: TemplateItem;
-	/** Votes per tier, top tier first (same order as `tiers`). */
+	/** Votes per tier, top tier first (same order as `tiers`); empty for blind rankings. */
 	distribution: number[];
 	/** e.g. "3 said S · 2 said D" */
 	summary: string;
@@ -762,9 +762,22 @@ async function renderBlindImage(
 			})
 	);
 
+	// Verdict images: the most divisive items under the list
+	const divisive = (opts.divisive ?? []).filter((d) => byId.has(d.item.id));
+	await Promise.all(
+		divisive
+			.filter((d) => !pictures.has(d.item.id))
+			.map(async (d) => {
+				pictures.set(d.item.id, await loadPicture(d.item.image_path));
+			})
+	);
+
 	const listH = slots.length * L_ROW_H + (slots.length - 1) * L_ROW_GAP;
 	const top = PAD + HEADER_H;
-	const height = top + listH + FOOTER_H + PAD / 2;
+	const divisiveH = divisive.length
+		? DIV_HEAD_H + divisive.length * (DIV_TILE + DIV_ROW_GAP)
+		: 0;
+	const height = top + listH + divisiveH + FOOTER_H + PAD / 2;
 
 	const canvas = document.createElement("canvas");
 	canvas.width = L_WIDTH * SCALE;
@@ -812,6 +825,48 @@ async function renderBlindImage(
 		ctx.font = `700 ${label.size}px ${BODY}`;
 		drawLines(ctx, label.lines, textX, y + L_ROW_H / 2, label.size, 1.15);
 	});
+
+	if (divisive.length) {
+		let y = top + listH + 24;
+		ctx.textAlign = "left";
+		ctx.textBaseline = "alphabetic";
+		ctx.fillStyle = COLORS.ink;
+		ctx.font = `800 26px ${DISPLAY}`;
+		ctx.fillText("Most divisive", PAD, y + 24, rowW);
+		ctx.font = `500 16px ${BODY}`;
+		ctx.fillStyle = COLORS.inkSoft;
+		ctx.fillText("The ones people disagree on most", PAD, y + 48, rowW);
+		y += DIV_HEAD_H - 24;
+		const textX = PAD + DIV_TILE + 16;
+		for (const row of divisive) {
+			drawItem(
+				ctx,
+				row.item,
+				pictures.get(row.item.id) ?? null,
+				PAD,
+				y,
+				DIV_TILE,
+				false
+			);
+			ctx.fillStyle = COLORS.ink;
+			ctx.font = `700 20px ${BODY}`;
+			ctx.fillText(
+				row.item.label,
+				textX,
+				y + DIV_TILE / 2 - 4,
+				PAD + rowW - textX
+			);
+			ctx.fillStyle = COLORS.inkSoft;
+			ctx.font = `500 17px ${BODY}`;
+			ctx.fillText(
+				row.summary,
+				textX,
+				y + DIV_TILE / 2 + 22,
+				PAD + rowW - textX
+			);
+			y += DIV_TILE + DIV_ROW_GAP;
+		}
+	}
 
 	drawFooter(ctx, opts, height - PAD / 2 - FOOTER_H / 2 + 6);
 	pictures.forEach((p) => p?.close());
