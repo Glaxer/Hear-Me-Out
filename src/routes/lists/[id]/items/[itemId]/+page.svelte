@@ -127,6 +127,9 @@
 						style:color={textOn(data.tier.color)}>{data.tier.label}</span
 					>
 					<span class="muted">in {data.list.owner ?? "this"}’s ranking</span>
+				{:else if data.place}
+					<span class="tier-badge place">{data.place}</span>
+					<span class="muted">in {data.list.owner ?? "this"}’s ranking</span>
 				{:else}
 					<span class="muted">Not ranked in this list</span>
 				{/if}
@@ -236,6 +239,10 @@
 		align-items: center;
 		gap: 10px;
 		margin: 0;
+	}
+	.tier-badge.place {
+		background: var(--accent);
+		color: var(--accent-ink);
 	}
 	.tier-badge {
 		min-width: 36px;
