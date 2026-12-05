@@ -24,8 +24,10 @@
 		items,
 		seed,
 		picks = null,
-		title = "",
-		visibility = "public",
+		title = $bindable(""),
+		visibility = $bindable("public"),
+		id = undefined,
+		metaOutside = false,
 		submitLabel = "Save & get link",
 		draftKey = null,
 		guest = false,
@@ -37,6 +39,10 @@
 		picks?: Picks | null;
 		title?: string;
 		visibility?: ListVisibility;
+		/** The form's id, for title and visibility fields placed outside it (form="…"). */
+		id?: string;
+		/** The page shows the title and visibility fields itself (bound to `title`, `visibility`). */
+		metaOutside?: boolean;
 		submitLabel?: string;
 		/** Template id: keeps an unsaved draft of this bracket in the browser. */
 		draftKey?: string | null;
@@ -55,8 +61,6 @@
 	let formEl = $state<HTMLFormElement>();
 
 	// The form owns these after the first render
-	let currentTitle = $state(untrack(() => title));
-	let currentVisibility = $state<ListVisibility>(untrack(() => visibility));
 	let currentPicks = $state.raw<Picks>(untrack(() => picks ?? []));
 
 	const complete = $derived(
@@ -68,7 +72,7 @@
 		exportInfo
 			? {
 					...exportInfo,
-					title: currentTitle.trim() || exportInfo.templateTitle,
+					title: title.trim() || exportInfo.templateTitle,
 					tiers: [],
 					placements: {},
 					items,
@@ -85,8 +89,8 @@
 	let firstRun = true;
 	$effect(() => {
 		const draft = {
-			title: currentTitle,
-			visibility: currentVisibility,
+			title: title,
+			visibility: visibility,
 			tiers: [],
 			placements: {},
 			picks: currentPicks
@@ -105,6 +109,7 @@
 
 <form
 	method="POST"
+	{id}
 	bind:this={formEl}
 	use:enhance={({ cancel }) => {
 		if (!complete) {
@@ -130,38 +135,40 @@
 >
 	<input type="hidden" name="picks" value={JSON.stringify(currentPicks)} />
 
+	{#if !metaOutside}
+		<div class="meta-fields">
+			<div class="field">
+				<label for="bracket-title">Title</label>
+				<input
+					id="bracket-title"
+					name="title"
+					type="text"
+					required
+					maxlength="100"
+					bind:value={title}
+				/>
+			</div>
+			<div class="field">
+				<label for="bracket-visibility">Who can see it?</label>
+				<select
+					id="bracket-visibility"
+					name="visibility"
+					bind:value={visibility}
+				>
+					{#each LIST_VISIBILITY as v (v.value)}<option value={v.value}
+							>{v.label}</option
+						>{/each}
+				</select>
+			</div>
+		</div>
+	{/if}
+
 	<BracketEditor
 		{items}
 		{seed}
 		initialPicks={picks}
 		onchange={(p) => (currentPicks = p)}
 	/>
-
-	<div class="meta-fields">
-		<div class="field">
-			<label for="bracket-title">Title</label>
-			<input
-				id="bracket-title"
-				name="title"
-				type="text"
-				required
-				maxlength="100"
-				bind:value={currentTitle}
-			/>
-		</div>
-		<div class="field">
-			<label for="bracket-visibility">Who can see it?</label>
-			<select
-				id="bracket-visibility"
-				name="visibility"
-				bind:value={currentVisibility}
-			>
-				{#each LIST_VISIBILITY as v (v.value)}<option value={v.value}
-						>{v.label}</option
-					>{/each}
-			</select>
-		</div>
-	</div>
 
 	<div class="save-bar">
 		<p class="muted note">
