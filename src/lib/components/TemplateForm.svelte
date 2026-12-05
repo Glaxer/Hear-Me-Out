@@ -4,7 +4,7 @@
 	import ItemTile from "./ItemTile.svelte";
 	import { byeCount, MAX_BRACKET_ITEMS, type BracketOrder } from "$lib/bracket";
 	import { MAX_BLIND_ITEMS, MIN_BLIND_ITEMS } from "$lib/blind";
-	import TierControls from "./TierControls.svelte";
+	import TierFold from "./TierFold.svelte";
 	import { showError, toastFailure } from "$lib/formErrors.svelte";
 	import { appendItemsToForm, MAX_ITEMS, type EditableItem } from "$lib/items";
 	import { CATEGORIES } from "$lib/tiers";
@@ -353,14 +353,10 @@
 				</p>
 			</fieldset>
 		{:else}
-			<fieldset class="field">
-				<legend class="field-label">Tiers</legend>
-				<small
-					>The starting tiers for new rankings. People can still rename or add
-					tiers in their own ranking.</small
-				>
-				<TierControls bind:tiers />
-			</fieldset>
+			<TierFold
+				bind:tiers
+				hint="The starting tiers for new rankings. People can still rename or add tiers in their own ranking."
+			/>
 		{/if}
 
 		<fieldset class="field">
@@ -440,11 +436,11 @@
 		gap: 24px;
 		align-items: start;
 	}
-	.body > fieldset:last-child {
+	.body > :global(fieldset):last-child {
 		grid-column: 1;
 		grid-row: 1;
 	}
-	.body > fieldset:not(:last-child) {
+	.body > :global(fieldset):not(:last-child) {
 		grid-column: 2;
 		grid-row: 1;
 		padding: 18px;
@@ -611,8 +607,8 @@
 		.body {
 			grid-template-columns: 1fr;
 		}
-		.body > fieldset:last-child,
-		.body > fieldset:not(:last-child) {
+		.body > :global(fieldset):last-child,
+		.body > :global(fieldset):not(:last-child) {
 			grid-column: auto;
 			grid-row: auto;
 		}
