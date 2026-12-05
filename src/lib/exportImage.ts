@@ -441,6 +441,19 @@ function drawHeader(
 	ctx.fillText("Hear Me Out", width - PAD - 155, PAD + 29);
 }
 
+/** Cuts text to fit `width` with "…", in the current font. */
+function ellipsize(
+	ctx: CanvasRenderingContext2D,
+	text: string,
+	width: number
+): string {
+	if (ctx.measureText(text).width <= width) return text;
+	let cut = text;
+	while (cut && ctx.measureText(cut + "…").width > width)
+		cut = cut.slice(0, -1);
+	return cut.trimEnd() + "…";
+}
+
 /** "Made with Hear Me Out · link" along the bottom. */
 function drawFooter(
 	ctx: CanvasRenderingContext2D,
@@ -774,8 +787,9 @@ async function renderBlindImage(
 
 	const listH = slots.length * L_ROW_H + (slots.length - 1) * L_ROW_GAP;
 	const top = PAD + HEADER_H;
+	// One row of up to three, like the page on desktop
 	const divisiveH = divisive.length
-		? DIV_HEAD_H + divisive.length * (DIV_TILE + DIV_ROW_GAP)
+		? DIV_HEAD_H + DIV_TILE + DIV_ROW_GAP + 10
 		: 0;
 	const height = top + listH + divisiveH + FOOTER_H + PAD / 2;
 
@@ -836,36 +850,37 @@ async function renderBlindImage(
 		ctx.font = `500 16px ${BODY}`;
 		ctx.fillStyle = COLORS.inkSoft;
 		ctx.fillText("The ones people disagree on most", PAD, y + 48, rowW);
-		y += DIV_HEAD_H - 24;
-		const textX = PAD + DIV_TILE + 16;
-		for (const row of divisive) {
+		y += DIV_HEAD_H - 14;
+		const colGap = 24;
+		const colW = (rowW - colGap * 2) / 3;
+		divisive.forEach((row, i) => {
+			const x = PAD + i * (colW + colGap);
 			drawItem(
 				ctx,
 				row.item,
 				pictures.get(row.item.id) ?? null,
-				PAD,
+				x,
 				y,
 				DIV_TILE,
 				false
 			);
+			const textX = x + DIV_TILE + 14;
+			const textW = colW - DIV_TILE - 14;
 			ctx.fillStyle = COLORS.ink;
-			ctx.font = `700 20px ${BODY}`;
+			ctx.font = `700 19px ${BODY}`;
 			ctx.fillText(
-				row.item.label,
+				ellipsize(ctx, row.item.label, textW),
 				textX,
-				y + DIV_TILE / 2 - 4,
-				PAD + rowW - textX
+				y + DIV_TILE / 2 - 4
 			);
 			ctx.fillStyle = COLORS.inkSoft;
-			ctx.font = `500 17px ${BODY}`;
+			ctx.font = `500 15px ${BODY}`;
 			ctx.fillText(
-				row.summary,
+				ellipsize(ctx, row.summary, textW),
 				textX,
-				y + DIV_TILE / 2 + 22,
-				PAD + rowW - textX
+				y + DIV_TILE / 2 + 20
 			);
-			y += DIV_TILE + DIV_ROW_GAP;
-		}
+		});
 	}
 
 	drawFooter(ctx, opts, height - PAD / 2 - FOOTER_H / 2 + 6);
