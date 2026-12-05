@@ -88,6 +88,70 @@
 			: `${author} ranked ${rankedCount} ${rankedCount === 1 ? "item" : "items"} from “${data.template.title}”. Do you agree? Make your own ranking and compare.`}
 />
 
+<header class="band band-top head-band">
+	<div class="head">
+		<div>
+			<p class="muted crumbs">
+				<span class="byline"
+					><Avatar
+						name={data.list.profiles?.username}
+						path={data.list.profiles?.avatar_path}
+						size={26}
+					/><strong>{data.list.profiles?.username ?? "someone"}</strong></span
+				>
+				· <a href="/templates/{data.template.id}">{data.template.title}</a>
+				{#if chip}<span class="chip">{chip}</span>{/if}
+			</p>
+			<h1>{data.list.title}</h1>
+		</div>
+		<div class="row">
+			<ExportImage
+				options={exportOptions}
+				optional={!isBracket && !isBlind && data.hotTakes?.length
+					? { key: "hotTakes", label: "Include hot takes" }
+					: null}
+				shareUrl={data.list.visibility === "private"
+					? null
+					: `${page.url.origin}/lists/${data.list.id}`}
+				noLinkHint={isOwner
+					? "This list is private. Edit it to share a link."
+					: ""}
+			/>
+			{#if isOwner}
+				<a class="btn btn-secondary btn-small" href="/lists/{data.list.id}/edit"
+					>Edit</a
+				>
+				<form
+					bind:this={deleteForm}
+					method="POST"
+					action="?/delete"
+					use:enhance={({ cancel }) => {
+						if (!deleteConfirmed) {
+							cancel();
+							deleteDialog?.open();
+						}
+						deleteConfirmed = false;
+					}}
+				>
+					<button class="btn btn-danger btn-small" type="submit">Delete</button>
+				</form>
+				<ConfirmDialog
+					bind:this={deleteDialog}
+					title="Delete this {listNoun}?"
+					message="This can’t be undone."
+					confirmLabel="Delete"
+					cancelLabel="Keep it"
+					danger
+					onconfirm={() => {
+						deleteConfirmed = true;
+						deleteForm?.requestSubmit();
+					}}
+				/>
+			{/if}
+		</div>
+	</div>
+</header>
+
 {#if justSaved}
 	<p class="form-success">
 		{#if data.list.visibility === "public"}
@@ -101,68 +165,6 @@
 		{/if}
 	</p>
 {/if}
-
-<div class="head">
-	<div>
-		<p class="muted crumbs">
-			<span class="byline"
-				><Avatar
-					name={data.list.profiles?.username}
-					path={data.list.profiles?.avatar_path}
-					size={26}
-				/><strong>{data.list.profiles?.username ?? "someone"}</strong></span
-			>
-			· <a href="/templates/{data.template.id}">{data.template.title}</a>
-			{#if chip}<span class="chip">{chip}</span>{/if}
-		</p>
-		<h1>{data.list.title}</h1>
-	</div>
-	<div class="row">
-		<ExportImage
-			options={exportOptions}
-			optional={!isBracket && !isBlind && data.hotTakes?.length
-				? { key: "hotTakes", label: "Include hot takes" }
-				: null}
-			shareUrl={data.list.visibility === "private"
-				? null
-				: `${page.url.origin}/lists/${data.list.id}`}
-			noLinkHint={isOwner
-				? "This list is private. Edit it to share a link."
-				: ""}
-		/>
-		{#if isOwner}
-			<a class="btn btn-secondary btn-small" href="/lists/{data.list.id}/edit"
-				>Edit</a
-			>
-			<form
-				bind:this={deleteForm}
-				method="POST"
-				action="?/delete"
-				use:enhance={({ cancel }) => {
-					if (!deleteConfirmed) {
-						cancel();
-						deleteDialog?.open();
-					}
-					deleteConfirmed = false;
-				}}
-			>
-				<button class="btn btn-danger btn-small" type="submit">Delete</button>
-			</form>
-			<ConfirmDialog
-				bind:this={deleteDialog}
-				title="Delete this {listNoun}?"
-				message="This can’t be undone."
-				confirmLabel="Delete"
-				cancelLabel="Keep it"
-				danger
-				onconfirm={() => {
-					deleteConfirmed = true;
-					deleteForm?.requestSubmit();
-				}}
-			/>
-		{/if}
-	</div>
-</div>
 
 <div class="layout" class:wide={isBracket || isBlind}>
 	<div class="main">
@@ -242,23 +244,26 @@
 		vertical-align: middle;
 		color: var(--ink);
 	}
+	.head-band {
+		margin-bottom: 24px;
+	}
 	.head {
 		display: flex;
 		justify-content: space-between;
-		align-items: flex-end;
-		gap: 16px;
+		align-items: center;
+		gap: 12px 16px;
 		flex-wrap: wrap;
-		margin: 8px 0 20px;
+		padding-block: 18px 20px;
 	}
 	.head h1 {
 		margin: 0;
-		font-size: clamp(1.875rem, 5vw, 2.75rem);
+		font-size: clamp(1.625rem, 4vw, 2.125rem);
 	}
 	.head form {
 		margin: 0;
 	}
 	.crumbs {
-		margin: 0 0 8px;
+		margin: 0 0 4px;
 		font-size: 0.875rem;
 	}
 	.tip {
