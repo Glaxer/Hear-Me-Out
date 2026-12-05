@@ -184,14 +184,17 @@
 		position: relative;
 		display: grid;
 		place-items: center;
-		min-height: 240px;
+		/* One fixed height for every picture, so the arrows and the name below stay in place
+		   while browsing */
+		--stage-h: clamp(240px, 72vh, 720px);
+		height: var(--stage-h);
 		padding: 12px;
 		border-radius: var(--radius);
 		background: var(--surface-deep);
 	}
 	.stage img {
 		max-width: 100%;
-		max-height: 72vh;
+		max-height: calc(var(--stage-h) - 24px);
 		width: auto;
 		height: auto;
 		object-fit: contain;
@@ -265,6 +268,11 @@
 		display: none;
 	}
 	/* Touch screens: show the swipe tip instead of the keyboard tip */
+	@media (max-width: 560px) {
+		.stage {
+			--stage-h: clamp(220px, 58vh, 520px);
+		}
+	}
 	@media (pointer: coarse) {
 		.keys-mouse {
 			display: none;
