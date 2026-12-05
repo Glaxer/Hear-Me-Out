@@ -219,7 +219,7 @@
 						<strong>{roundName(seed.length, current.round)}</strong>
 						{#if roundMatches.length > 1}
 							<span class="muted"
-								>· <span class="word">Match </span>{roundMatches.findIndex(
+								>· <span class="word">Match{" "}</span>{roundMatches.findIndex(
 									(m) => m.index === current.index
 								) + 1} of {roundMatches.length}</span
 							>

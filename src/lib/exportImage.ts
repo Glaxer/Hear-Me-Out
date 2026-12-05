@@ -89,13 +89,14 @@ const HOT_GAP = 12;
 const HOT_ARROW_W = 32;
 const HOT_ARROW_H = 40;
 
+// The site's own colours (app.css), so a shared picture looks like the page
 const COLORS = {
-	bg: "#151412",
-	surface: "#1f1d1a",
-	tileBg: "#2a2824",
-	line: "#3a3732",
-	ink: "#f2eee6",
-	inkSoft: "#a9a398"
+	bg: "#17181c",
+	surface: "#222328",
+	tileBg: "#2a2b31",
+	line: "#2f3036",
+	ink: "#e5e5e5",
+	inkSoft: "#9b9ba3"
 };
 
 const DISPLAY = '"Bricolage Grotesque Variable", system-ui, sans-serif';
@@ -597,7 +598,7 @@ async function renderBracketImage(
 	ctx.fillText("CHAMPION", colX(rounds), top + 18);
 
 	// Lines joining each pair of matches to the match they lead to
-	ctx.strokeStyle = COLORS.line;
+	ctx.strokeStyle = "#3a3b42";
 	ctx.lineWidth = 2;
 	for (let r = 1; r < rounds; r++) {
 		centres[r].forEach((cy, n) => {
