@@ -14,14 +14,18 @@
 		items,
 		round = $bindable(0),
 		current = null,
-		onselect
+		onselect,
+		itemHref
 	}: {
 		all: Match[];
 		items: TemplateItem[];
 		round?: number;
 		/** The match being picked right now, highlighted. */
 		current?: number | null;
-		onselect: (index: number) => void;
+		/** Clicking a match goes to it to change the pick; without it the bracket is read-only. */
+		onselect?: (index: number) => void;
+		/** Read-only: each item links to its full-size picture. */
+		itemHref?: (itemId: string) => string;
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
@@ -35,14 +39,18 @@
 {#snippet side(id: string | null, state: "won" | "lost" | "open")}
 	{@const item = id ? byId.get(id) : undefined}
 	{@const src = imageUrl(item?.image_path ?? null)}
-	<span class="side {state}">
+	<svelte:element
+		this={item && itemHref && !onselect ? "a" : "span"}
+		href={item && itemHref && !onselect ? itemHref(item.id) : undefined}
+		class="side {state}"
+	>
 		<span class="pic"
 			>{#if src}<img {src} alt="" />{/if}</span
 		>
 		<span class="name"
 			>{item?.label ?? (id === null ? "To be decided" : "?")}</span
 		>
-	</span>
+	</svelte:element>
 {/snippet}
 
 <div class="rounds">
@@ -73,13 +81,16 @@
 	{#each shown as m (m.index)}
 		{@const open = !m.bye && !!m.a && !!m.b}
 		<li>
-			<button
-				type="button"
+			<svelte:element
+				this={onselect ? "button" : "div"}
+				type={onselect ? "button" : undefined}
+				role={onselect ? "button" : undefined}
 				class="match"
 				class:current={current === m.index}
-				disabled={!open}
-				onclick={() => onselect(m.index)}
-				aria-label={open
+				class:readonly={!onselect}
+				disabled={onselect ? !open : undefined}
+				onclick={onselect ? () => onselect(m.index) : undefined}
+				aria-label={open && onselect
 					? `${byId.get(m.a!)?.label} against ${byId.get(m.b!)?.label}${m.winner ? `, you picked ${byId.get(m.winner)?.label}` : ""}. Change this pick`
 					: undefined}
 			>
@@ -95,7 +106,7 @@
 						m.winner ? (m.winner === m.b ? "won" : "lost") : "open"
 					)}
 				{/if}
-			</button>
+			</svelte:element>
 		</li>
 	{/each}
 </ul>
@@ -164,8 +175,22 @@
 	.match:hover:not(:disabled) {
 		border-color: var(--surface-3);
 	}
-	.match:disabled {
+	.match:disabled,
+	.match.readonly {
 		cursor: default;
+	}
+	.match.readonly:hover {
+		border-color: var(--line);
+	}
+	a.side {
+		margin: -2px;
+		padding: 2px;
+		border-radius: 6px;
+		color: inherit;
+		text-decoration: none;
+	}
+	a.side:hover {
+		background: var(--surface-2);
 	}
 	.match.current {
 		border-color: var(--accent);

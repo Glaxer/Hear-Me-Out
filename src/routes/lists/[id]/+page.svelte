@@ -10,6 +10,10 @@
 	import BlindView from "$lib/components/BlindView.svelte";
 	import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
 	import Trophy from "@lucide/svelte/icons/trophy";
+	import ArrowLeft from "@lucide/svelte/icons/arrow-left";
+	import GitFork from "@lucide/svelte/icons/git-fork";
+	import RoundPanel from "$lib/components/RoundPanel.svelte";
+	import { pushState } from "$app/navigation";
 	import { timeAgo } from "$lib/time";
 	import { formatNoun } from "$lib/formats";
 	import { champion, matches, roundName } from "$lib/bracket";
@@ -41,6 +45,8 @@
 		const id = isBracket && data.list.picks ? champion(data.list.picks) : null;
 		return id ? (data.items.find((i) => i.id === id) ?? null) : null;
 	});
+	let screenRound = $state(0);
+
 	/** The champion's road: who it beat in which round. */
 	const road = $derived.by(() => {
 		const seed = data.template.bracket_seed;
@@ -206,6 +212,14 @@
 		>
 		<h2>{championItem.label}</h2>
 	</section>
+	{#if where === "phone-only"}
+		<button
+			type="button"
+			class="btn btn-secondary see-whole"
+			onclick={() => pushState("", { bracketScreen: true })}
+			><GitFork size={18} aria-hidden="true" /> See the whole bracket</button
+		>
+	{/if}
 	{#if road.length}
 		<section class="card road {where}" aria-labelledby="road-{where}">
 			<h3 class="muted" id="road-{where}">How it got there</h3>
@@ -232,6 +246,49 @@
 			<!-- Like the finished bracket: the bracket here, the champion beside it
 			     (on phones above it) -->
 			{#if championItem}{@render championCard(championItem, "phone-only")}{/if}
+			<!-- Phones: the whole bracket opens as its own screen, one round at a time -->
+			{#if page.state.bracketScreen}
+				<div
+					class="bracket-screen"
+					role="dialog"
+					aria-modal="true"
+					aria-labelledby="bracket-screen-heading"
+				>
+					<div class="container">
+						<button
+							type="button"
+							class="screen-back link-button"
+							onclick={() => history.back()}
+							><ArrowLeft size={16} /> {data.list.title}</button
+						>
+						<h2 id="bracket-screen-heading">
+							{data.isOwner ? "Your" : `${author}’s`} bracket
+						</h2>
+						{#if championItem}
+							{@const src = imageUrl(championItem.image_path)}
+							<a class="screen-champion" href={itemHref(championItem.id)}>
+								<span class="screen-pic"
+									>{#if src}<img {src} alt="" />{/if}</span
+								>
+								<span class="screen-champion-text">
+									<span class="muted">Champion</span>
+									<strong>{championItem.label}</strong>
+								</span>
+							</a>
+						{/if}
+						<RoundPanel
+							all={matches(data.template.bracket_seed, data.list.picks ?? [])}
+							items={data.items}
+							bind:round={screenRound}
+							{itemHref}
+						/>
+						<p class="muted screen-hint">
+							Tap an item to see its picture. Use the arrows for the other
+							rounds.
+						</p>
+					</div>
+				</div>
+			{/if}
 			<section class="card bracket-card" aria-labelledby="bracket-heading">
 				<h2 id="bracket-heading">
 					{data.isOwner ? "Your" : `${author}’s`} bracket
@@ -525,8 +582,70 @@
 		color: var(--ink-soft);
 		font-size: 0.875rem;
 	}
-	.phone-only {
+	.phone-only,
+	.see-whole {
 		display: none;
+	}
+	.see-whole {
+		width: 100%;
+		margin-bottom: 16px;
+	}
+	.bracket-screen {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		overflow-y: auto;
+		padding: 20px 0 40px;
+		background: var(--bg);
+	}
+	.screen-back {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-bottom: 12px;
+		color: var(--ink-soft);
+	}
+	.bracket-screen h2 {
+		margin: 0 0 14px;
+		font-size: 1.75rem;
+	}
+	.screen-champion {
+		display: grid;
+		grid-template-columns: 36px minmax(0, 1fr);
+		align-items: center;
+		gap: 12px;
+		margin-bottom: 16px;
+		padding: 12px;
+		border-radius: 12px;
+		border: 2px solid var(--accent);
+		background: var(--surface);
+		color: inherit;
+		text-decoration: none;
+	}
+	.screen-pic {
+		position: relative;
+		width: 36px;
+		height: 36px;
+		border-radius: 6px;
+		overflow: hidden;
+		background: var(--surface-2);
+	}
+	.screen-pic img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.screen-champion-text {
+		display: grid;
+	}
+	.screen-champion-text .muted {
+		font-size: 0.75rem;
+	}
+	.screen-hint {
+		margin: 12px 0 0;
+		font-size: 0.8125rem;
 	}
 	@media (max-width: 900px) {
 		.layout {
@@ -538,6 +657,13 @@
 		.phone-only {
 			display: grid;
 			margin-bottom: 16px;
+		}
+		/* Phones: no sideways scrolling; the bracket opens round by round instead */
+		.see-whole {
+			display: inline-flex;
+		}
+		.bracket-card {
+			display: none;
 		}
 		/* Phones: hot takes first, the template card last */
 		.side {
