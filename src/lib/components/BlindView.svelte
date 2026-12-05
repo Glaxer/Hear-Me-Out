@@ -1,8 +1,9 @@
 <script lang="ts">
+	import Podium from "./Podium.svelte";
 	import { imageUrl } from "$lib/images";
 	import type { TemplateItem } from "$lib/types";
 
-	/** A finished blind ranking: the numbered list. */
+	/** A finished blind ranking: the top three on a podium, the rest below. */
 	let {
 		slots,
 		items
@@ -13,76 +14,102 @@
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
+	const podium = $derived(
+		slots.slice(0, 3).flatMap((id) => {
+			const item = id ? byId.get(id) : undefined;
+			return item ? [{ item }] : [];
+		})
+	);
+	// Only a full top three goes on the podium; otherwise everything is listed
+	const onPodium = $derived(podium.length === 3 ? 3 : 0);
 </script>
 
-{#snippet entry(item: TemplateItem | undefined)}
-	{#if item?.image_path}
-		<img class="thumb" src={imageUrl(item.image_path)} alt="" loading="lazy" />
-	{/if}
-	<span class="label">{item?.label ?? "—"}</span>
-{/snippet}
-
 <div class="blind-view">
-	<ol class="top">
-		{#each slots as id, i (i)}
-			<li>
-				<span class="rank" class:first={i === 0}>{i + 1}</span>
-				{@render entry(id ? byId.get(id) : undefined)}
-			</li>
-		{/each}
-	</ol>
+	{#if onPodium}
+		<div class="podium-panel"><Podium entries={podium} /></div>
+	{/if}
+	{#if slots.length > onPodium}
+		<ol class="rest" start={onPodium + 1}>
+			{#each slots.slice(onPodium) as id, i (i)}
+				{@const item = id ? byId.get(id) : undefined}
+				{@const src = imageUrl(item?.image_path ?? null)}
+				<li>
+					<span class="pic">
+						{#if src}<img {src} alt="" loading="lazy" />{:else if item}<span
+								class="text">{item.label}</span
+							>{/if}
+						<span class="corner-badge number">{i + onPodium + 1}</span>
+					</span>
+					<strong>{item?.label ?? "—"}</strong>
+				</li>
+			{/each}
+		</ol>
+	{/if}
 </div>
 
 <style>
 	.blind-view {
 		display: grid;
-		gap: 24px;
-		max-width: 720px;
+		gap: 16px;
 	}
-	.top {
-		display: grid;
-		gap: 6px;
-		margin: 0;
-		padding: 0;
+	.podium-panel {
+		padding: 18px 18px 0;
+		border-radius: var(--radius);
+		background: var(--surface);
+		overflow: hidden;
+	}
+	.rest {
 		list-style: none;
-	}
-	.top li {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-height: 64px;
-		padding: 6px 12px 6px 6px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-small);
+		margin: 0;
+		padding: 22px 18px 18px;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 18px 24px;
+		border-radius: var(--radius);
 		background: var(--surface);
 	}
-	.rank {
+	.rest li {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-width: 0;
+	}
+	.pic {
+		position: relative;
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 44px;
-		height: 44px;
+		width: 56px;
+		height: 56px;
 		border-radius: var(--radius-small);
-		background: var(--surface-2);
-		font-family: var(--font-display);
-		font-size: 1.25rem;
-		font-weight: 800;
+		background: var(--badge);
 	}
-	.rank.first {
-		background: var(--accent);
-		color: var(--accent-ink);
-	}
-	.thumb {
-		flex: none;
-		width: 52px;
-		height: 52px;
-		border-radius: 8px;
+	/* Absolute, so tall pictures are cropped to the square instead of stretching it */
+	.pic img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border-radius: var(--radius-small);
 		object-fit: cover;
-		background: var(--surface-2);
 	}
-	.label {
+	.pic .corner-badge {
+		border-color: var(--surface);
+	}
+	.text {
+		padding: 2px;
+		font-size: 0.625rem;
+		font-weight: 700;
+		text-align: center;
+		overflow: hidden;
+	}
+	.rest strong {
 		min-width: 0;
-		font-weight: 600;
 		overflow-wrap: anywhere;
+	}
+	@media (max-width: 760px) {
+		.rest {
+			grid-template-columns: 1fr;
+		}
 	}
 </style>
