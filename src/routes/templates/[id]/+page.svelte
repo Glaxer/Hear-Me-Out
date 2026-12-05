@@ -254,7 +254,11 @@
 		total={data.rankingCount}
 		items={data.items}
 		templateId={data.template.id}
+		templateTitle={data.template.title}
 		loggedIn={!!data.user}
+		everyone={data.bracketVerdict?.everyone ?? null}
+		closest={data.bracketVerdict?.closest ?? []}
+		yourPick={data.bracketVerdict?.yourPick ?? null}
 	/>
 {:else if isBlind}
 	<BlindVerdict

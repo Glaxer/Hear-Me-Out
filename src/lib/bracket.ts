@@ -225,3 +225,91 @@ export function championTally(
 		.map(([itemId, count]) => ({ itemId, count }))
 		.sort((x, y) => y.count - x.count);
 }
+
+/** Only picks that fit this seed: one per match, each a winner of its match. */
+function validPicks(seed: Slot[], all: { picks: Picks | null }[]): Picks[] {
+	return all.flatMap(({ picks }) =>
+		picks &&
+		picks.length === seed.length - 1 &&
+		matches(seed, picks).every((m) => m.winner)
+			? [picks]
+			: []
+	);
+}
+
+/** How many brackets picked each item, per match position. */
+function pickCounts(seed: Slot[], all: Picks[]): Map<string, number>[] {
+	const counts = Array.from(
+		{ length: seed.length - 1 },
+		() => new Map<string, number>()
+	);
+	for (const picks of all)
+		picks.forEach((id, i) => {
+			if (id) counts[i].set(id, (counts[i].get(id) ?? 0) + 1);
+		});
+	return counts;
+}
+
+export interface ConsensusMatch extends Match {
+	/** Brackets that picked this winner for this match. */
+	count: number;
+}
+
+/**
+ * Everyone's bracket: every match is won by whichever of its two players most brackets picked
+ * there, and that winner plays on. Ties go to the first player.
+ */
+export function consensusBracket(
+	seed: Slot[],
+	all: { picks: Picks | null }[]
+): { matches: ConsensusMatch[]; total: number } {
+	const valid = validPicks(seed, all);
+	const counts = pickCounts(seed, valid);
+	const picks = emptyPicks(seed);
+	for (let i = 0; i < picks.length; i++) {
+		const m = matches(seed, picks)[i];
+		if (m.bye) continue;
+		const ca = m.a ? (counts[i].get(m.a) ?? 0) : -1;
+		const cb = m.b ? (counts[i].get(m.b) ?? 0) : -1;
+		picks[i] = cb > ca ? m.b : m.a;
+	}
+	return {
+		matches: matches(seed, picks).map((m) => ({
+			...m,
+			count: m.winner ? (counts[m.index].get(m.winner) ?? 0) : 0
+		})),
+		total: valid.length
+	};
+}
+
+export interface CloseMatch {
+	a: string;
+	b: string;
+	countA: number;
+	countB: number;
+}
+
+/** The first-round matches people split on the most, closest first. */
+export function closestMatches(
+	seed: Slot[],
+	all: { picks: Picks | null }[],
+	limit = 3
+): CloseMatch[] {
+	const counts = pickCounts(seed, validPicks(seed, all));
+	return matches(seed, emptyPicks(seed))
+		.filter((m) => m.round === 0 && !m.bye && m.a && m.b)
+		.map((m) => ({
+			a: m.a!,
+			b: m.b!,
+			countA: counts[m.index].get(m.a!) ?? 0,
+			countB: counts[m.index].get(m.b!) ?? 0
+		}))
+		.filter((m) => m.countA + m.countB > 0)
+		.sort(
+			(x, y) =>
+				Math.abs(x.countA - x.countB) / (x.countA + x.countB) -
+					Math.abs(y.countA - y.countB) / (y.countA + y.countB) ||
+				y.countA + y.countB - (x.countA + x.countB)
+		)
+		.slice(0, limit);
+}

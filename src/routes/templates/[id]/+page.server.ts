@@ -4,7 +4,13 @@ import { isUuid, loadCountableRankings, loadTemplate } from "$lib/server/data";
 import { blindVerdict, slotCount, type BlindVerdictRow } from "$lib/blind";
 import type { TierList } from "$lib/types";
 import { computeVerdict, VERDICT_MIN_LISTS, type Verdict } from "$lib/verdict";
-import { championTally } from "$lib/bracket";
+import {
+	champion,
+	championTally,
+	closestMatches,
+	consensusBracket,
+	type Slot
+} from "$lib/bracket";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -41,6 +47,23 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const isBracket = template.format === "bracket";
 	const isBlind = template.format === "blind";
 	const tally = isBracket && revealed ? championTally(counted) : [];
+	const seed = template.bracket_seed as Slot[] | null;
+	const bracketVerdict =
+		isBracket && revealed && seed
+			? {
+					everyone: consensusBracket(seed, counted),
+					closest:
+						counted.length >= VERDICT_MIN_LISTS
+							? closestMatches(seed, counted)
+							: [],
+					// The champion of your newest bracket
+					yourPick: locals.user
+						? (shownLists
+								.filter((l) => l.owner_id === locals.user!.id && l.picks)
+								.map((l) => champion(l.picks!))[0] ?? null)
+						: null
+				}
+			: null;
 	let blind: {
 		rows: BlindVerdictRow[];
 		slots: number;
@@ -86,6 +109,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		verdict,
 		verdictState,
 		tally,
+		bracketVerdict,
 		blind,
 		// Others' rankings are blurred until then too (they can still be opened)
 		viewerHasRanked,

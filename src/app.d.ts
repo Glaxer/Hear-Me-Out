@@ -11,6 +11,10 @@ declare global {
 		interface PageData {
 			user: User | null;
 		}
+		interface PageState {
+			/** Phones: everyone's bracket is open as its own screen. */
+			everyoneBracket?: boolean;
+		}
 	}
 }
 

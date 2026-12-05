@@ -6,7 +6,7 @@
 	let {
 		entries
 	}: {
-		entries: { item: TemplateItem; caption: string }[];
+		entries: { item: TemplateItem; caption: string; tag?: string }[];
 	} = $props();
 
 	const STEPS = [1, 0.62, 0.42];
@@ -21,6 +21,7 @@
 	{#each order as entry (entry.item.id)}
 		{@const src = imageUrl(entry.item.image_path)}
 		<li class:first={entry.place === 1} style:--step={entry.step}>
+			{#if entry.tag}<span class="tag">{entry.tag}</span>{/if}
 			<span class="pic">
 				{#if src}<img {src} alt="" />{:else}<span class="text"
 						>{entry.item.label}</span
@@ -61,6 +62,13 @@
 		border-radius: 12px;
 		overflow: hidden;
 		background: var(--badge);
+	}
+	.tag {
+		padding: 2px 8px;
+		border-radius: 6px;
+		background: var(--badge);
+		font-size: 0.75rem;
+		font-weight: 700;
 	}
 	.first .pic {
 		box-shadow: 0 0 0 3px var(--accent);
