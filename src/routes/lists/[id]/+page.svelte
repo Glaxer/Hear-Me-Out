@@ -12,6 +12,7 @@
 	import { formatNoun } from "$lib/formats";
 	import { champion } from "$lib/bracket";
 	import { visibilityChip } from "$lib/visibility";
+	import { imageUrl } from "$lib/images";
 	import type { PageData } from "./$types";
 
 	let { data }: { data: PageData } = $props();
@@ -104,14 +105,14 @@
 <div class="head">
 	<div>
 		<p class="muted crumbs">
-			<a href="/templates/{data.template.id}">{data.template.title}</a> · by
 			<span class="byline"
 				><Avatar
 					name={data.list.profiles?.username}
 					path={data.list.profiles?.avatar_path}
-					size={22}
-				/>{data.list.profiles?.username ?? "someone"}</span
+					size={26}
+				/><strong>{data.list.profiles?.username ?? "someone"}</strong></span
 			>
+			· <a href="/templates/{data.template.id}">{data.template.title}</a>
 			{#if chip}<span class="chip">{chip}</span>{/if}
 		</p>
 		<h1>{data.list.title}</h1>
@@ -163,64 +164,74 @@
 	</div>
 </div>
 
-{#if isBracket && data.template.bracket_seed}
-	<BracketView
-		seed={data.template.bracket_seed}
-		picks={data.list.picks ?? []}
-		items={data.items}
-	/>
-{:else if isBlind}
-	<BlindView slots={blindSlots} items={data.items} />
-{:else}
-	<p class="muted tip">Click an item to see its picture in full size.</p>
-	<TierListView
-		tiers={data.list.tiers}
-		placements={data.list.placements}
-		items={data.items}
-		showUnranked
-		itemHref={(itemId) => `/lists/${data.list.id}/items/${itemId}`}
-	/>
-{/if}
-
-{#if !isBracket && !isBlind}
-	<HotTakes
-		status={data.hotTakesState}
-		takes={data.hotTakes}
-		items={data.items}
-		whose={data.list.profiles?.username ?? "this person"}
-		isOwner={data.isOwner}
-		rankHref="/templates/{data.template.id}/rank"
-	/>
-{/if}
-
-<div class="cta card">
-	<div>
-		<h2>Disagree?</h2>
-		<p class="muted">
-			{isBracket
-				? "Fill out your own bracket of"
-				: isBlind
-					? "Try your own blind ranking of"
-					: "Make your own ranking of"}
-			{data.template.title} and compare.
-		</p>
+<div class="layout" class:wide={isBracket || isBlind}>
+	<div class="main">
+		{#if isBracket && data.template.bracket_seed}
+			<BracketView
+				seed={data.template.bracket_seed}
+				picks={data.list.picks ?? []}
+				items={data.items}
+			/>
+		{:else if isBlind}
+			<BlindView slots={blindSlots} items={data.items} />
+		{:else}
+			<p class="muted tip">Click an item to see its picture in full size.</p>
+			<TierListView
+				tiers={data.list.tiers}
+				placements={data.list.placements}
+				items={data.items}
+				showUnranked
+				itemHref={(itemId) => `/lists/${data.list.id}/items/${itemId}`}
+			/>
+		{/if}
 	</div>
-	<div class="row">
-		<a class="btn" href="/templates/{data.template.id}/rank"
-			>{isBracket
-				? "Fill out my bracket"
-				: isBlind
-					? "Try it blind"
-					: "Make my ranking"}</a
-		>
-		<a class="btn btn-secondary" href="/templates/{data.template.id}"
-			>{isBracket
-				? "See all brackets"
-				: isBlind
-					? "See all blind rankings"
-					: "See all rankings"}</a
-		>
-	</div>
+
+	<aside class="side">
+		<section class="from" aria-labelledby="from-title">
+			<span class="from-label" id="from-title">Ranked from</span>
+			<a class="from-link" href="/templates/{data.template.id}">
+				<span class="strip" aria-hidden="true">
+					{#each data.items.slice(0, 4) as item (item.id)}
+						{@const src = imageUrl(item.image_path)}
+						<span class="cell"
+							>{#if src}<img
+									{src}
+									alt=""
+									loading="lazy"
+								/>{:else}{item.label}{/if}</span
+						>
+					{/each}
+				</span>
+				<strong>{data.template.title}</strong>
+				<span class="muted small">{data.items.length} items</span>
+			</a>
+			<a class="btn" href="/templates/{data.template.id}/rank"
+				>{isBracket
+					? "Fill out my bracket"
+					: isBlind
+						? "Try it blind"
+						: "Make my ranking"}</a
+			>
+			<a class="see-all" href="/templates/{data.template.id}"
+				>{isBracket
+					? "See all brackets"
+					: isBlind
+						? "See all blind rankings"
+						: "See all rankings"}</a
+			>
+		</section>
+
+		{#if !isBracket && !isBlind}
+			<HotTakes
+				status={data.hotTakesState}
+				takes={data.hotTakes}
+				items={data.items}
+				whose={data.list.profiles?.username ?? "this person"}
+				isOwner={data.isOwner}
+				rankHref="/templates/{data.template.id}/rank"
+			/>
+		{/if}
+	</aside>
 </div>
 
 <style>
@@ -229,6 +240,7 @@
 		align-items: center;
 		gap: 6px;
 		vertical-align: middle;
+		color: var(--ink);
 	}
 	.head {
 		display: flex;
@@ -236,28 +248,110 @@
 		align-items: flex-end;
 		gap: 16px;
 		flex-wrap: wrap;
-		margin: 16px 0;
+		margin: 8px 0 20px;
+	}
+	.head h1 {
+		margin: 0;
+		font-size: clamp(1.875rem, 5vw, 2.75rem);
 	}
 	.head form {
 		margin: 0;
 	}
 	.crumbs {
-		margin: 0 0 6px;
+		margin: 0 0 8px;
+		font-size: 0.875rem;
 	}
 	.tip {
 		margin: 0 0 8px;
 		font-size: 0.875rem;
 	}
-	.cta {
-		margin-top: 32px;
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 16px;
-		flex-wrap: wrap;
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 340px;
+		gap: 24px;
+		align-items: start;
 	}
-	.cta h2,
-	.cta p {
-		margin: 0;
+	/* Brackets and blind rankings need the full width; the side cards go underneath */
+	.layout.wide {
+		grid-template-columns: 1fr;
+	}
+	.layout.wide .side {
+		grid-template-columns: minmax(0, 340px);
+	}
+	.main {
+		min-width: 0;
+	}
+	.side {
+		display: grid;
+		gap: 16px;
+	}
+	.from {
+		display: grid;
+		gap: 12px;
+		padding: 16px;
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	.from-label {
+		color: var(--ink-soft);
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+	.from-link {
+		display: grid;
+		gap: 2px;
+		text-decoration: none;
+	}
+	.from-link strong {
+		margin-top: 8px;
+		font-size: 1.0625rem;
+	}
+	.strip {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 3px;
+		height: 64px;
+		border-radius: var(--radius-small);
+		overflow: hidden;
+	}
+	.cell {
+		position: relative;
+		display: grid;
+		place-items: center;
+		padding: 2px;
+		background: var(--badge);
+		font-size: 0.625rem;
+		font-weight: 600;
+		text-align: center;
+		overflow: hidden;
+	}
+	.cell img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.small {
+		font-size: 0.875rem;
+	}
+	.see-all {
+		justify-self: center;
+		color: var(--ink-soft);
+		font-size: 0.875rem;
+	}
+	@media (max-width: 900px) {
+		.layout {
+			grid-template-columns: 1fr;
+		}
+		/* Phones: hot takes first, the template card last */
+		.side {
+			display: flex;
+			flex-direction: column-reverse;
+		}
+		.layout.wide .side {
+			display: grid;
+			grid-template-columns: 1fr;
+		}
 	}
 </style>

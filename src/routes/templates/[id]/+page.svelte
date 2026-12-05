@@ -1,6 +1,11 @@
 <script lang="ts">
 	import Star from "@lucide/svelte/icons/star";
 	import Eye from "@lucide/svelte/icons/eye";
+	import Copy from "@lucide/svelte/icons/copy";
+	import Pencil from "@lucide/svelte/icons/pencil";
+	import Trash2 from "@lucide/svelte/icons/trash-2";
+	import { imageUrl } from "$lib/images";
+	import { tooltip } from "$lib/tooltip";
 	import { enhance } from "$app/forms";
 	import { page } from "$app/state";
 	import Avatar from "$lib/components/Avatar.svelte";
@@ -51,6 +56,8 @@
 	const byes = $derived(byeCount(data.items.length));
 	// Writable: the button overrides it; it resets when going to another template
 	let showBracket = $derived(data.items.length <= 16);
+	// The cover: the first four items, like the template cards
+	const coverItems = $derived(data.items.slice(0, 4));
 </script>
 
 <SocialMeta
@@ -64,142 +71,166 @@
 				: `Rank ${data.items.length} items, then see how your picks compare with everyone else’s.`)}
 />
 
-<div class="head">
-	<div>
-		<p class="row crumbs">
-			<span class="chip">{data.template.category}</span>
-			{#if formatChip(data.template.format)}<span class="chip"
-					>{formatChip(data.template.format)}</span
-				>{/if}
-			{#if unlisted}<span class="chip">Link only</span>{/if}
-			<span class="muted byline"
-				>by <Avatar
+<div class="band band-top cover-band">
+	<div class="head">
+		<div class="cover" aria-hidden="true">
+			{#each coverItems as item, i (i)}
+				{@const src = imageUrl(item.image_path)}
+				<div class="cover-cell">
+					{#if src}<img {src} alt="" />{:else}<span>{item.label}</span>{/if}
+				</div>
+			{/each}
+		</div>
+		<div class="head-text">
+			<p class="kicker">
+				<span>{formatChip(data.template.format) ?? "Tier list"} template</span>
+				<span class="chip">{data.template.category}</span>
+				{#if unlisted}<span class="chip">Link only</span>{/if}
+			</p>
+			<h1>{data.template.title}</h1>
+			<p class="meta">
+				{#if data.template.description}{data.template.description} ·
+				{/if}by <Avatar
 					name={data.template.profiles?.username}
 					path={data.template.profiles?.avatar_path}
-					size={22}
+					size={20}
 				/>
-				{data.template.profiles?.username ?? "someone"}</span
-			>
-		</p>
-		<h1>{data.template.title}</h1>
-		{#if data.template.description}<p class="desc">
-				{data.template.description}
-			</p>{/if}
-	</div>
-	<div class="actions">
-		<div class="main-actions">
-			<span
-				title="Anyone with this link can make their own {noun}{unlisted
-					? '. This template is hidden from browse and search, so the link is the only way in.'
-					: '.'}"
-			>
-				<ShareLink
-					variant="large"
-					url="{page.url.origin}/templates/{data.template.id}"
-				/>
-			</span>
-			<a class="btn" href="/templates/{data.template.id}/rank">
-				{#if isBracket}
-					{mine.length ? "Fill it out again" : "Fill out the bracket"}
-				{:else if isBlind}
-					{mine.length ? "Try it again" : "Start blind ranking"}
-				{:else}
-					{mine.length ? "Make another ranking" : "Rank this"}
-				{/if}
-			</a>
-		</div>
-		<div class="more-actions">
-			{#if data.user}
-				<form
-					method="POST"
-					action="?/favorite"
-					use:enhance={() => {
-						const was = isFavorite;
-						isFavorite = !was;
-						savingFavorite = true;
-						return async ({ result }) => {
-							savingFavorite = false;
-							if (result.type === "success") {
-								toast(
-									was
-										? "It’s no longer in your favorites."
-										: "Find it under Favorites on the templates page and on My page.",
-									"success",
-									5000,
-									was ? "Removed from favorites" : "Added to favorites"
-								);
-							} else {
-								isFavorite = was;
-								showError("Couldn’t update your favorites. Please try again.");
-							}
-						};
-					}}
+				{data.template.profiles?.username ?? "someone"} · {data.items.length} items
+				· {data.rankingCount}
+				{isBracket
+					? data.rankingCount === 1
+						? "bracket"
+						: "brackets"
+					: data.rankingCount === 1
+						? "ranking"
+						: "rankings"}
+			</p>
+			<div class="actions">
+				<a class="btn rank" href="/templates/{data.template.id}/rank">
+					{#if isBracket}
+						{mine.length ? "Fill it out again" : "Fill out the bracket"}
+					{:else if isBlind}
+						{mine.length ? "Try it again" : "Start blind ranking"}
+					{:else}
+						{mine.length ? "Make another ranking" : "Rank this"}
+					{/if}
+				</a>
+				<span
+					class="share"
+					title="Anyone with this link can make their own {noun}{unlisted
+						? '. This template is hidden from browse and search, so the link is the only way in.'
+						: '.'}"
 				>
-					<button
-						class="btn btn-secondary btn-small favorite-button"
-						class:on={isFavorite}
-						type="submit"
-						aria-pressed={isFavorite}
-						disabled={savingFavorite}
+					<ShareLink
+						variant="large"
+						url="{page.url.origin}/templates/{data.template.id}"
+					/>
+				</span>
+				<div class="icon-actions">
+					{#if data.user}
+						<form
+							method="POST"
+							action="?/favorite"
+							use:enhance={() => {
+								const was = isFavorite;
+								isFavorite = !was;
+								savingFavorite = true;
+								return async ({ result }) => {
+									savingFavorite = false;
+									if (result.type === "success") {
+										toast(
+											was
+												? "It’s no longer in your favorites."
+												: "Find it under Favorites on the templates page and on My page.",
+											"success",
+											5000,
+											was ? "Removed from favorites" : "Added to favorites"
+										);
+									} else {
+										isFavorite = was;
+										showError(
+											"Couldn’t update your favorites. Please try again."
+										);
+									}
+								};
+							}}
+						>
+							<button
+								class="round"
+								class:on={isFavorite}
+								type="submit"
+								aria-pressed={isFavorite}
+								aria-label={isFavorite
+									? "Remove from favorites"
+									: "Add to favorites"}
+								use:tooltip={isFavorite ? "Favorited" : "Favorite"}
+								disabled={savingFavorite}
+							>
+								<Star
+									size={19}
+									fill={isFavorite ? "currentColor" : "none"}
+									aria-hidden="true"
+								/>
+							</button>
+						</form>
+					{:else}
+						<a
+							class="round"
+							href="/login?redirectTo=/templates/{data.template.id}"
+							aria-label="Log in to add to favorites"
+							use:tooltip={"Favorite"}><Star size={19} aria-hidden="true" /></a
+						>
+					{/if}
+					<a
+						class="round"
+						href="/templates/new?from={data.template.id}"
+						aria-label="Duplicate: make your own template from a copy of this one"
+						use:tooltip={"Duplicate"}><Copy size={19} aria-hidden="true" /></a
 					>
-						<Star
-							size={16}
-							fill={isFavorite ? "currentColor" : "none"}
-							aria-hidden="true"
+					{#if isOwner}
+						<a
+							class="round"
+							href="/templates/{data.template.id}/edit"
+							aria-label="Edit template"
+							use:tooltip={"Edit"}><Pencil size={19} aria-hidden="true" /></a
+						>
+						<form
+							bind:this={deleteForm}
+							method="POST"
+							action="?/delete"
+							use:enhance={({ cancel }) => {
+								if (!deleteConfirmed) {
+									cancel();
+									deleteDialog?.open();
+								}
+								deleteConfirmed = false;
+							}}
+						>
+							<button
+								class="round danger"
+								type="submit"
+								aria-label="Delete template"
+								use:tooltip={"Delete"}
+								><Trash2 size={19} aria-hidden="true" /></button
+							>
+						</form>
+						<ConfirmDialog
+							bind:this={deleteDialog}
+							title="Delete this template?"
+							message="Every {formatNoun(
+								data.template.format
+							)} made from it is deleted too. This can’t be undone."
+							confirmLabel="Delete template"
+							cancelLabel="Keep it"
+							danger
+							onconfirm={() => {
+								deleteConfirmed = true;
+								deleteForm?.requestSubmit();
+							}}
 						/>
-						{isFavorite ? "Favorited" : "Favorite"}
-					</button>
-				</form>
-			{:else}
-				<a
-					class="btn btn-secondary btn-small favorite-button"
-					href="/login?redirectTo=/templates/{data.template.id}"
-					title="Log in to keep your favorite templates"
-					><Star size={16} aria-hidden="true" /> Favorite</a
-				>
-			{/if}
-			<a
-				class="btn btn-secondary btn-small"
-				href="/templates/new?from={data.template.id}"
-				title="Make your own template, starting from a copy of this one"
-				>Duplicate</a
-			>
-			{#if isOwner}
-				<a
-					class="btn btn-secondary btn-small"
-					href="/templates/{data.template.id}/edit">Edit template</a
-				>
-				<form
-					bind:this={deleteForm}
-					method="POST"
-					action="?/delete"
-					use:enhance={({ cancel }) => {
-						if (!deleteConfirmed) {
-							cancel();
-							deleteDialog?.open();
-						}
-						deleteConfirmed = false;
-					}}
-				>
-					<button class="btn btn-danger btn-small" type="submit"
-						>Delete template</button
-					>
-				</form>
-				<ConfirmDialog
-					bind:this={deleteDialog}
-					title="Delete this template?"
-					message="Every {formatNoun(
-						data.template.format
-					)} made from it is deleted too. This can’t be undone."
-					confirmLabel="Delete template"
-					cancelLabel="Keep it"
-					danger
-					onconfirm={() => {
-						deleteConfirmed = true;
-						deleteForm?.requestSubmit();
-					}}
-				/>
-			{/if}
+					{/if}
+				</div>
+			</div>
 		</div>
 	</div>
 </div>
@@ -437,45 +468,114 @@
 		background: var(--surface);
 		font-size: 0.9375rem;
 	}
+	.cover-band {
+		margin-bottom: 32px;
+	}
 	.head {
 		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 24px;
+		align-items: flex-end;
+		gap: 28px;
+		padding: 32px 0;
+	}
+	.cover {
+		flex: none;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 3px;
+		width: 160px;
+		height: 160px;
+		border-radius: 12px;
+		overflow: hidden;
+	}
+	.cover-cell {
+		position: relative;
+		display: grid;
+		place-items: center;
+		padding: 4px;
+		background: var(--badge);
+		font-size: 0.75rem;
+		font-weight: 600;
+		text-align: center;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+	}
+	.cover-cell img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.head-text {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		gap: 10px;
+	}
+	.kicker {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 		flex-wrap: wrap;
-		margin-bottom: 12px;
-	}
-	.crumbs {
-		margin: 0 0 8px;
-		font-size: 0.875rem;
-	}
-	.desc {
-		max-width: 60ch;
 		margin: 0;
+		color: var(--ink-soft);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	.head h1 {
+		margin: 0;
+		font-size: clamp(2rem, 5vw, 3.75rem);
+		line-height: 1;
+		overflow-wrap: anywhere;
+	}
+	.meta {
+		margin: 0;
+		color: var(--ink-soft);
+		font-size: 0.9375rem;
+	}
+	.meta :global(.avatar) {
+		display: inline-grid;
+		vertical-align: middle;
 	}
 	.actions {
-		display: grid;
-		gap: 8px;
-		justify-items: end;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+		margin-top: 6px;
 	}
 	.actions form {
 		margin: 0;
 	}
-	.main-actions,
-	.more-actions form {
-		margin: 0;
-	}
-	.favorite-button.on {
-		border-color: #f5c84c;
-	}
-	.favorite-button.on :global(svg) {
-		color: #f5c84c;
-	}
-	.more-actions {
+	.icon-actions {
 		display: flex;
 		gap: 8px;
-		flex-wrap: wrap;
-		justify-content: flex-end;
+	}
+	.round {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: none;
+		border-radius: 50%;
+		background: var(--surface-2);
+		color: #c9c9cf;
+		cursor: pointer;
+		text-decoration: none;
+		transition:
+			background-color 0.12s ease,
+			color 0.12s ease;
+	}
+	.round:hover {
+		background: var(--surface-3);
+		color: var(--ink);
+	}
+	.round.on {
+		color: var(--star);
+	}
+	.round.danger {
+		color: var(--danger);
 	}
 	.show-items {
 		margin-top: 20px;
@@ -560,12 +660,37 @@
 		align-items: center;
 	}
 	@media (max-width: 640px) {
-		/* Phones: buttons side by side, wrapping as needed, instead of a ragged column */
+		.cover-band {
+			margin-bottom: 24px;
+		}
+		.head {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 12px;
+			padding: 20px 0 22px;
+		}
+		/* Phones: the cover becomes a strip, like the template cards */
+		.cover {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			width: auto;
+			height: 84px;
+			border-radius: var(--radius-small);
+		}
+		.head h1 {
+			font-size: 2rem;
+		}
 		.actions {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
+			display: grid;
+			grid-template-columns: 3fr 2fr;
+			gap: 8px;
+		}
+		.actions .rank,
+		.share :global(.btn) {
 			width: 100%;
+			min-height: 48px;
+		}
+		.icon-actions {
+			grid-column: 1 / -1;
 		}
 	}
 </style>

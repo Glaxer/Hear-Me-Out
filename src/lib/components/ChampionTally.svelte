@@ -1,5 +1,7 @@
 <script lang="ts">
-	import ItemTile from "./ItemTile.svelte";
+	import Podium from "./Podium.svelte";
+	import { imageUrl } from "$lib/images";
+	import { tooltip } from "$lib/tooltip";
 	import PeekButton from "./PeekButton.svelte";
 	import type { TemplateItem } from "$lib/types";
 
@@ -24,7 +26,24 @@
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
-	const top = $derived(tally[0]?.count ?? 0);
+	const rows = $derived(
+		tally.flatMap((row) => {
+			const item = byId.get(row.itemId);
+			return item ? [{ item, count: row.count }] : [];
+		})
+	);
+	const podium = $derived(rows.slice(0, 3));
+	const rest = $derived(rows.slice(3));
+	// One row of champions; the rest stay behind "+N" so a big bracket doesn't fill the page
+	let cap = $state(10);
+	let showAll = $state(false);
+	$effect(() => {
+		const phone = matchMedia("(max-width: 560px)");
+		const update = () => (cap = phone.matches ? 5 : 10);
+		update();
+		phone.addEventListener("change", update);
+		return () => phone.removeEventListener("change", update);
+	});
 </script>
 
 <section class="section" aria-labelledby="tally-heading">
@@ -52,27 +71,47 @@
 			{#if total}<PeekButton what="your picks" />{/if}
 		</div>
 	{:else if tally.length}
-		<ol class="tally">
-			{#each tally as row, i (row.itemId)}
-				{@const item = byId.get(row.itemId)}
-				{#if item}
-					<li class:leader={i === 0}>
-						<span class="place">{i + 1}</span>
-						<span class="item-tile"><ItemTile {item} /></span>
-						<span class="who">
-							<strong>{item.label}</strong>
-							<span class="muted small"
-								>Champion in {row.count} of {total}
-								{total === 1 ? "bracket" : "brackets"}</span
+		<div class="panel">
+			<Podium
+				entries={podium.map((row) => ({
+					item: row.item,
+					caption: `${row.count} of ${total}`
+				}))}
+			/>
+			{#if rest.length}
+				<div class="also">
+					<span class="also-label">Also crowned</span>
+					<ul>
+						{#each showAll ? rest : rest.slice(0, cap) as row (row.item.id)}
+							{@const src = imageUrl(row.item.image_path)}
+							<li
+								use:tooltip={`${row.item.label}: ${row.count} of ${total}`}
+								aria-label="{row.item
+									.label}: champion in {row.count} of {total}"
 							>
-							<span class="bar"
-								><span style:width="{(row.count / top) * 100}%"></span></span
-							>
-						</span>
-					</li>
-				{/if}
-			{/each}
-		</ol>
+								<span class="pic"
+									>{#if src}<img {src} alt="" />{:else}<span class="text"
+											>{row.item.label}</span
+										>{/if}</span
+								>
+								<span class="count">{row.count}</span>
+							</li>
+						{/each}
+						{#if !showAll && rest.length > cap}
+							<li>
+								<button
+									class="more"
+									type="button"
+									onclick={() => (showAll = true)}
+									aria-label="Show {rest.length - cap} more champions"
+									>+{rest.length - cap}</button
+								>
+							</li>
+						{/if}
+					</ul>
+				</div>
+			{/if}
+		</div>
 	{:else}
 		<p class="muted">No finished brackets yet.</p>
 	{/if}
@@ -93,51 +132,91 @@
 	.lock {
 		font-size: 1.5rem;
 	}
-	.tally {
+	.panel {
+		display: grid;
+		gap: 14px;
+		padding: 18px 18px 0;
+		border-radius: var(--radius);
+		background: var(--surface);
+		overflow: hidden;
+	}
+	.also {
+		display: grid;
+		gap: 8px;
+		padding: 14px 0 18px;
+		border-top: 1px solid var(--line);
+	}
+	.also-label {
+		color: var(--ink-soft);
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+	.also ul {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
+		display: flex;
+		flex-wrap: wrap;
 		gap: 10px;
 	}
-	.tally li {
+	.also li {
+		position: relative;
+	}
+	.also .pic {
 		display: grid;
-		grid-template-columns: 28px auto 1fr;
-		align-items: center;
-		gap: 12px;
-	}
-	.place {
-		font-family: var(--font-display);
-		font-weight: 800;
-		font-size: 1.125rem;
-		text-align: center;
-		color: var(--ink-soft);
-	}
-	.leader .place {
-		color: var(--ink);
-	}
-	.who {
-		display: grid;
-		gap: 3px;
-		min-width: 0;
-	}
-	.who strong {
-		overflow-wrap: anywhere;
-	}
-	.small {
-		font-size: 0.8125rem;
-	}
-	.bar {
-		display: block;
-		height: 6px;
-		border-radius: 999px;
-		background: var(--surface-2);
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 8px;
 		overflow: hidden;
-		max-width: 320px;
+		background: var(--badge);
 	}
-	.bar span {
-		display: block;
+	.also .pic img {
+		width: 100%;
 		height: 100%;
-		background: var(--tier-s);
+		object-fit: cover;
+	}
+	.also .text {
+		padding: 2px;
+		font-size: 0.5625rem;
+		font-weight: 700;
+		text-align: center;
+		overflow: hidden;
+	}
+	.count {
+		position: absolute;
+		right: -4px;
+		bottom: -4px;
+		display: grid;
+		place-items: center;
+		min-width: 20px;
+		height: 20px;
+		padding: 0 5px;
+		border-radius: 999px;
+		border: 2px solid var(--surface);
+		background: var(--badge);
+		font-size: 0.6875rem;
+		font-weight: 800;
+	}
+	.more {
+		min-width: 44px;
+		height: 44px;
+		padding: 0 8px;
+		border-radius: 8px;
+		border: 2px solid var(--surface-3);
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		font-size: 0.875rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	@media (max-width: 560px) {
+		.also .pic,
+		.more {
+			width: 40px;
+			min-width: 40px;
+			height: 40px;
+		}
 	}
 </style>

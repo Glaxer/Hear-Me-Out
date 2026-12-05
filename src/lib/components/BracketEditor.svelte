@@ -242,7 +242,7 @@
 	.progress span {
 		display: block;
 		height: 100%;
-		background: var(--ink);
+		background: var(--accent);
 		transition: width 0.2s ease;
 	}
 	.stage {
@@ -302,14 +302,13 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 	.pick-card:hover {
-		border-color: var(--ink-soft);
+		border-color: var(--surface-3);
 	}
 	.pick-card:active {
 		transform: scale(0.98);
 	}
 	.pick-card.chosen {
-		border-color: var(--ink);
-		box-shadow: 0 0 0 2px var(--ink);
+		border-color: var(--accent);
 	}
 	.pick-card.faded {
 		opacity: 0.4;

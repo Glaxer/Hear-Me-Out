@@ -93,8 +93,8 @@
 		min-width: 120px;
 	}
 	.copy.copied {
-		background: #2e9b57;
-		border-color: #2e9b57;
-		color: #fff;
+		background: var(--success);
+		border-color: var(--success);
+		color: #000;
 	}
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProviderIcon from "./ProviderIcon.svelte";
 	/**
 	 * "Continue with Google / Discord" buttons for the login and sign-up pages.
 	 * Each is a plain form (no JavaScript needed) that posts to /auth/oauth, which sends the
@@ -26,6 +27,7 @@
 						value={redirectTo}
 					/>{/if}
 				<button class="btn btn-secondary oauth-button {provider}" type="submit">
+					<ProviderIcon {provider} size={26} />
 					Continue with {NAMES[provider] ?? provider}
 				</button>
 			</form>

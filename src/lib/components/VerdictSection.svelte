@@ -402,7 +402,7 @@
 		gap: 12px;
 		align-items: center;
 		padding: 6px;
-		border: 1px solid var(--line);
+		border: none;
 		border-radius: var(--radius-small);
 		background: var(--surface);
 		color: var(--ink);
@@ -411,7 +411,7 @@
 		cursor: pointer;
 	}
 	.divisive-row:hover {
-		border-color: var(--ink-soft);
+		background: var(--surface-2);
 	}
 	.item-tile.small {
 		width: 56px;

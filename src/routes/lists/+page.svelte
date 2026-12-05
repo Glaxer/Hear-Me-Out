@@ -1,96 +1,184 @@
 <script lang="ts">
-	import RankingPreview from "$lib/components/RankingPreview.svelte";
-	import { visibilityChip } from "$lib/visibility";
+	import Zap from "@lucide/svelte/icons/zap";
+	import Avatar from "$lib/components/Avatar.svelte";
+	import ListCard from "$lib/components/ListCard.svelte";
 	import type { PageData } from "./$types";
 
 	let { data }: { data: PageData } = $props();
-
-	const dateFormat = new Intl.DateTimeFormat("en-GB", {
-		day: "numeric",
-		month: "short",
-		year: "numeric"
-	});
 </script>
 
-<svelte:head><title>Tier Lists · Hear Me Out</title></svelte:head>
+<svelte:head><title>My tier lists · Hear Me Out</title></svelte:head>
 
-<div class="section-head">
-	<h1>My tier lists</h1>
-	<div class="row">
-		<a class="btn btn-secondary" href="/quick">Quick tier list</a>
-		<a class="btn btn-secondary" href="/templates">Find something to rank</a>
+<div class="band band-top head">
+	<div class="head-inner">
+		<a class="back" href="/me">← {data.username ?? "My page"}</a>
+		<span class="av-big"
+			><Avatar name={data.username} path={data.avatarPath} size={140} /></span
+		>
+		<span class="av-small"
+			><Avatar name={data.username} path={data.avatarPath} size={72} /></span
+		>
+		<div class="head-text">
+			<a class="back back-desktop" href="/me">← {data.username ?? "My page"}</a>
+			<h1>My tier lists</h1>
+			<p class="muted">
+				{data.lists.length
+					? `${data.lists.length} ${data.lists.length === 1 ? "tier list" : "tier lists"}`
+					: "No tier lists yet"}
+			</p>
+		</div>
+		<div class="actions">
+			<a class="btn" href="/templates">Find something to rank</a>
+			<a class="btn btn-secondary" href="/quick"
+				><Zap size={16} strokeWidth={2.4} /> Quick tier list</a
+			>
+		</div>
 	</div>
 </div>
 
 {#if data.lists.length}
 	<div class="list-grid">
 		{#each data.lists as list (list.id)}
-			{@const chip = visibilityChip(list.visibility)}
-			<a class="card list-card" href="/lists/{list.id}">
-				<div class="card-head">
-					<div>
-						<h2>{list.title}</h2>
-						<p class="muted meta">
-							{list.templates?.title ?? "Template"} · {dateFormat.format(
-								new Date(list.updated_at)
-							)}
-						</p>
-					</div>
-					{#if chip}<span class="chip">{chip}</span>{/if}
-				</div>
-				<RankingPreview
-					{list}
-					items={list.templates?.template_items ?? []}
-					bracket={list.templates?.format === "bracket"}
-					blind={list.templates?.format === "blind"}
-				/>
-			</a>
+			<ListCard {list} />
 		{/each}
 	</div>
 {:else}
-	<div class="empty">
-		<p>You haven’t made any tier lists yet.</p>
-		<a class="btn" href="/templates">Browse templates to rank</a>
+	<div class="empty-state">
+		<span class="bars" aria-hidden="true">
+			<span style:background="var(--tier-s)"></span>
+			<span style:background="var(--tier-a)"></span>
+			<span style:background="var(--tier-b)"></span>
+		</span>
+		<h2>Nothing ranked yet</h2>
+		<p class="muted">
+			Rank one of the templates, or make a quick one from your own pictures.
+			Your tier lists show up here.
+		</p>
 	</div>
 {/if}
 
 <style>
-	.list-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-		gap: 16px;
+	.head {
+		margin-bottom: 28px;
 	}
-	.list-card {
-		display: grid;
-		gap: 12px;
-		align-content: start;
-		text-decoration: none;
-		transition:
-			transform 0.12s ease,
-			border-color 0.12s ease;
-	}
-	.list-card:hover {
-		transform: translateY(-2px);
-		border-color: var(--ink-soft);
-	}
-	.list-card:hover h2 {
-		text-decoration: underline;
-	}
-	.card-head {
+	.head-inner {
 		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 12px;
+		align-items: flex-end;
+		gap: 24px;
+		padding: 32px 0;
 	}
-	.card-head h2 {
+	.back {
+		color: var(--ink-soft);
+		font-size: 0.875rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.back:hover {
+		color: var(--ink);
+	}
+	.head-inner > .back,
+	.av-small {
+		display: none;
+	}
+	.head-text {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		gap: 8px;
+		justify-items: start;
+	}
+	.head h1 {
 		margin: 0;
-		font-size: 1.125rem;
+		font-size: clamp(2rem, 6vw, 4rem);
+		line-height: 1;
 	}
-	.meta {
-		margin: 2px 0 0;
+	.head p {
+		margin: 0;
 		font-size: 0.875rem;
 	}
-	.empty .btn {
-		margin-top: 8px;
+	.actions {
+		display: flex;
+		gap: 8px;
+	}
+	.list-grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 10px;
+	}
+	.empty-state {
+		display: grid;
+		justify-items: center;
+		gap: 14px;
+		padding: 48px 20px;
+		border-radius: 16px;
+		border: 2px dashed var(--line);
+		text-align: center;
+	}
+	.empty-state h2,
+	.empty-state p {
+		margin: 0;
+	}
+	.empty-state p {
+		max-width: 360px;
+	}
+	.bars {
+		display: grid;
+		gap: 6px;
+		justify-items: start;
+	}
+	.bars span {
+		height: 14px;
+		border-radius: 4px;
+		opacity: 0.85;
+	}
+	.bars span:nth-child(1) {
+		width: 120px;
+	}
+	.bars span:nth-child(2) {
+		width: 90px;
+	}
+	.bars span:nth-child(3) {
+		width: 60px;
+	}
+	@media (max-width: 900px) {
+		.list-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (max-width: 760px) {
+		.head-inner {
+			flex-direction: column;
+			align-items: center;
+			gap: 10px;
+			padding: 20px 0 24px;
+			text-align: center;
+		}
+		.head-inner > .back {
+			display: block;
+			align-self: flex-start;
+		}
+		.back-desktop,
+		.av-big {
+			display: none;
+		}
+		.av-small {
+			display: block;
+		}
+		.head-text {
+			justify-items: center;
+		}
+		.head h1 {
+			font-size: 2rem;
+		}
+		.actions {
+			align-self: stretch;
+		}
+		.actions .btn {
+			flex: 1 1 auto;
+			min-height: 44px;
+			padding: 0 12px;
+			font-size: 0.875rem;
+			white-space: nowrap;
+		}
 	}
 </style>

@@ -64,3 +64,20 @@ export interface Profile {
 	username: string;
 	avatar_path?: string | null;
 }
+
+/** One of your own tier lists, with what the cards need for a small preview. */
+export interface MyList {
+	id: string;
+	title: string;
+	tiers: Tier[];
+	placements: Placements;
+	picks: (string | null)[] | null;
+	visibility: ListVisibility;
+	updated_at: string;
+	template_id: string;
+	templates: {
+		title: string;
+		format: TemplateFormat;
+		template_items: TemplateItem[];
+	} | null;
+}

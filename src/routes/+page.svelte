@@ -2,34 +2,11 @@
 	import Avatar from "$lib/components/Avatar.svelte";
 	import SocialMeta from "$lib/components/SocialMeta.svelte";
 	import TemplateCard from "$lib/components/TemplateCard.svelte";
-	import { imageUrl } from "$lib/images";
+	import ArrowRight from "@lucide/svelte/icons/arrow-right";
 	import Search from "@lucide/svelte/icons/search";
-	import Trophy from "@lucide/svelte/icons/trophy";
 	import type { PageData } from "./$types";
 
 	let { data }: { data: PageData } = $props();
-
-	// Pictures from the popular templates fill the example board in the hero
-	const pictures = $derived(
-		data.popular
-			.flatMap((t) => t.template_items)
-			.map((i) => imageUrl(i.image_path))
-			.filter((src): src is string => !!src)
-	);
-	const rows: [string, string, number][] = [
-		["S", "var(--tier-s)", 4],
-		["A", "var(--tier-a)", 5],
-		["B", "var(--tier-b)", 3],
-		["C", "var(--tier-c)", 2]
-	];
-	const boardRows = $derived.by(() => {
-		let next = 0;
-		return rows.map(([label, color, count]) => ({
-			label,
-			color,
-			tiles: Array.from({ length: count }, () => pictures[next++] ?? null)
-		}));
-	});
 </script>
 
 <SocialMeta
@@ -38,44 +15,111 @@
 	description="Rank anything as a tier list, bracket or blind ranking, share the link, and see how everyone else ranked it."
 />
 
-<section class="hero">
-	<div class="hero-copy">
-		<h1>Rank anything. See what everyone thinks.</h1>
-		<p class="lead">
-			Make a tier list in a minute, no account needed. Or pick a template, rank
-			it, and see how your picks compare with everyone else’s.
-		</p>
-		<div class="row">
-			<a class="btn" href="/quick">Make a tier list</a>
-			<a class="btn btn-secondary" href="/templates">Browse templates</a>
-		</div>
-		<form class="search" action="/templates" method="GET" role="search">
-			<Search size={18} aria-hidden="true" />
-			<label class="visually-hidden" for="hero-search">Search templates</label>
-			<input
-				id="hero-search"
-				name="q"
-				type="search"
-				placeholder="Search templates, like “pizza toppings”"
-				autocomplete="off"
-			/>
-		</form>
+{#snippet tierArt()}
+	<span class="tier-art" aria-hidden="true">
+		{#each [["var(--tier-s)", 3], ["var(--tier-a)", 2], ["var(--tier-b)", 1]] as const as [color, n], r (r)}
+			<span class="art-row">
+				<span style:background={color}></span>
+				{#each Array(n) as _, i (i)}<span></span>{/each}
+			</span>
+		{/each}
+	</span>
+{/snippet}
+
+{#snippet bracketArt()}
+	<svg
+		class="bracket-art"
+		viewBox="0 0 150 80"
+		fill="none"
+		stroke-width="3"
+		aria-hidden="true"
+		><path
+			d="M6 8h30v22H6M6 50h30v22H6M36 19h22v42H36M58 40h30"
+			stroke="var(--badge)"
+		/><path d="M88 40h18" stroke="var(--accent)" /><path
+			d="M116 28h18v8a9 9 0 0 1-18 0zM125 45v8M119 55h12"
+			stroke="var(--accent)"
+			stroke-linejoin="round"
+			stroke-linecap="round"
+		/></svg
+	>
+{/snippet}
+
+{#snippet blindArt()}
+	<span class="blind-art" aria-hidden="true">
+		<span class="blind-card">?</span>
+		<span class="blind-slots">
+			{#each [1, 2, 3] as n (n)}<span>{n}</span>{/each}
+		</span>
+	</span>
+{/snippet}
+
+<section class="start">
+	<div>
+		<h1>What do you want to rank?</h1>
+		<p class="lead">Pick a format and start right away. No account needed.</p>
 	</div>
 
-	<div class="board" aria-hidden="true">
-		{#each boardRows as row (row.label)}
-			<div class="board-row">
-				<span class="board-label" style:background={row.color}>{row.label}</span
+	<div class="formats">
+		<a class="format tier" href="/quick">
+			<span class="art">{@render tierArt()}</span>
+			<span class="format-foot">
+				<span>
+					<strong>Tier list</strong>
+					<span class="muted">Sort items into tiers, from S down.</span>
+				</span>
+				<span class="go primary"
+					><ArrowRight size={20} strokeWidth={2.5} /></span
 				>
-				<div class="board-items">
-					{#each row.tiles as src, i (i)}
-						<span class="board-tile"
-							>{#if src}<img {src} alt="" loading="lazy" />{/if}</span
-						>
-					{/each}
-				</div>
-			</div>
-		{/each}
+			</span>
+		</a>
+		<a class="format" href="/quick?format=bracket">
+			<span class="art">{@render bracketArt()}</span>
+			<span class="format-foot">
+				<span>
+					<strong>Bracket</strong>
+					<span class="muted"
+						>Pick winners match by match until one is left.</span
+					>
+				</span>
+				<span class="go"><ArrowRight size={18} strokeWidth={2.5} /></span>
+			</span>
+		</a>
+		<a class="format" href="/quick?format=blind">
+			<span class="art">{@render blindArt()}</span>
+			<span class="format-foot">
+				<span>
+					<strong>Blind ranking</strong>
+					<span class="muted">Items come one at a time. No peeking ahead.</span>
+				</span>
+				<span class="go"><ArrowRight size={18} strokeWidth={2.5} /></span>
+			</span>
+		</a>
+	</div>
+
+	<div class="more">
+		<a class="panel create" href="/templates/new">
+			<span>
+				<strong>Want friends to rank the same thing?</strong>
+				<span class="muted"
+					>Make a template, share the link, compare everyone’s picks.</span
+				>
+			</span>
+			<span class="create-btn">Create a template</span>
+		</a>
+		<form class="panel search" action="/templates" method="GET" role="search">
+			<label for="hero-search">Or find a template to rank</label>
+			<span class="search-box">
+				<Search size={20} aria-hidden="true" />
+				<input
+					id="hero-search"
+					name="q"
+					type="search"
+					placeholder="Pizza toppings, games, movies…"
+					autocomplete="off"
+				/>
+			</span>
+		</form>
 	</div>
 </section>
 
@@ -98,56 +142,6 @@
 	{:else}
 		<p class="empty">No templates yet. Be the first to make one!</p>
 	{/if}
-</section>
-
-<section class="section">
-	<div class="section-head"><h2>Three ways to rank</h2></div>
-	<div class="formats">
-		<a class="format" href="/quick">
-			<span class="format-art" aria-hidden="true">
-				{#each [["S", "var(--tier-s)", 3], ["A", "var(--tier-a)", 2], ["B", "var(--tier-b)", 1]] as [label, color, n] (label)}
-					<span class="art-row">
-						<span class="art-label" style:background={color}>{label}</span>
-						{#each Array(n) as _, i (i)}<span class="art-tile"></span>{/each}
-					</span>
-				{/each}
-			</span>
-			<span class="format-text">
-				<strong>Tier list</strong>
-				<span>Drag every item into a tier, from S down.</span>
-			</span>
-		</a>
-		<a class="format" href="/quick?format=bracket">
-			<span class="format-art bracket-art" aria-hidden="true">
-				<svg viewBox="0 0 120 64" fill="none" stroke-width="2.5">
-					<path
-						d="M4 6h22v14H4M4 44h22v14H4M26 13h16v38H26M42 32h22"
-						stroke="var(--surface-3)"
-					/>
-					<path d="M64 32h14" stroke="var(--accent)" />
-				</svg>
-				<span class="trophy"><Trophy size={22} /></span>
-			</span>
-			<span class="format-text">
-				<strong>Bracket</strong>
-				<span>Pick a winner match by match until one is left.</span>
-			</span>
-		</a>
-		<a class="format" href="/quick?format=blind">
-			<span class="format-art blind-art" aria-hidden="true">
-				<span class="blind-card">?</span>
-				<span class="blind-slots">
-					{#each [1, 2, 3] as n (n)}<span>{n}</span>{/each}
-				</span>
-			</span>
-			<span class="format-text">
-				<strong>Blind ranking</strong>
-				<span
-					>Items come one at a time. Place each before you see the next.</span
-				>
-			</span>
-		</a>
-	</div>
 </section>
 
 <section class="section">
@@ -179,119 +173,32 @@
 </section>
 
 <style>
-	.hero {
+	.start {
 		display: grid;
-		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-		gap: 48px;
-		align-items: center;
-		padding: 32px 0 16px;
+		gap: 28px;
+		padding-top: 16px;
 	}
-	.hero h1 {
-		font-size: clamp(2.25rem, 6vw, 3.75rem);
+	h1 {
+		margin: 0 0 10px;
+		font-size: clamp(2.25rem, 6vw, 3.5rem);
 		line-height: 1.02;
 		letter-spacing: -0.035em;
-		text-wrap: balance;
-		margin-bottom: 16px;
 	}
 	.lead {
-		font-size: 1.125rem;
-		max-width: 46ch;
-		margin: 0 0 24px;
+		margin: 0;
 		color: var(--ink-soft);
+		font-size: 1.1875rem;
 	}
-	.search {
-		position: relative;
-		display: flex;
-		align-items: center;
-		margin-top: 20px;
-		max-width: 460px;
-		color: var(--ink-soft);
-	}
-	.search :global(svg) {
-		position: absolute;
-		left: 16px;
-		pointer-events: none;
-	}
-	.search input {
-		min-height: 48px;
-		padding-left: 44px;
-		border-radius: 999px;
-		background: var(--surface);
-		border-color: var(--line);
-		transition:
-			border-color 0.12s ease,
-			background-color 0.12s ease;
-	}
-	.search input:hover {
-		border-color: var(--surface-3);
-	}
-	.search input:focus {
-		border-color: var(--accent);
-		outline: none;
-	}
-
-	/* Example board made of real item pictures */
-	.board {
-		display: grid;
-		gap: 6px;
-		padding: 10px;
-		border-radius: 16px;
-		background: var(--surface);
-		border: 1px solid var(--line);
-		box-shadow: var(--shadow);
-	}
-	.board-row {
-		display: flex;
-		gap: 6px;
-		min-height: 72px;
-	}
-	.board-label {
-		flex: none;
-		width: 72px;
-		display: grid;
-		place-items: center;
-		border-radius: 8px;
-		color: #14161c;
-		font-family: var(--font-display);
-		font-size: 1.75rem;
-		font-weight: 800;
-	}
-	.board-items {
-		flex: 1;
-		display: flex;
-		gap: 6px;
-		min-width: 0;
-		overflow: hidden;
-	}
-	.board-tile {
-		position: relative;
-		flex: none;
-		width: 72px;
-		height: 72px;
-		border-radius: 8px;
-		overflow: hidden;
-		background: var(--surface-3);
-	}
-	.board-tile img {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	/* The three formats */
 	.formats {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 14px;
+		gap: 16px;
 	}
 	.format {
 		display: grid;
-		gap: 14px;
-		align-content: start;
-		padding: 14px;
-		border-radius: var(--radius);
+		gap: 16px;
+		padding: 18px;
+		border-radius: 16px;
 		background: var(--surface);
 		text-decoration: none;
 		transition: background-color 0.15s ease;
@@ -299,64 +206,64 @@
 	.format:hover {
 		background: var(--surface-2);
 	}
-	.format-text {
+	.art {
 		display: grid;
-		gap: 2px;
-	}
-	.format-text strong {
-		font-size: 1rem;
-	}
-	.format-text span {
-		color: var(--ink-soft);
-		font-size: 0.875rem;
-	}
-	.format-art {
-		position: relative;
-		display: grid;
-		align-content: center;
-		gap: 5px;
-		height: 120px;
-		padding: 14px;
+		place-items: center;
+		height: 118px;
 		border-radius: var(--radius-small);
 		background: var(--bg);
+	}
+	.format-foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 14px;
+	}
+	.format-foot > span:first-child {
+		display: grid;
+	}
+	.format strong {
+		font-size: 1.25rem;
+	}
+	.format .muted {
+		font-size: 0.9375rem;
+	}
+	.go {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		background: var(--badge);
+		color: var(--ink);
+	}
+	.go.primary {
+		background: var(--accent);
+		color: var(--accent-ink);
+	}
+	.tier-art {
+		display: grid;
+		gap: 5px;
 	}
 	.art-row {
 		display: flex;
 		gap: 5px;
 	}
-	.art-label,
-	.art-tile {
-		width: 26px;
-		height: 26px;
-		border-radius: 5px;
+	.art-row span {
+		width: 28px;
+		height: 28px;
+		border-radius: 6px;
+		background: var(--badge);
 	}
-	.art-label {
-		display: grid;
-		place-items: center;
-		color: #14161c;
-		font-size: 0.75rem;
-		font-weight: 800;
-	}
-	.art-tile {
-		background: var(--surface-3);
-	}
-	.bracket-art svg {
-		width: 100%;
-		max-width: 180px;
+	.bracket-art {
+		width: 150px;
 		height: 80px;
 	}
-	.trophy {
-		position: absolute;
-		top: 50%;
-		left: min(calc(14px + 150px * 0.82), 80%);
-		translate: 0 -50%;
-		color: var(--accent);
-	}
 	.blind-art {
-		grid-auto-flow: column;
-		justify-content: start;
+		display: flex;
 		align-items: center;
-		gap: 14px;
+		gap: 16px;
 	}
 	.blind-card {
 		display: grid;
@@ -364,11 +271,11 @@
 		width: 62px;
 		height: 82px;
 		border-radius: 8px;
-		background: var(--accent);
-		color: var(--accent-ink);
+		background: var(--badge);
+		color: var(--accent);
 		font-family: var(--font-display);
-		font-size: 2rem;
 		font-weight: 800;
+		font-size: 2.125rem;
 	}
 	.blind-slots {
 		display: grid;
@@ -377,20 +284,97 @@
 	.blind-slots span {
 		display: grid;
 		place-items: center;
-		width: 48px;
-		height: 24px;
+		width: 52px;
+		height: 22px;
 		border-radius: 5px;
-		border: 1.5px dashed var(--surface-3);
+		border: 2px dashed var(--badge);
 		color: var(--ink-soft);
 		font-size: 0.75rem;
 		font-weight: 700;
 	}
-
-	/* Freshly ranked */
+	.more {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 16px;
+	}
+	.panel {
+		border-radius: 16px;
+		background: var(--surface);
+	}
+	.create {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 18px 20px;
+		text-decoration: none;
+		transition: background-color 0.15s ease;
+	}
+	.create:hover {
+		background: var(--surface-2);
+	}
+	.create > span:first-child {
+		display: grid;
+	}
+	.create strong,
+	.search label {
+		font-weight: 700;
+		font-size: 1.0625rem;
+	}
+	.create .muted {
+		font-size: 0.9375rem;
+	}
+	.create-btn {
+		flex: none;
+		padding: 9px 18px;
+		border-radius: 999px;
+		border: 2px solid var(--badge);
+		font-weight: 650;
+		font-size: 0.9375rem;
+	}
+	.search {
+		display: grid;
+		gap: 8px;
+		padding: 16px 20px;
+		margin: 0;
+	}
+	.search-box {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 0 16px;
+		border-radius: 999px;
+		border: 2px solid var(--surface-3);
+		background: var(--bg);
+		color: var(--ink-soft);
+		transition: border-color 0.12s ease;
+	}
+	.search-box:focus-within {
+		border-color: var(--accent);
+	}
+	.search-box input {
+		flex: 1;
+		min-height: 46px;
+		padding: 0;
+		border: none;
+		background: transparent;
+		font-size: 1.0625rem;
+	}
+	.search-box input:focus {
+		outline: none;
+	}
+	.section {
+		margin-top: 56px;
+	}
+	.card-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 12px 20px;
+		margin: 0 -8px;
+	}
 	.recent {
 		list-style: none;
-		padding: 0;
 		margin: 0;
+		padding: 0;
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 4px 14px;
@@ -400,9 +384,9 @@
 		align-items: center;
 		gap: 12px;
 		padding: 8px;
-		border-radius: var(--radius-small);
+		border-radius: 8px;
 		text-decoration: none;
-		transition: background-color 0.15s ease;
+		transition: background-color 0.12s ease;
 	}
 	.recent a:hover {
 		background: var(--surface);
@@ -422,48 +406,126 @@
 		font-size: 0.875rem;
 	}
 
-	@media (max-width: 860px) {
-		.hero {
-			grid-template-columns: minmax(0, 1fr);
-			padding-top: 16px;
+	@media (max-width: 720px) {
+		.start {
+			gap: 16px;
+			padding-top: 0;
 		}
-		.board {
-			display: none;
+		.lead {
+			font-size: 1rem;
+			margin-top: -4px;
 		}
 		.formats {
-			grid-template-columns: minmax(0, 1fr);
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 10px;
 		}
 		.format {
-			grid-template-columns: 132px minmax(0, 1fr);
+			gap: 10px;
+			padding: 14px;
+			border-radius: var(--radius);
+		}
+		/* The tier list is the main way in: a full-width row with the art on the left */
+		.format.tier {
+			grid-column: 1 / -1;
+			grid-template-columns: auto 1fr;
 			align-items: center;
+			gap: 14px;
 		}
-		.format-art {
-			height: 96px;
-			padding: 10px;
+		.format.tier .art {
+			width: 76px;
+			height: 76px;
 		}
-		.art-label,
-		.art-tile {
-			width: 20px;
-			height: 20px;
+		.format.tier .art-row span {
+			width: 14px;
+			height: 14px;
+			border-radius: 3px;
 		}
-		.bracket-art svg {
-			height: 60px;
+		.format.tier .tier-art,
+		.format.tier .art-row {
+			gap: 4px;
 		}
-		.trophy {
-			left: auto;
-			right: 8px;
+		.format:not(.tier) .art {
+			place-items: center start;
+			height: 48px;
+			background: none;
+		}
+		.format:not(.tier) .format-foot {
+			align-items: flex-end;
+		}
+		.format strong {
+			font-size: 1.0625rem;
+		}
+		.format .muted {
+			font-size: 0.875rem;
+		}
+		.format:not(.tier) .go {
+			width: 32px;
+			height: 32px;
+		}
+		.bracket-art {
+			width: 90px;
+			height: 48px;
+		}
+		.blind-art {
+			gap: 8px;
 		}
 		.blind-card {
-			width: 46px;
-			height: 62px;
-			font-size: 1.5rem;
+			width: 34px;
+			height: 46px;
+			border-radius: 6px;
+			font-size: 1.25rem;
+		}
+		.blind-slots {
+			gap: 3px;
 		}
 		.blind-slots span {
-			width: 36px;
-			height: 18px;
+			width: 30px;
+			height: 12px;
+			border-radius: 3px;
+			font-size: 0;
+		}
+		.more {
+			grid-template-columns: 1fr;
+			gap: 10px;
+		}
+		.create {
+			padding: 14px;
+			border-radius: var(--radius);
+		}
+		.create strong {
+			font-size: 1rem;
+		}
+		.create .muted {
+			font-size: 0.875rem;
+		}
+		.search {
+			padding: 0;
+			background: none;
+		}
+		.search label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.search-box {
+			background: var(--surface);
+			border-width: 1px;
+			border-color: var(--line);
+		}
+		.search-box input {
+			font-size: 1rem;
+		}
+		.section {
+			margin-top: 36px;
+		}
+		.card-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 8px;
 		}
 		.recent {
-			grid-template-columns: minmax(0, 1fr);
+			grid-template-columns: 1fr;
 		}
 	}
 </style>

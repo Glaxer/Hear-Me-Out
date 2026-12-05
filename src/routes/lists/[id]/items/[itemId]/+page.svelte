@@ -184,7 +184,7 @@
 		min-height: 240px;
 		padding: 12px;
 		border-radius: var(--radius);
-		background: #111;
+		background: var(--surface-deep);
 	}
 	.stage img {
 		max-width: 100%;
@@ -192,10 +192,10 @@
 		width: auto;
 		height: auto;
 		object-fit: contain;
-		border-radius: 6px;
+		border-radius: 12px;
 	}
 	.no-image {
-		color: #eee;
+		color: var(--ink);
 		font-family: var(--font-display);
 		font-weight: 800;
 		font-size: 2rem;
@@ -211,15 +211,15 @@
 		border-radius: 50%;
 		display: grid;
 		place-items: center;
-		background: rgba(255, 255, 255, 0.9);
-		color: #111;
+		background: var(--surface-2);
+		color: var(--ink);
 		font-size: 1.75rem;
 		line-height: 1;
 		text-decoration: none;
-		box-shadow: var(--shadow);
+		transition: background-color 0.12s ease;
 	}
 	.nav:hover {
-		background: #fff;
+		background: var(--surface-3);
 	}
 	.prev {
 		left: 12px;

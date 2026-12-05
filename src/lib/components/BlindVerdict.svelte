@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { imageUrl } from "$lib/images";
 	import PeekButton from "./PeekButton.svelte";
+	import Podium from "./Podium.svelte";
 	import type { BlindVerdictRow } from "$lib/blind";
 	import type { TemplateItem } from "$lib/types";
 
@@ -37,19 +38,6 @@
 	const spot = (n: number) => `#${n.toFixed(1).replace(/\.0$/, "")}`;
 </script>
 
-{#snippet entry(row: BlindVerdictRow, detail: string)}
-	{@const item = byId.get(row.itemId)}
-	{#if item}
-		{#if item.image_path}
-			<img src={imageUrl(item.image_path)} alt="" loading="lazy" />
-		{/if}
-		<span class="who">
-			<strong>{item.label}</strong>
-			<span class="muted small">{detail}</span>
-		</span>
-	{/if}
-{/snippet}
-
 <section class="section" aria-labelledby="blind-verdict-heading">
 	<div class="section-head">
 		<h2 id="blind-verdict-heading">The verdict</h2>
@@ -85,14 +73,40 @@
 		</div>
 	{:else}
 		<div class="verdict">
-			<ol class="top">
-				{#each top as row, i (row.itemId)}
-					<li>
-						<span class="place" class:first={i === 0}>{i + 1}</span>
-						{@render entry(row, `Average ${spot(row.averageSpot ?? 0)}`)}
-					</li>
-				{/each}
-			</ol>
+			<div class="podium-panel">
+				<Podium
+					entries={top.slice(0, 3).flatMap((row) => {
+						const item = byId.get(row.itemId);
+						return item
+							? [{ item, caption: `Avg. ${spot(row.averageSpot ?? 0)}` }]
+							: [];
+					})}
+				/>
+			</div>
+			{#if top.length > 3}
+				<ol class="rest" start="4">
+					{#each top.slice(3) as row, i (row.itemId)}
+						{@const item = byId.get(row.itemId)}
+						{#if item}
+							{@const src = imageUrl(item.image_path)}
+							<li>
+								<span class="pic">
+									{#if src}<img {src} alt="" loading="lazy" />{:else}<span
+											class="text">{item.label}</span
+										>{/if}
+									<span class="corner-badge number">{i + 4}</span>
+								</span>
+								<span class="who">
+									<strong>{item.label}</strong>
+									<span class="muted small"
+										>Average spot {spot(row.averageSpot ?? 0)}</span
+									>
+								</span>
+							</li>
+						{/if}
+					{/each}
+				</ol>
+			{/if}
 		</div>
 	{/if}
 </section>
@@ -113,51 +127,59 @@
 		font-size: 1.5rem;
 	}
 	.verdict {
-		max-width: 640px;
+		display: grid;
+		gap: 16px;
 	}
-	ol {
+	.podium-panel {
+		padding: 18px 18px 0;
+		border-radius: var(--radius);
+		background: var(--surface);
+		overflow: hidden;
+	}
+	.rest {
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: 22px 18px 18px;
 		display: grid;
-		gap: 6px;
-	}
-	li {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-height: 56px;
-		padding: 6px 12px 6px 6px;
-		border: 1px solid var(--line);
-		border-radius: var(--radius-small);
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 18px 24px;
+		border-radius: var(--radius);
 		background: var(--surface);
 	}
-	.place {
+	.rest li {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-width: 0;
+	}
+	.pic {
+		position: relative;
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: 40px;
-		height: 40px;
+		width: 56px;
+		height: 56px;
 		border-radius: var(--radius-small);
-		background: var(--surface-2);
-		font-family: var(--font-display);
-		font-weight: 800;
+		background: var(--badge);
 	}
-	.place.first {
-		background: #f5c84c;
-		color: #1a1814;
-	}
-	img {
-		flex: none;
-		width: 44px;
-		height: 44px;
-		border-radius: 8px;
+	.pic img {
+		width: 100%;
+		height: 100%;
+		border-radius: var(--radius-small);
 		object-fit: cover;
-		background: var(--surface-2);
+	}
+	.pic .corner-badge {
+		border-color: var(--surface);
+	}
+	.text {
+		padding: 2px;
+		font-size: 0.625rem;
+		font-weight: 700;
+		text-align: center;
+		overflow: hidden;
 	}
 	.who {
 		display: grid;
-		gap: 2px;
 		min-width: 0;
 	}
 	.who strong {
@@ -165,5 +187,10 @@
 	}
 	.small {
 		font-size: 0.8125rem;
+	}
+	@media (max-width: 760px) {
+		.rest {
+			grid-template-columns: 1fr;
+		}
 	}
 </style>

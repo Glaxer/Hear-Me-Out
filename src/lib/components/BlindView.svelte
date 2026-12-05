@@ -69,8 +69,8 @@
 		font-weight: 800;
 	}
 	.rank.first {
-		background: #f5c84c;
-		color: #1a1814;
+		background: var(--accent);
+		color: var(--accent-ink);
 	}
 	.thumb {
 		flex: none;

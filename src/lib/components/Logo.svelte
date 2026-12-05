@@ -2,7 +2,6 @@
 	let { size = 28 }: { size?: number } = $props();
 </script>
 
-<!-- A speech bubble ("hear me out") holding three tier rows -->
 <svg
 	class="logo-mark"
 	viewBox="0 0 32 32"
@@ -10,11 +9,7 @@
 	height={size}
 	aria-hidden="true"
 >
-	<path
-		d="M8 2h16a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H14l-7 6v-6.3A6 6 0 0 1 2 18V8a6 6 0 0 1 6-6z"
-		fill="#ff8a4c"
-	/>
-	<rect x="7" y="7" width="18" height="3.6" rx="1.8" fill="#1d0e05" />
-	<rect x="7" y="12.2" width="13" height="3.6" rx="1.8" fill="#1d0e05" />
-	<rect x="7" y="17.4" width="8" height="3.6" rx="1.8" fill="#1d0e05" />
+	<rect x="3" y="4" width="26" height="7" rx="2" fill="#ff7f7f" />
+	<rect x="3" y="13" width="20" height="7" rx="2" fill="#ffbf7f" />
+	<rect x="3" y="22" width="13" height="7" rx="2" fill="#ffdf7f" />
 </svg>
