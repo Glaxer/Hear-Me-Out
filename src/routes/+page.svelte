@@ -328,9 +328,13 @@
 		flex: none;
 		padding: 9px 18px;
 		border-radius: 999px;
-		border: 2px solid var(--badge);
+		border: 2px solid var(--surface-3);
 		font-weight: 650;
 		font-size: 0.9375rem;
+		transition: border-color 0.15s ease;
+	}
+	.create:hover .create-btn {
+		border-color: var(--accent);
 	}
 	.search {
 		display: grid;
