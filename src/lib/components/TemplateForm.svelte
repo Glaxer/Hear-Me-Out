@@ -431,6 +431,7 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 18px;
+		align-items: start;
 	}
 	/* Items on the left, the tiers (or the order of a bracket or blind ranking) on the right */
 	.body {

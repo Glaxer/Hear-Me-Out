@@ -11,16 +11,20 @@
 	><title>Edit: {data.template.title} · Hear Me Out</title></svelte:head
 >
 
-<p class="muted back">
-	<a href="/templates/{data.template.id}">← {data.template.title}</a>
-</p>
-<h1>Edit template</h1>
-{#if data.template.format === "tier_list"}
-	<p class="muted intro">
-		New items show up as unranked in rankings people have already made. Removing
-		an item also removes it from those rankings.
-	</p>
-{/if}
+<header class="band band-top page-head">
+	<div>
+		<p class="muted back">
+			<a href="/templates/{data.template.id}">← {data.template.title}</a>
+		</p>
+		<h1>Edit template</h1>
+		{#if data.template.format === "tier_list"}
+			<p class="muted intro">
+				New items show up as unranked in rankings people have already made.
+				Removing an item also removes it from those rankings.
+			</p>
+		{/if}
+	</div>
+</header>
 
 {#if data.user}
 	<TemplateForm
@@ -41,12 +45,3 @@
 		cancelHref="/templates/{data.template.id}"
 	/>
 {/if}
-
-<style>
-	.back {
-		margin: 0 0 8px;
-	}
-	.intro {
-		max-width: 60ch;
-	}
-</style>
