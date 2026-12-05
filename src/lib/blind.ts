@@ -128,6 +128,11 @@ export interface BlindVerdictRow {
 	/** Average spot when placed (1 = top), or null if never placed. */
 	averageSpot: number | null;
 	placed: number;
+	/** Highest and lowest spot anyone gave it (1 = top), or null if never placed. */
+	best: number | null;
+	worst: number | null;
+	/** How spread out its spots are (standard deviation, in spots). */
+	spread: number;
 }
 
 /** The verdict: every item scored over all rankings (higher spots score more), best first. */
@@ -141,21 +146,50 @@ export function blindVerdict(
 		.filter((p) => p.length === size);
 	const rows = itemIds.map((itemId) => {
 		let points = 0;
-		let spotSum = 0;
-		let placed = 0;
+		const spots: number[] = [];
 		for (const picks of valid) {
 			const spot = picks.indexOf(itemId);
 			if (spot === -1) continue;
-			placed++;
-			spotSum += spot + 1;
+			spots.push(spot + 1);
 			points += size - spot;
 		}
+		const placed = spots.length;
+		const average = placed ? spots.reduce((a, b) => a + b, 0) / placed : null;
 		return {
 			itemId,
 			score: valid.length ? points / valid.length : 0,
-			averageSpot: placed ? spotSum / placed : null,
-			placed
+			averageSpot: average,
+			placed,
+			best: placed ? Math.min(...spots) : null,
+			worst: placed ? Math.max(...spots) : null,
+			spread:
+				average === null
+					? 0
+					: Math.sqrt(
+							spots.reduce((sum, s) => sum + (s - average) ** 2, 0) / placed
+						)
 		};
 	});
 	return rows.sort((a, b) => b.score - a.score);
+}
+
+/** Items need this many placements to be called "divisive". */
+const DIVISIVE_MIN_PLACED = 3;
+/** Spread (as a share of the whole ranking) above which an item counts as divisive. */
+const DIVISIVE_MIN_SPREAD = 0.25;
+
+/** Up to three items people placed furthest apart, most divisive first. */
+export function blindDivisive(
+	rows: BlindVerdictRow[],
+	slots: number
+): BlindVerdictRow[] {
+	if (slots < 2) return [];
+	return rows
+		.filter(
+			(r) =>
+				r.placed >= DIVISIVE_MIN_PLACED &&
+				r.spread / (slots - 1) >= DIVISIVE_MIN_SPREAD
+		)
+		.sort((a, b) => b.spread - a.spread)
+		.slice(0, 3);
 }

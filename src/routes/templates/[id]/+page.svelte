@@ -266,6 +266,7 @@
 		status={data.verdictState}
 		rows={data.blind?.rows ?? []}
 		yourSlots={data.blind?.yourSlots ?? null}
+		templateTitle={data.template.title}
 		total={data.rankingCount}
 		minRankings={data.minRankings}
 		slots={slotCount(data.items.length)}

@@ -2,7 +2,10 @@
 	import { imageUrl } from "$lib/images";
 	import PeekButton from "./PeekButton.svelte";
 	import Podium from "./Podium.svelte";
-	import type { BlindVerdictRow } from "$lib/blind";
+	import ExportImage from "./ExportImage.svelte";
+	import { page } from "$app/state";
+	import { blindDivisive, type BlindVerdictRow } from "$lib/blind";
+	import type { ExportOptions } from "$lib/exportImage";
 	import type { TemplateItem } from "$lib/types";
 
 	/**
@@ -18,6 +21,7 @@
 		slots,
 		items,
 		templateId,
+		templateTitle,
 		loggedIn,
 		yourSlots = null
 	}: {
@@ -28,6 +32,7 @@
 		slots: number;
 		items: TemplateItem[];
 		templateId: string;
+		templateTitle: string;
 		loggedIn: boolean;
 		/** Your newest blind ranking, #1 first, to show where you put the podium items. */
 		yourSlots?: (string | null)[] | null;
@@ -43,13 +48,53 @@
 	const rankings = (n: number) =>
 		`${n} blind ${n === 1 ? "ranking" : "rankings"}`;
 	const spot = (n: number) => `#${n.toFixed(1).replace(/\.0$/, "")}`;
+
+	const divisive = $derived(
+		blindDivisive(rows, slots).flatMap((row) => {
+			const item = byId.get(row.itemId);
+			return item
+				? [{ item, range: `Anywhere from #${row.best} to #${row.worst}` }]
+				: [];
+		})
+	);
+	/** "Share": the verdict as on the page (podium, then the rest), optionally with "Most divisive". */
+	const exportOptions = $derived<ExportOptions>({
+		title: `${templateTitle}: the verdict`,
+		author: "",
+		templateTitle,
+		byline: `Based on ${rankings(total)}`,
+		tiers: [],
+		placements: {},
+		items,
+		link: `${page.url.host}/templates/${templateId}`,
+		blindVerdict: {
+			rows: top.flatMap((row) => {
+				const item = byId.get(row.itemId);
+				return item ? [{ item, spot: spot(row.averageSpot ?? 0) }] : [];
+			})
+		},
+		divisive: divisive.map((d) => ({
+			item: d.item,
+			distribution: [],
+			summary: d.range
+		}))
+	});
 </script>
 
 <section class="section" aria-labelledby="blind-verdict-heading">
 	<div class="section-head">
 		<h2 id="blind-verdict-heading">The verdict</h2>
 		{#if status === "ready"}
-			<span class="muted">Based on {rankings(total)}</span>
+			<div class="head-right">
+				<span class="muted">Based on {rankings(total)}</span>
+				<ExportImage
+					options={exportOptions}
+					shareUrl="{page.url.origin}/templates/{templateId}"
+					optional={divisive.length
+						? { key: "divisive", label: "Include “Most divisive”" }
+						: null}
+				/>
+			</div>
 		{/if}
 	</div>
 
@@ -120,6 +165,28 @@
 					{/each}
 				</ol>
 			{/if}
+			{#if divisive.length}
+				<div class="divisive">
+					<h3>🔥 Most divisive</h3>
+					<p class="muted small">The ones people disagree on most.</p>
+					<ul>
+						{#each divisive as d (d.item.id)}
+							{@const src = imageUrl(d.item.image_path)}
+							<li>
+								<span class="pic">
+									{#if src}<img {src} alt="" loading="lazy" />{:else}<span
+											class="text">{d.item.label}</span
+										>{/if}
+								</span>
+								<span class="who">
+									<strong>{d.item.label}</strong>
+									<span class="muted small">{d.range}</span>
+								</span>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </section>
@@ -142,6 +209,40 @@
 	.verdict {
 		display: grid;
 		gap: 16px;
+	}
+	.divisive {
+		padding: 18px;
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	.divisive h3 {
+		margin: 0;
+		font-family: var(--font-body);
+		font-size: 1.0625rem;
+		font-weight: 700;
+		letter-spacing: 0;
+	}
+	.divisive > p {
+		margin: 2px 0 14px;
+	}
+	.divisive ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 14px 24px;
+	}
+	.divisive li {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-width: 0;
+	}
+	.head-right {
+		display: flex;
+		align-items: center;
+		gap: 12px;
 	}
 	.podium-panel {
 		padding: 18px 18px 0;
@@ -175,7 +276,10 @@
 		border-radius: var(--radius-small);
 		background: var(--badge);
 	}
+	/* Absolute, so tall pictures are cropped to the square instead of stretching it */
 	.pic img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		border-radius: var(--radius-small);
@@ -202,7 +306,8 @@
 		font-size: 0.8125rem;
 	}
 	@media (max-width: 760px) {
-		.rest {
+		.rest,
+		.divisive ul {
 			grid-template-columns: 1fr;
 		}
 	}
