@@ -139,6 +139,7 @@
 			preview: i.thumb ? URL.createObjectURL(i.thumb) : null
 		}));
 		mode = items.length >= 2 ? "rank" : "setup";
+		if (mode === "rank" && !title.trim()) title = defaultTitle;
 		boardKey++;
 		phase = "edit";
 	}
@@ -148,7 +149,8 @@
 		// The front page links straight to a format with ?format=bracket or ?format=blind
 		const wanted = page.url.searchParams.get("format");
 		format = wanted === "bracket" || wanted === "blind" ? wanted : "tier_list";
-		title = titleFor(format);
+		// Named at the start if you like; left empty, it gets the suggested name when ranking
+		title = "";
 		visibility = "unlisted";
 		tiers = defaultTiers();
 		placements = {};
@@ -296,6 +298,7 @@
 		} else if (tiers.some((t) => !t.label.trim()))
 			return showError("Every tier needs a name.");
 		placements = cleanPlacements();
+		if (!title.trim()) title = defaultTitle;
 		boardKey++;
 		mode = "rank";
 		window.scrollTo({ top: 0 });
@@ -391,6 +394,18 @@
 {:else}
 	{#if mode === "setup"}
 		<div class="setup">
+			<div class="field name-field">
+				<label for="quick-name">Name</label>
+				<input
+					id="quick-name"
+					type="text"
+					maxlength="100"
+					placeholder="Name it (optional)"
+					autocomplete="off"
+					bind:value={title}
+				/>
+				<small>Left empty, it’s called “{defaultTitle}”.</small>
+			</div>
 			<fieldset class="field">
 				<legend class="field-label">Format</legend>
 				<div class="formats">
@@ -775,6 +790,25 @@
 	.setup {
 		display: grid;
 		gap: 20px;
+	}
+	/* A big, quiet title field: like writing the name on top of the page */
+	.name-field input {
+		min-height: 0;
+		padding: 4px 0 8px;
+		border: none;
+		border-bottom: 2px dashed var(--surface-3);
+		border-radius: 0;
+		background: none;
+		font-family: var(--font-display);
+		font-size: clamp(1.75rem, 5vw, 2.5rem);
+		font-weight: 800;
+	}
+	.name-field input:focus {
+		outline: none;
+		border-bottom-color: var(--accent);
+	}
+	.name-field input::placeholder {
+		color: var(--ink-faint);
 	}
 	fieldset {
 		border: none;
