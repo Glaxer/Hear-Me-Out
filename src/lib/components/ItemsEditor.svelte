@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ImageOff from "@lucide/svelte/icons/image-off";
 	import X from "@lucide/svelte/icons/x";
 	import { tick } from "svelte";
 	import { flip } from "svelte/animate";
@@ -408,7 +409,7 @@
 		</button>
 	</div>
 	<details class="bulk">
-		<summary>Paste a list of text items (one per line)</summary>
+		<summary>Paste a list of names</summary>
 		<textarea
 			bind:value={bulkText}
 			placeholder={"Lasagne\nFish fingers\nSalad bar"}></textarea>
@@ -427,11 +428,15 @@
 		<span class="field-label">Items</span>
 		<span class="muted">{items.length}/{max}</span>
 	</div>
-	{#if items.length > 1}
+	{#if items.length}
 		<p class="muted reorder-hint">
-			<span class="hint-pointer">Drag a card to change the order.</span>
+			<span class="hint-pointer"
+				>Click a name to rename it, click a picture to replace it.{#if items.length > 1}{" "}Drag
+					to move.{/if}</span
+			>
 			<span class="hint-touch"
-				>Hold a card, then drag it to change the order.</span
+				>Tap a name to rename it, tap a picture to replace it.{#if items.length > 1}{" "}Hold
+					to move.{/if}</span
 			>
 		</p>
 	{/if}
@@ -500,8 +505,12 @@
 						{#if item.preview}
 							<button
 								type="button"
-								class="link-button muted"
-								onclick={() => removeImage(item)}>Remove image</button
+								class="remove-image"
+								onclick={() => removeImage(item)}
+								aria-label="Remove the picture of {item.label ||
+									`item ${i + 1}`}"
+								title="Remove picture"
+								><ImageOff size={14} aria-hidden="true" /></button
 							>
 						{/if}
 						<button
@@ -592,9 +601,20 @@
 		gap: 8px;
 	}
 	.bulk summary {
+		justify-self: start;
+		width: fit-content;
+		list-style: none;
 		cursor: pointer;
 		color: var(--ink-soft);
 		font-size: 0.9375rem;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.bulk summary::-webkit-details-marker {
+		display: none;
+	}
+	.bulk summary:hover {
+		color: var(--ink);
 	}
 	.bulk[open] {
 		display: grid;
@@ -738,10 +758,9 @@
 		border-radius: 6px;
 		font-size: 0.8125rem;
 	}
+	/* Its buttons sit on the picture's corners, so it takes no row of its own */
 	.card-actions {
-		display: flex;
-		align-items: center;
-		font-size: 0.75rem;
+		display: contents;
 	}
 	/* Remove the item: a round ✕ on the picture's top-right corner */
 	.card-actions .remove {
@@ -759,6 +778,39 @@
 	}
 	.card-actions .remove:hover {
 		background: #4a4b52;
+	}
+	/* Remove just the picture: a small badge on the picture's bottom-right corner. Shown on
+	   hover or keyboard focus only, so a long list stays calm */
+	.remove-image {
+		position: absolute;
+		right: 6px;
+		bottom: 42px;
+		z-index: 2;
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		padding: 0;
+		border: none;
+		border-radius: 999px;
+		background: rgb(23 24 28 / 0.85);
+		color: var(--ink);
+		cursor: pointer;
+		opacity: 0;
+		transition: opacity 0.12s ease;
+	}
+	.item-card:hover .remove-image,
+	.remove-image:focus-visible {
+		opacity: 1;
+	}
+	.remove-image:hover {
+		background: var(--danger-strong);
+		color: #17181c;
+	}
+	@media (hover: none) {
+		.remove-image:not(:focus-visible) {
+			display: none;
+		}
 	}
 	@media (max-width: 560px) {
 		.item-grid {

@@ -9,7 +9,7 @@
 	import ExportImage from "$lib/components/ExportImage.svelte";
 	import ItemsEditor from "$lib/components/ItemsEditor.svelte";
 	import SocialMeta from "$lib/components/SocialMeta.svelte";
-	import TierControls from "$lib/components/TierControls.svelte";
+	import TierFold from "$lib/components/TierFold.svelte";
 	import TierEditor from "$lib/components/TierEditor.svelte";
 	import { showError, toastFormError } from "$lib/formErrors.svelte";
 	import { appendItemsToForm, MAX_ITEMS, type EditableItem } from "$lib/items";
@@ -509,14 +509,10 @@
 					</p>
 				</fieldset>
 			{:else}
-				<fieldset class="field">
-					<legend class="field-label">Tiers</legend>
-					<small
-						>Rename, recolour or reorder them. You can still change them while
-						ranking.</small
-					>
-					<TierControls bind:tiers />
-				</fieldset>
+				<TierFold
+					bind:tiers
+					hint="Rename, recolour or reorder them. You can still change them while ranking."
+				/>
 			{/if}
 
 			<ItemsEditor bind:items max={maxItems} />
