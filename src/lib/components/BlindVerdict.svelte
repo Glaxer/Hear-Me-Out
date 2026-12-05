@@ -160,6 +160,28 @@
 					{/each}
 				</ol>
 			{/if}
+			{#if divisive.length}
+				<div class="divisive">
+					<h3>🔥 Most divisive</h3>
+					<p class="muted small">The ones people disagree on most.</p>
+					<ul>
+						{#each divisive as d (d.item.id)}
+							{@const src = imageUrl(d.item.image_path)}
+							<li>
+								<span class="pic">
+									{#if src}<img {src} alt="" loading="lazy" />{:else}<span
+											class="text">{d.item.label}</span
+										>{/if}
+								</span>
+								<span class="who">
+									<strong>{d.item.label}</strong>
+									<span class="muted small">{d.range}</span>
+								</span>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </section>
@@ -182,6 +204,35 @@
 	.verdict {
 		display: grid;
 		gap: 16px;
+	}
+	.divisive {
+		padding: 18px;
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	.divisive h3 {
+		margin: 0;
+		font-family: var(--font-body);
+		font-size: 1.0625rem;
+		font-weight: 700;
+		letter-spacing: 0;
+	}
+	.divisive > p {
+		margin: 2px 0 14px;
+	}
+	.divisive ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 14px 24px;
+	}
+	.divisive li {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-width: 0;
 	}
 	.head-right {
 		display: flex;
@@ -220,7 +271,10 @@
 		border-radius: var(--radius-small);
 		background: var(--badge);
 	}
+	/* Absolute, so tall pictures are cropped to the square instead of stretching it */
 	.pic img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		border-radius: var(--radius-small);
@@ -247,7 +301,8 @@
 		font-size: 0.8125rem;
 	}
 	@media (max-width: 760px) {
-		.rest {
+		.rest,
+		.divisive ul {
 			grid-template-columns: 1fr;
 		}
 	}
