@@ -9,12 +9,14 @@
 	import BracketView from "$lib/components/BracketView.svelte";
 	import BlindView from "$lib/components/BlindView.svelte";
 	import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
+	import Trophy from "@lucide/svelte/icons/trophy";
 	import { timeAgo } from "$lib/time";
 	import { formatNoun } from "$lib/formats";
 	import { champion } from "$lib/bracket";
 	import { visibilityChip } from "$lib/visibility";
 	import { imageUrl } from "$lib/images";
 	import type { PageData } from "./$types";
+	import type { TemplateItem } from "$lib/types";
 
 	let { data }: { data: PageData } = $props();
 
@@ -35,6 +37,10 @@
 	);
 	const blindSlots = $derived(isBlind ? (data.list.picks ?? []) : []);
 	const shareButton = "Share";
+	const championItem = $derived.by(() => {
+		const id = isBracket && data.list.picks ? champion(data.list.picks) : null;
+		return id ? (data.items.find((i) => i.id === id) ?? null) : null;
+	});
 	const championLabel = $derived(
 		isBracket && data.list.picks
 			? data.items.find((i) => i.id === champion(data.list.picks!))?.label
@@ -168,16 +174,46 @@
 	</p>
 {/if}
 
-<div class="layout" class:wide={isBracket || isBlind}>
+{#snippet championCard(championItem: TemplateItem, where: string)}
+	{@const src = imageUrl(
+		championItem.full_image_path ?? championItem.image_path
+	)}
+	<section class="card champion {where}" aria-label="Champion">
+		<span class="trophy" aria-hidden="true"><Trophy /></span>
+		<p class="muted">
+			{data.isOwner ? "Your" : `${author}’s`} champion
+		</p>
+		<a
+			class="champion-pic"
+			href={itemHref(championItem.id)}
+			aria-label="{championItem.label}: view full size"
+			>{#if src}<img {src} alt="" />{:else}<span class="champion-text"
+					>{championItem.label}</span
+				>{/if}</a
+		>
+		<h2>{championItem.label}</h2>
+	</section>
+{/snippet}
+
+<div class="layout" class:wide={isBlind}>
 	<div class="main">
 		<p class="muted tip">Click an item to see its picture in full size.</p>
 		{#if isBracket && data.template.bracket_seed}
-			<BracketView
-				seed={data.template.bracket_seed}
-				picks={data.list.picks ?? []}
-				items={data.items}
-				{itemHref}
-			/>
+			<!-- Like the finished bracket: the bracket here, the champion beside it
+			     (on phones above it) -->
+			{#if championItem}{@render championCard(championItem, "phone-only")}{/if}
+			<section class="card bracket-card" aria-labelledby="bracket-heading">
+				<h2 id="bracket-heading">
+					{data.isOwner ? "Your" : `${author}’s`} bracket
+				</h2>
+				<BracketView
+					seed={data.template.bracket_seed}
+					picks={data.list.picks ?? []}
+					items={data.items}
+					{itemHref}
+					showChampion={false}
+				/>
+			</section>
 		{:else if isBlind}
 			<BlindView slots={blindSlots} items={data.items} {itemHref} />
 		{:else}
@@ -192,6 +228,10 @@
 	</div>
 
 	<aside class="side">
+		{#if isBracket && championItem}{@render championCard(
+				championItem,
+				"desk-only"
+			)}{/if}
 		<section class="from" aria-labelledby="from-title">
 			<span class="from-label" id="from-title">Ranked from</span>
 			<a class="from-link" href="/templates/{data.template.id}">
@@ -280,6 +320,69 @@
 		align-items: start;
 	}
 	/* Brackets and blind rankings need the full width; the side cards go underneath */
+	.bracket-card {
+		display: block;
+		min-width: 0;
+		padding: 16px;
+	}
+	.bracket-card h2,
+	.champion h2 {
+		margin: 0 0 12px;
+		font-family: var(--font-body);
+		font-size: 1.0625rem;
+		font-weight: 700;
+		letter-spacing: 0;
+	}
+	.champion {
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+		padding: 20px 16px;
+		text-align: center;
+	}
+	.champion p,
+	.champion h2 {
+		margin: 0;
+	}
+	.champion h2 {
+		font-family: var(--font-display);
+		font-size: 1.625rem;
+		font-weight: 800;
+		overflow-wrap: anywhere;
+	}
+	.trophy {
+		color: var(--accent);
+		font-size: 1.75rem;
+		line-height: 1;
+	}
+	.trophy :global(svg) {
+		width: 1em;
+		height: 1em;
+	}
+	.champion-pic {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: min(180px, 60vw);
+		aspect-ratio: 1;
+		border-radius: var(--radius);
+		background: var(--surface-2);
+		box-shadow: 0 0 0 3px var(--accent);
+		overflow: hidden;
+		color: inherit;
+		text-decoration: none;
+	}
+	.champion-pic img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.champion-text {
+		padding: 8px;
+		font-weight: 800;
+	}
 	.layout.wide {
 		grid-template-columns: 1fr;
 	}
@@ -348,9 +451,19 @@
 		color: var(--ink-soft);
 		font-size: 0.875rem;
 	}
+	.phone-only {
+		display: none;
+	}
 	@media (max-width: 900px) {
 		.layout {
 			grid-template-columns: 1fr;
+		}
+		.desk-only {
+			display: none;
+		}
+		.phone-only {
+			display: grid;
+			margin-bottom: 16px;
 		}
 		/* Phones: hot takes first, the template card last */
 		.side {
