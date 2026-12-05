@@ -56,7 +56,7 @@
 		{
 			value: "blind",
 			label: "Blind ranking",
-			hint: "Items show up one at a time. Place each in a top 10 without knowing what’s next."
+			hint: `Items show up one at a time. Place each in a top ${MAX_BLIND_ITEMS} without knowing what’s next.`
 		}
 	];
 	// svelte-ignore state_referenced_locally
