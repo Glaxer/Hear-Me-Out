@@ -30,10 +30,13 @@
 	let {
 		value = $bindable(),
 		name = "format_choice",
+		locked = false,
 		onpick
 	}: {
 		value: TemplateFormat;
 		name?: string;
+		/** Editing a template: only the chosen format is shown as picked, the others are dimmed. */
+		locked?: boolean;
 		/** Called with the new format (the parent may also bind `value`). */
 		onpick?: (format: TemplateFormat) => void;
 	} = $props();
@@ -44,7 +47,7 @@
 	}
 </script>
 
-<div class="formats">
+<div class="formats" class:locked>
 	{#each FORMATS as f (f.value)}
 		<label class="format-option" class:chosen={value === f.value}>
 			<input
@@ -52,6 +55,7 @@
 				{name}
 				value={f.value}
 				checked={value === f.value}
+				disabled={locked}
 				onchange={() => pick(f.value)}
 			/>
 			<span class="format-art" aria-hidden="true">
@@ -193,5 +197,14 @@
 			flex: none;
 			width: 96px;
 		}
+	}
+	.locked .format-option {
+		cursor: default;
+	}
+	.locked .format-option:not(.chosen) {
+		opacity: 0.4;
+	}
+	.locked .format-option:not(.chosen):hover {
+		border-color: var(--line);
 	}
 </style>

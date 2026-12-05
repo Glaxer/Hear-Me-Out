@@ -5,7 +5,7 @@
 	import { byeCount, MAX_BRACKET_ITEMS, type BracketOrder } from "$lib/bracket";
 	import { MAX_BLIND_ITEMS, MIN_BLIND_ITEMS } from "$lib/blind";
 	import TierFold from "./TierFold.svelte";
-	import FormatPicker, { FORMATS } from "./FormatPicker.svelte";
+	import FormatPicker from "./FormatPicker.svelte";
 	import { showError, toastFailure } from "$lib/formErrors.svelte";
 	import { appendItemsToForm, MAX_ITEMS, type EditableItem } from "$lib/items";
 	import { CATEGORIES } from "$lib/tiers";
@@ -185,17 +185,14 @@
 	</header>
 
 	<div class="top card">
-		{#if formatLocked}
-			<p class="muted format-note">
-				Format: <strong>{FORMATS.find((f) => f.value === format)?.label}</strong
-				>
-			</p>
-		{:else}
-			<fieldset class="field">
-				<legend class="field-label">Format</legend>
-				<FormatPicker bind:value={format} />
-			</fieldset>
-		{/if}
+		<fieldset class="field">
+			<legend class="field-label">Format</legend>
+			<FormatPicker bind:value={format} locked={formatLocked} />
+			{#if formatLocked}<small
+					>The format can’t change once a template is made, since rankings
+					depend on it.</small
+				>{/if}
+		</fieldset>
 
 		<div class="side-fields">
 			<div class="field">
@@ -529,9 +526,6 @@
 		padding: 12px calc(50vw - 50%);
 		border-top: 1px solid var(--line);
 		background: var(--surface-deep);
-	}
-	.format-note {
-		margin: 0;
 	}
 	.order-option {
 		display: flex;
