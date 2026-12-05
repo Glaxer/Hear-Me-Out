@@ -12,7 +12,7 @@
 	import Trophy from "@lucide/svelte/icons/trophy";
 	import { timeAgo } from "$lib/time";
 	import { formatNoun } from "$lib/formats";
-	import { champion } from "$lib/bracket";
+	import { champion, matches, roundName } from "$lib/bracket";
 	import { visibilityChip } from "$lib/visibility";
 	import { imageUrl } from "$lib/images";
 	import type { PageData } from "./$types";
@@ -40,6 +40,19 @@
 	const championItem = $derived.by(() => {
 		const id = isBracket && data.list.picks ? champion(data.list.picks) : null;
 		return id ? (data.items.find((i) => i.id === id) ?? null) : null;
+	});
+	/** The champion's road: who it beat in which round. */
+	const road = $derived.by(() => {
+		const seed = data.template.bracket_seed;
+		const winner = championItem?.id;
+		if (!isBracket || !seed || !winner || !data.list.picks) return [];
+		return matches(seed, data.list.picks)
+			.filter((m) => !m.bye && m.winner === winner)
+			.map((m) => ({
+				index: m.index,
+				beat: data.items.find((i) => i.id === (m.a === winner ? m.b : m.a)),
+				round: roundName(seed.length, m.round)
+			}));
 	});
 	const championLabel = $derived(
 		isBracket && data.list.picks
@@ -193,6 +206,23 @@
 		>
 		<h2>{championItem.label}</h2>
 	</section>
+	{#if road.length}
+		<section class="card road {where}" aria-labelledby="road-{where}">
+			<h3 class="muted" id="road-{where}">How it got there</h3>
+			<ul>
+				{#each road as step (step.index)}
+					{@const pic = imageUrl(step.beat?.image_path ?? null)}
+					<li>
+						<span class="road-pic"
+							>{#if pic}<img src={pic} alt="" loading="lazy" />{/if}</span
+						>
+						<strong>beat {step.beat?.label ?? "?"}</strong>
+						<span class="muted">{step.round}</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 {/snippet}
 
 <div class="layout" class:wide={isBlind}>
@@ -373,6 +403,50 @@
 		text-decoration: none;
 	}
 	.champion-pic img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.road {
+		display: grid;
+		gap: 10px;
+		padding: 14px 16px;
+	}
+	.road h3 {
+		margin: 0;
+		font-family: var(--font-body);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		letter-spacing: 0;
+	}
+	.road ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 10px;
+	}
+	.road li {
+		display: grid;
+		grid-template-columns: 36px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 10px;
+		font-size: 0.875rem;
+	}
+	.road li .muted {
+		font-size: 0.75rem;
+	}
+	.road-pic {
+		position: relative;
+		width: 36px;
+		height: 36px;
+		border-radius: 6px;
+		overflow: hidden;
+		background: var(--surface-2);
+	}
+	.road-pic img {
 		position: absolute;
 		inset: 0;
 		width: 100%;
