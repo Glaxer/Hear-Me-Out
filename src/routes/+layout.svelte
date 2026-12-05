@@ -5,11 +5,13 @@
 	import "@fontsource-variable/inter";
 	import "../app.css";
 	import { env } from "$env/dynamic/public";
-	import { afterNavigate, replaceState } from "$app/navigation";
+	import { afterNavigate, beforeNavigate, replaceState } from "$app/navigation";
 	import { page } from "$app/state";
 	import Avatar from "$lib/components/Avatar.svelte";
 	import Logo from "$lib/components/Logo.svelte";
 	import Toaster from "$lib/components/Toaster.svelte";
+	import AuthDialog from "$lib/components/AuthDialog.svelte";
+	import { authDialog, openAuth } from "$lib/authDialog.svelte";
 	import { tooltip } from "$lib/tooltip";
 	import { REDIRECT_TOASTS, toast } from "$lib/toast.svelte";
 	import type { Snippet } from "svelte";
@@ -26,6 +28,32 @@
 	 * afterNavigate runs exactly once per navigation (including the first page load, after the
 	 * router is ready), so removing the parameter can't trigger it again.
 	 */
+	/**
+	 * Something needed an account (a save redirected to the log in page, or a "log in to …"
+	 * link): log in with a popup instead, so the person stays where they are. The header links
+	 * and the log in pages themselves still go to the pages.
+	 */
+	const AUTH_PAGES = [
+		"/login",
+		"/signup",
+		"/forgot-password",
+		"/reset-password"
+	];
+	beforeNavigate(({ to, from, type, cancel }) => {
+		const url = to?.url;
+		if (!url || (type !== "goto" && type !== "link")) return;
+		if (url.pathname !== "/login" && url.pathname !== "/signup") return;
+		if (!url.searchParams.has("redirectTo")) return;
+		if (!from || AUTH_PAGES.includes(from.url.pathname)) return;
+		cancel();
+		openAuth(
+			url.pathname === "/signup" ? "signup" : "login",
+			url.searchParams.get("redirectTo"),
+			url.searchParams.get("reason")
+		);
+	});
+	afterNavigate(() => (authDialog.open = false));
+
 	afterNavigate(({ to }) => {
 		const key = to?.url.searchParams.get("toast");
 		if (!to || !key) return;
@@ -88,6 +116,7 @@
 </main>
 
 <Toaster />
+<AuthDialog />
 
 <footer class="site-footer container">
 	<p>Every great ranking starts with “hear me out…”</p>

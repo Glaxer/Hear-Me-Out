@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { imageUrl } from "$lib/images";
+	import { setAuthPreview } from "$lib/authDialog.svelte";
 	import { enhance } from "$app/forms";
 	import { page } from "$app/state";
 	import { onDestroy, onMount, tick } from "svelte";
@@ -67,6 +69,16 @@
 	// Replaced as a whole on every change (never mutated), so a plain value is enough
 	let placements = $state.raw<Placements>({});
 	let items = $state<EditableItem[]>([]);
+	// Shown in the log in popup: what's kept while logging in
+	$effect(() =>
+		setAuthPreview(
+			`quick ${nounFor(format)}`,
+			items.map((i) => ({
+				label: i.label,
+				src: i.preview ?? imageUrl(i.imagePath)
+			}))
+		)
+	);
 	let mode = $state<"setup" | "rank">("setup");
 	// Brackets: the first round (with item keys) is built when going to rank, then kept
 	let format = $state<TemplateFormat>("tier_list");
