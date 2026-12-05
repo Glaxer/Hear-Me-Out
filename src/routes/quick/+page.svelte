@@ -133,12 +133,14 @@
 
 	function startFresh() {
 		releasePreviews();
-		title = defaultTitle;
+		// The front page links straight to a format with ?format=bracket or ?format=blind
+		const wanted = page.url.searchParams.get("format");
+		format = wanted === "bracket" || wanted === "blind" ? wanted : "tier_list";
+		title = titleFor(format);
 		visibility = "unlisted";
 		tiers = defaultTiers();
 		placements = {};
 		items = [];
-		format = "tier_list";
 		bracketOrder = "shuffled";
 		seed = null;
 		picks = [];
@@ -729,14 +731,17 @@
 		gap: 10px;
 		align-items: flex-start;
 		padding: 12px 14px;
-		border: 1px solid var(--line);
+		border: 2px solid var(--line);
 		border-radius: var(--radius-small);
-		background: var(--surface);
+		background: var(--surface-deep);
 		cursor: pointer;
+		transition: border-color 0.12s ease;
+	}
+	.option:hover {
+		border-color: var(--surface-3);
 	}
 	.option.chosen {
-		border-color: var(--ink);
-		box-shadow: inset 0 0 0 1px var(--ink);
+		border-color: var(--accent);
 	}
 	.option input {
 		margin-top: 3px;
@@ -786,9 +791,10 @@
 		bottom: 0;
 		/* Above the item cards' number badges and tier labels while scrolling */
 		z-index: 5;
-		padding: 16px 0;
-		margin-top: 16px;
-		background: linear-gradient(to top, var(--bg) 70%, transparent);
+		margin: 16px calc(50% - 50vw) 0;
+		padding: 12px calc(50vw - 50%);
+		border-top: 1px solid var(--line);
+		background: var(--surface-deep);
 		display: flex;
 		justify-content: space-between;
 		align-items: center;

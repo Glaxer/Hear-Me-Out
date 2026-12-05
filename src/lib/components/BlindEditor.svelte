@@ -315,10 +315,10 @@
 		width: calc(var(--slot-h) * 1.25);
 		height: 100%;
 		padding: 0;
-		border: 1px solid var(--line);
+		border: 2px dashed var(--surface-3);
 		border-radius: var(--radius-small);
-		background: var(--surface);
-		color: inherit;
+		background: transparent;
+		color: var(--ink-soft);
 		font-family: var(--font-display);
 		font-size: 1.125rem;
 		font-weight: 800;
@@ -333,8 +333,14 @@
 	}
 	button.slot:hover,
 	button.slot:focus-visible {
-		border-color: var(--ink);
+		border-color: var(--accent);
+		background: var(--surface);
+		color: var(--ink);
+	}
+	.slot.filled {
+		border: none;
 		background: var(--surface-2);
+		color: var(--ink);
 	}
 	.slot.filled img {
 		width: 100%;
@@ -370,8 +376,7 @@
 		text-align: center;
 	}
 	.slots li.just .slot {
-		border-color: var(--ink);
-		box-shadow: 0 0 0 1px var(--ink);
+		box-shadow: 0 0 0 2px var(--accent);
 	}
 	.slot-label {
 		width: 200px;
@@ -424,6 +429,10 @@
 			width: 100%;
 		}
 		.slot-label {
+			display: none;
+		}
+		/* Phones: the picture takes the place of the spot number */
+		.slot.filled .badge {
 			display: none;
 		}
 	}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Trophy from "@lucide/svelte/icons/trophy";
 	import { imageUrl } from "$lib/images";
 	import { champion } from "$lib/bracket";
 	import TierListView from "./TierListView.svelte";
@@ -60,7 +61,7 @@
 			{#if winner.image_path}
 				<img src={imageUrl(winner.image_path)} alt="" loading="lazy" />
 			{:else}
-				<span class="trophy" aria-hidden="true">🏆</span>
+				<span class="trophy" aria-hidden="true"><Trophy /></span>
 			{/if}
 			<span class="champ-text">
 				<span class="muted small">Champion</span>
@@ -153,5 +154,12 @@
 	}
 	.small {
 		font-size: 0.8125rem;
+	}
+	.trophy {
+		color: var(--accent);
+	}
+	.trophy :global(svg) {
+		width: 1em;
+		height: 1em;
 	}
 </style>

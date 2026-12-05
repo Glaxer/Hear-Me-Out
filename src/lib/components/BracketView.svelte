@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Trophy from "@lucide/svelte/icons/trophy";
 	import { imageUrl } from "$lib/images";
 	import {
 		champion,
@@ -99,7 +100,7 @@
 				<div class="champion" class:empty={!winner}>
 					{#if winner && byId.get(winner)}
 						{@const item = byId.get(winner)!}
-						<span class="trophy" aria-hidden="true">🏆</span>
+						<span class="trophy" aria-hidden="true"><Trophy /></span>
 						{#if item.image_path}
 							<img src={imageUrl(item.image_path)} alt="" />
 						{/if}
@@ -224,5 +225,12 @@
 	.trophy {
 		font-size: 1.5rem;
 		line-height: 1;
+	}
+	.trophy {
+		color: var(--accent);
+	}
+	.trophy :global(svg) {
+		width: 1em;
+		height: 1em;
 	}
 </style>

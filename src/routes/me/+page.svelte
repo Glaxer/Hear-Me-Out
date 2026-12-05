@@ -1,164 +1,322 @@
 <script lang="ts">
+	import LogOut from "@lucide/svelte/icons/log-out";
+	import Plus from "@lucide/svelte/icons/plus";
+	import Settings from "@lucide/svelte/icons/settings";
 	import Avatar from "$lib/components/Avatar.svelte";
-	import TemplateCard from "$lib/components/TemplateCard.svelte";
-	import { visibilityChip } from "$lib/visibility";
+	import ListCard from "$lib/components/ListCard.svelte";
+	import { formatChip } from "$lib/formats";
+	import { imageUrl } from "$lib/images";
+	import { tooltip } from "$lib/tooltip";
 	import type { PageData } from "./$types";
 
 	let { data }: { data: PageData } = $props();
 
-	const dateFormat = new Intl.DateTimeFormat("en-GB", {
-		day: "numeric",
-		month: "short",
-		year: "numeric"
-	});
+	const plural = (n: number, one: string, many: string) =>
+		`${n} ${n === 1 ? one : many}`;
 </script>
 
 <svelte:head
 	><title>{data.username ?? "My page"} · Hear Me Out</title></svelte:head
 >
 
-<div class="account card">
-	<div class="who">
-		<Avatar name={data.username} path={data.avatarPath} size={56} />
-		<div>
+{#snippet templateRows(templates: typeof data.templates)}
+	<ul class="compact">
+		{#each templates as template (template.id)}
+			{@const first = template.template_items?.[0]}
+			{@const src = first ? imageUrl(first.image_path) : null}
+			<li>
+				<a href="/templates/{template.id}">
+					<span class="thumb"
+						>{#if src}<img {src} alt="" loading="lazy" />{/if}</span
+					>
+					<span class="compact-text">
+						<strong>{template.title}</strong>
+						<span
+							>{formatChip(template.format) ?? "Tier list"} · {plural(
+								template.list_count,
+								"ranking",
+								"rankings"
+							)}{template.profiles?.username &&
+							template.owner_id !== data.user?.id
+								? ` · ${template.profiles.username}`
+								: ""}</span
+						>
+					</span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
+<div class="band band-top profile">
+	<div class="profile-inner">
+		<span class="av-big"
+			><Avatar name={data.username} path={data.avatarPath} size={140} /></span
+		>
+		<span class="av-small"
+			><Avatar name={data.username} path={data.avatarPath} size={96} /></span
+		>
+		<div class="profile-text">
+			<span class="kicker">My page</span>
 			<h1>{data.username ?? "My page"}</h1>
-			{#if data.email}<p class="muted">{data.email}</p>{/if}
+			<p class="muted">
+				{plural(data.lists.length, "tier list", "tier lists")} · {plural(
+					data.templates.length,
+					"template",
+					"templates"
+				)} · {plural(data.favorites.length, "favorite", "favorites")}
+			</p>
 		</div>
-	</div>
-	<div class="account-actions">
-		<a class="btn btn-secondary btn-small" href="/me/settings">Settings</a>
-		<form method="POST" action="/logout">
-			<button class="btn btn-secondary btn-small" type="submit">Log out</button>
-		</form>
+		<div class="profile-actions">
+			<a class="btn" href="/templates/new"
+				><Plus size={18} strokeWidth={2.5} /> New template</a
+			>
+			<a
+				class="round"
+				href="/me/settings"
+				aria-label="Settings"
+				use:tooltip={"Settings"}><Settings size={19} /></a
+			>
+			<form method="POST" action="/logout">
+				<button
+					class="round"
+					type="submit"
+					aria-label="Log out"
+					use:tooltip={"Log out"}><LogOut size={19} /></button
+				>
+			</form>
+		</div>
 	</div>
 </div>
 
-<section class="section">
-	<div class="section-head">
-		<h2>Favorite templates</h2>
-		{#if data.favorites.length}<a href="/templates?favorites=1">See all</a>{/if}
-	</div>
-	{#if data.favorites.length}
-		<div class="card-grid">
-			{#each data.favorites as template (template.id)}
-				<TemplateCard
-					{template}
-					previewItems={template.template_items}
-					favorite
-					canFavorite
-				/>
-			{/each}
+<div class="layout">
+	<section aria-labelledby="lists-title">
+		<div class="section-head">
+			<h2 id="lists-title">My tier lists</h2>
+			<a href={data.lists.length ? "/lists" : "/templates"}
+				>{data.lists.length ? "See all" : "Find something to rank"}</a
+			>
 		</div>
-	{:else}
-		<p class="empty">
-			No favorites yet. Press the ☆ on a template to keep it here.
-		</p>
-	{/if}
-</section>
+		{#if data.lists.length}
+			<div class="list-grid">
+				{#each data.lists.slice(0, 8) as list (list.id)}
+					<ListCard {list} />
+				{/each}
+			</div>
+		{:else}
+			<p class="empty">You haven’t ranked anything yet.</p>
+		{/if}
+	</section>
 
-<section class="section">
-	<div class="section-head">
-		<h2>My tier lists</h2>
-		<a href="/templates">Find something to rank</a>
-	</div>
-	{#if data.lists.length}
-		<ul class="lists">
-			{#each data.lists as list (list.id)}
-				{@const chip = visibilityChip(list.visibility)}
-				<li class="card list-row">
-					<div>
-						<a class="list-title" href="/lists/{list.id}">{list.title}</a>
-						<p class="muted">
-							<a href="/templates/{list.template_id}">{list.templates?.title}</a
-							>
-							· updated
-							{dateFormat.format(new Date(list.updated_at))}
-						</p>
-					</div>
-					<div class="row">
-						{#if chip}<span class="chip">{chip}</span>{/if}
-						<a class="btn btn-secondary btn-small" href="/lists/{list.id}/edit"
-							>Edit</a
-						>
-					</div>
-				</li>
-			{/each}
-		</ul>
-	{:else}
-		<p class="empty">You haven’t ranked anything yet.</p>
-	{/if}
-</section>
-
-<section class="section">
-	<div class="section-head">
-		<h2>My templates</h2>
-		<a class="btn btn-small" href="/templates/new">New template</a>
-	</div>
-	{#if data.templates.length}
-		<div class="card-grid">
-			{#each data.templates as template (template.id)}
-				<TemplateCard
-					{template}
-					previewItems={template.template_items}
-					favorite={data.favoriteIds.includes(template.id)}
-					canFavorite={!!data.user}
-				/>
-			{/each}
-		</div>
-	{:else}
-		<p class="empty">No templates yet.</p>
-	{/if}
-</section>
+	<aside class="side">
+		<section class="panel" aria-labelledby="templates-title">
+			<div class="panel-head">
+				<h2 id="templates-title">My templates</h2>
+			</div>
+			{#if data.templates.length}
+				{@render templateRows(data.templates)}
+			{:else}
+				<p class="muted small">No templates yet.</p>
+			{/if}
+		</section>
+		<section class="panel" aria-labelledby="favorites-title">
+			<div class="panel-head">
+				<h2 id="favorites-title">Favorite templates</h2>
+				{#if data.favorites.length}<a href="/templates?favorites=1">See all</a
+					>{/if}
+			</div>
+			{#if data.favorites.length}
+				{@render templateRows(data.favorites)}
+			{:else}
+				<p class="muted small">
+					No favorites yet. Press the star on a template to keep it here.
+				</p>
+			{/if}
+		</section>
+	</aside>
+</div>
 
 <style>
-	.account {
+	.profile {
+		margin-bottom: 32px;
+	}
+	.profile-inner {
 		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 16px;
-		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 24px;
+		padding: 32px 0;
 	}
-	.account-actions {
-		display: flex;
-		gap: 8px;
-		align-items: center;
+	.av-small {
+		display: none;
 	}
-	.account-actions form {
-		margin: 0;
-	}
-	.who {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-	}
-	.who h1 {
-		margin: 0;
-		font-size: clamp(1.75rem, 4vw, 2.25rem);
-	}
-	.who p {
-		margin: 2px 0 0;
-	}
-	.lists {
-		list-style: none;
-		padding: 0;
-		margin: 0;
+	.profile-text {
+		flex: 1;
+		min-width: 0;
 		display: grid;
+		gap: 8px;
+	}
+	.kicker {
+		color: var(--ink-soft);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	.profile h1 {
+		margin: 0;
+		font-size: clamp(2rem, 6vw, 4rem);
+		line-height: 1;
+		overflow-wrap: anywhere;
+	}
+	.profile p {
+		margin: 0;
+		font-size: 0.875rem;
+	}
+	.profile-actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.profile-actions form {
+		margin: 0;
+	}
+	.round {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: none;
+		border-radius: 50%;
+		background: var(--surface-2);
+		color: #c9c9cf;
+		cursor: pointer;
+		transition:
+			background-color 0.12s ease,
+			color 0.12s ease;
+	}
+	.round:hover {
+		background: var(--surface-3);
+		color: var(--ink);
+	}
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 320px;
+		gap: 24px;
+		align-items: start;
+	}
+	.section-head h2 {
+		font-size: 1.75rem;
+	}
+	.list-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 10px;
 	}
-	.list-row {
+	.side {
+		display: grid;
+		gap: 16px;
+	}
+	.panel {
+		display: grid;
+		gap: 12px;
+		padding: 18px;
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+	.panel-head {
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		gap: 12px;
-		flex-wrap: wrap;
-		padding: 14px 18px;
 	}
-	.list-title {
-		font-weight: 600;
+	.panel-head h2 {
+		margin: 0;
+		font-family: var(--font-body);
 		font-size: 1.0625rem;
+		font-weight: 700;
+		letter-spacing: 0;
 	}
-	.list-row p {
-		margin: 2px 0 0;
+	.panel-head a {
+		color: var(--ink-soft);
 		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	.small {
+		margin: 0;
+		font-size: 0.875rem;
+	}
+	.compact {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 4px;
+	}
+	.compact a {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 4px;
+		margin: 0 -4px;
+		border-radius: var(--radius-small);
+		text-decoration: none;
+		transition: background-color 0.12s ease;
+	}
+	.compact a:hover {
+		background: var(--surface-2);
+	}
+	.thumb {
+		flex: none;
+		width: 44px;
+		height: 44px;
+		border-radius: 8px;
+		overflow: hidden;
+		background: var(--badge);
+	}
+	.thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.compact-text {
+		display: grid;
+		min-width: 0;
+	}
+	.compact-text strong {
+		font-size: 0.9375rem;
+		font-weight: 600;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.compact-text span {
+		color: var(--ink-soft);
+		font-size: 0.8125rem;
+	}
+	@media (max-width: 760px) {
+		.profile {
+			margin-bottom: 24px;
+		}
+		.profile-inner {
+			flex-direction: column;
+			align-items: center;
+			gap: 10px;
+			padding: 24px 0;
+			text-align: center;
+		}
+		.av-big {
+			display: none;
+		}
+		.av-small {
+			display: block;
+		}
+		.profile h1 {
+			font-size: 2rem;
+		}
+		.layout {
+			grid-template-columns: 1fr;
+			gap: 16px;
+		}
+		.section-head h2 {
+			font-size: 1.5rem;
+		}
 	}
 </style>

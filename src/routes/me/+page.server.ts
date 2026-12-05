@@ -1,6 +1,6 @@
 import { redirect } from "@sveltejs/kit";
 import { TEMPLATE_CARD_SELECT, type TemplateCardRow } from "$lib/server/data";
-import type { TierList } from "$lib/types";
+import type { MyList } from "$lib/types";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		locals.supabase
 			.from("tier_lists")
 			.select(
-				"id, title, visibility, updated_at, template_id, templates(title)"
+				"id, title, tiers, placements, picks, visibility, updated_at, template_id, templates(title, format, template_items(id, label, image_path, position))"
 			)
 			.eq("owner_id", user.id)
 			.order("updated_at", { ascending: false })
@@ -49,7 +49,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		templates: (templates.data ?? []) as unknown as TemplateCardRow[],
 		favorites: favoriteTemplates,
 		favoriteIds: favIds,
-		lists: (lists.data ?? []) as unknown as TierList[],
+		lists: (lists.data ?? []) as unknown as MyList[],
 		email: user.email ?? null
 	};
 };

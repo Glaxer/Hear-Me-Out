@@ -1,4 +1,5 @@
 <script lang="ts">
+	import X from "@lucide/svelte/icons/x";
 	import { tick } from "svelte";
 	import { page } from "$app/state";
 	import ExportImage from "./ExportImage.svelte";
@@ -204,7 +205,7 @@
 							type="button"
 							class="icon-button"
 							onclick={() => (selectedId = null)}
-							aria-label="Close">✕</button
+							aria-label="Close"><X size={16} aria-hidden="true" /></button
 						>
 					</div>
 					<p class="avg">
@@ -401,7 +402,7 @@
 		gap: 12px;
 		align-items: center;
 		padding: 6px;
-		border: 1px solid var(--line);
+		border: none;
 		border-radius: var(--radius-small);
 		background: var(--surface);
 		color: var(--ink);
@@ -410,7 +411,7 @@
 		cursor: pointer;
 	}
 	.divisive-row:hover {
-		border-color: var(--ink-soft);
+		background: var(--surface-2);
 	}
 	.item-tile.small {
 		width: 56px;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import X from "@lucide/svelte/icons/x";
 	import {
 		imageFileName,
 		renderTierListImage,
@@ -151,7 +152,7 @@
 				type="button"
 				class="icon-button"
 				onclick={close}
-				aria-label="Close">✕</button
+				aria-label="Close"><X size={16} aria-hidden="true" /></button
 			>
 		</div>
 
@@ -218,14 +219,14 @@
 		width: min(760px, calc(100vw - 32px));
 		max-height: calc(100vh - 32px);
 		padding: 0;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
+		border: none;
+		border-radius: 20px;
 		background: var(--surface);
 		color: var(--ink);
 		box-shadow: var(--shadow);
 	}
 	.export-dialog::backdrop {
-		background: rgba(0, 0, 0, 0.55);
+		background: rgba(0, 0, 0, 0.6);
 	}
 	.inner {
 		display: grid;

@@ -58,24 +58,26 @@
 	><title>Rank: {data.template.title} · Hear Me Out</title></svelte:head
 >
 
-<p class="muted back">
-	<a href="/templates/{data.template.id}">← {data.template.title}</a>
-</p>
-<div class="title-row">
-	<h1>
-		{isBracket
-			? "Your bracket"
-			: isBlind
-				? "Your blind ranking"
-				: "Your ranking"}
-	</h1>
+<header class="band band-top page-head">
+	<div>
+		<p class="muted back">
+			<a href="/templates/{data.template.id}">← {data.template.title}</a>
+		</p>
+		<h1>
+			{isBracket
+				? "Your bracket"
+				: isBlind
+					? "Your blind ranking"
+					: "Your ranking"}
+		</h1>
+	</div>
 	{#if data.user?.id === data.template.owner_id}
 		<a
 			class="btn btn-secondary btn-small"
 			href="/templates/{data.template.id}/edit">Add or change items</a
 		>
 	{/if}
-</div>
+</header>
 
 {#if autoSubmit && !form}
 	<p class="form-success" role="status">Welcome back! Saving your ranking…</p>
@@ -140,16 +142,6 @@
 {/key}
 
 <style>
-	.back {
-		margin: 0 0 8px;
-	}
-	.title-row {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 12px;
-		flex-wrap: wrap;
-	}
 	.restored {
 		margin: 0 0 12px;
 		font-size: 0.875rem;

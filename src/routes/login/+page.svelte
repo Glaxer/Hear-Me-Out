@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AuthLayout from "$lib/components/AuthLayout.svelte";
 	import { toastFormError } from "$lib/formErrors.svelte";
 	import OAuthButtons from "$lib/components/OAuthButtons.svelte";
 	import Turnstile, { captchaEnabled } from "$lib/components/Turnstile.svelte";
@@ -23,75 +24,77 @@
 
 <svelte:head><title>Log in · Hear Me Out</title></svelte:head>
 
-<div class="auth">
-	<h1>Log in</h1>
-	{#if redirectTo?.includes("/rank")}
-		<p class="muted">
-			Log in to save your ranking. Don’t worry, it’s kept while you do.
-		</p>
-	{:else if redirectTo}
-		<p class="muted">Log in to continue.</p>
-	{/if}
-	{#if page.url.searchParams.has("confirmError")}
-		<p class="form-error">
-			That confirmation link didn’t work or has expired. Try logging in, or sign
-			up again.
-		</p>
-	{/if}
-	{#if page.url.searchParams.has("oauthError")}
-		<p class="form-error">
-			That didn’t work, or the login was cancelled. Please try again.
-		</p>
-	{/if}
+<AuthLayout>
+	<div class="auth">
+		<h1>Log in</h1>
+		{#if redirectTo?.includes("/rank")}
+			<p class="muted">
+				Log in to save your ranking. Don’t worry, it’s kept while you do.
+			</p>
+		{:else if redirectTo}
+			<p class="muted">Log in to continue.</p>
+		{/if}
+		{#if page.url.searchParams.has("confirmError")}
+			<p class="form-error">
+				That confirmation link didn’t work or has expired. Try logging in, or
+				sign up again.
+			</p>
+		{/if}
+		{#if page.url.searchParams.has("oauthError")}
+			<p class="form-error">
+				That didn’t work, or the login was cancelled. Please try again.
+			</p>
+		{/if}
 
-	<OAuthButtons providers={data.providers} {redirectTo} />
+		<OAuthButtons providers={data.providers} {redirectTo} />
 
-	<form
-		class="form"
-		method="POST"
-		{action}
-		onsubmit={() => (submitting = true)}
-	>
-		<div class="field">
-			<label for="email">Email</label>
-			<input
-				id="email"
-				name="email"
-				type="email"
-				autocomplete="username"
-				required
-				bind:value={email}
-			/>
-		</div>
-
-		<div class="field">
-			<div class="label-row">
-				<label for="password">Password</label>
-				<a class="small-link" href="/forgot-password">Forgot password?</a>
-			</div>
-			<input
-				id="password"
-				name="password"
-				type="password"
-				autocomplete="current-password"
-				required
-			/>
-		</div>
-
-		<Turnstile bind:this={turnstile} bind:token={captchaToken} />
-
-		<button
-			class="btn"
-			type="submit"
-			disabled={submitting || (captchaEnabled && !captchaToken)}
+		<form
+			class="form"
+			method="POST"
+			{action}
+			onsubmit={() => (submitting = true)}
 		>
-			{submitting ? "Logging in…" : "Log in"}
-		</button>
-		<p class="muted">
-			New here? <a href="/signup{action}">Create an account</a>
-		</p>
-	</form>
-</div>
+			<div class="field">
+				<label for="email">Email</label>
+				<input
+					id="email"
+					name="email"
+					type="email"
+					autocomplete="username"
+					required
+					bind:value={email}
+				/>
+			</div>
+
+			<div class="field">
+				<div class="label-row">
+					<label for="password">Password</label>
+					<a class="small-link" href="/forgot-password">Forgot password?</a>
+				</div>
+				<input
+					id="password"
+					name="password"
+					type="password"
+					autocomplete="current-password"
+					required
+				/>
+			</div>
+
+			<Turnstile bind:this={turnstile} bind:token={captchaToken} />
+
+			<button
+				class="btn"
+				type="submit"
+				disabled={submitting || (captchaEnabled && !captchaToken)}
+			>
+				{submitting ? "Logging in…" : "Log in"}
+			</button>
+			<p class="muted">
+				New here? <a href="/signup{action}">Create an account</a>
+			</p>
+		</form>
+	</div>
+</AuthLayout>
 
 <style>
 	.auth {

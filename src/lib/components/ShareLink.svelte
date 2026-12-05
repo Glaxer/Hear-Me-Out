@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Check from "@lucide/svelte/icons/check";
+	import Link from "@lucide/svelte/icons/link";
 	import { copyText } from "$lib/clipboard";
 	import { toast } from "$lib/toast.svelte";
 
@@ -46,7 +48,10 @@
 		onclick={copy}
 		aria-live="polite"
 	>
-		<span aria-hidden="true">{copied ? "✓" : "🔗"}</span>
+		{#if copied}<Check size={18} aria-hidden="true" />{:else}<Link
+				size={18}
+				aria-hidden="true"
+			/>{/if}
 		{copied ? "Copied!" : label}
 	</button>
 {/snippet}
@@ -88,8 +93,8 @@
 		min-width: 120px;
 	}
 	.copy.copied {
-		background: #2e9b57;
-		border-color: #2e9b57;
-		color: #fff;
+		background: var(--success);
+		border-color: var(--success);
+		color: #000;
 	}
 </style>

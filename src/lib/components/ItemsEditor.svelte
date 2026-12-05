@@ -1,4 +1,5 @@
 <script lang="ts">
+	import X from "@lucide/svelte/icons/x";
 	import { tick } from "svelte";
 	import { flip } from "svelte/animate";
 	import {
@@ -507,7 +508,8 @@
 							type="button"
 							class="icon-button remove"
 							onclick={() => removeItem(i)}
-							aria-label="Remove {item.label || `item ${i + 1}`}">✕</button
+							aria-label="Remove {item.label || `item ${i + 1}`}"
+							><X size={16} aria-hidden="true" /></button
 						>
 					</div>
 				</li>
@@ -530,9 +532,10 @@
 		justify-items: center;
 		gap: 6px;
 		padding: 28px 16px;
-		border: 2px dashed var(--line);
+		border: 2px dashed var(--surface-3);
 		border-radius: var(--radius);
-		background: var(--surface);
+		background: var(--surface-deep);
+		color: var(--ink-soft);
 		text-align: center;
 		cursor: pointer;
 		transition:
@@ -553,10 +556,7 @@
 		margin-bottom: 2px;
 		transition: transform 0.12s ease;
 	}
-	/* A little lift while files are held over the box */
-	.dropzone.dragging .drop-icon {
-		transform: translateY(-3px);
-	}
+
 	.progress {
 		width: min(260px, 80%);
 		height: 6px;
@@ -618,45 +618,41 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-		gap: 10px;
+		grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+		gap: 16px 14px;
+		padding-top: 6px;
 	}
 	.item-card {
 		position: relative;
 		display: grid;
-		gap: 6px;
-		padding: 8px;
-		border: 1px solid var(--line);
+		gap: 4px;
 		border-radius: var(--radius-small);
-		background: var(--surface);
 		animation: pop-in 0.18s ease-out;
 	}
-	/* Grip handle in the top-left corner, over the picture */
+	/* The item's number, as a badge on the picture's top-left corner; also the drag handle */
 	.grip {
 		position: absolute;
-		top: 12px;
-		left: 12px;
+		top: -6px;
+		left: -6px;
 		z-index: 2;
-		display: flex;
-		align-items: center;
-		gap: 4px;
-		padding: 4px 7px 4px 5px;
-		border: none;
+		display: grid;
+		place-items: center;
+		min-width: 24px;
+		height: 24px;
+		padding: 0 5px;
+		border: 2px solid var(--bg);
 		border-radius: 999px;
-		background: color-mix(in srgb, var(--surface) 88%, transparent);
+		background: var(--badge);
 		color: var(--ink);
 		font: inherit;
-		font-size: 0.75rem;
-		font-weight: 700;
+		font-size: 0.6875rem;
+		font-weight: 800;
 		line-height: 1;
 		cursor: grab;
 		touch-action: none; /* dragging with a finger moves the card, not the page */
-		box-shadow: var(--shadow);
 	}
 	.grip svg {
-		width: 9px;
-		height: 14px;
-		fill: currentColor;
+		display: none;
 	}
 	.grip:focus-visible {
 		outline: 3px solid var(--focus);
@@ -695,9 +691,8 @@
 	}
 	.item-card.dragging {
 		z-index: 3;
-		border-color: var(--ink);
 		box-shadow:
-			0 0 0 1px var(--ink),
+			0 0 0 3px var(--accent),
 			var(--shadow);
 	}
 	.item-card.dragging .grip {
@@ -706,9 +701,9 @@
 	.thumb {
 		position: relative;
 		aspect-ratio: 1;
-		border-radius: 6px;
+		border-radius: 8px;
 		overflow: hidden;
-		background: var(--surface-2);
+		background: var(--surface);
 		display: grid;
 		place-items: center;
 		cursor: pointer;
@@ -719,8 +714,12 @@
 		object-fit: cover;
 	}
 	.thumb-empty {
-		color: var(--ink-soft);
-		font-size: 0.8125rem;
+		color: var(--ink-faint);
+		font-size: 0.75rem;
+	}
+	.thumb:has(.thumb-empty) {
+		border: 2px dashed var(--surface-3);
+		background: none;
 	}
 	.thumb input {
 		position: absolute;
@@ -733,18 +732,39 @@
 		outline-offset: 2px;
 	}
 	.label-input {
-		padding: 6px 8px;
-		font-size: 0.875rem;
+		min-height: 32px;
+		padding: 4px 8px;
+		border-width: 1.5px;
+		border-radius: 6px;
+		font-size: 0.8125rem;
 	}
 	.card-actions {
 		display: flex;
-		justify-content: space-between;
 		align-items: center;
-		font-size: 0.8125rem;
-		min-height: 32px;
+		font-size: 0.75rem;
 	}
-	.remove {
-		margin-left: auto;
+	/* Remove the item: a round ✕ on the picture's top-right corner */
+	.card-actions .remove {
+		position: absolute;
+		top: -6px;
+		right: -6px;
+		z-index: 2;
+		width: 24px;
+		height: 24px;
+		border: 2px solid var(--bg);
+		border-radius: 50%;
+		background: var(--surface-3);
+		color: var(--ink);
+		font-size: 0.75rem;
+	}
+	.card-actions .remove:hover {
+		background: #4a4b52;
+	}
+	@media (max-width: 560px) {
+		.item-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 14px 12px;
+		}
 	}
 	.visually-hidden {
 		position: absolute;

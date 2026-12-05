@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		locals.supabase
 			.from("tier_lists")
 			.select(
-				"id, title, updated_at, profiles(username), templates!inner(title, visibility)"
+				"id, title, updated_at, profiles(username, avatar_path), templates!inner(title, visibility)"
 			)
 			.eq("visibility", "public")
 			.eq("templates.visibility", "public")

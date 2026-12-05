@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Trash2 from "@lucide/svelte/icons/trash-2";
 	/**
 	 * A "Are you sure?" popup in the site's own style, with big buttons. Unlike the browser's
 	 * confirm(), it doesn't freeze the page while it's open. Open it with `open()`.
@@ -52,7 +53,11 @@
 				onclick={() => {
 					close();
 					onconfirm();
-				}}>{confirmLabel}</button
+				}}
+				>{#if danger}<Trash2
+						size={17}
+						aria-hidden="true"
+					/>{/if}{confirmLabel}</button
 			>
 		</div>
 	</div>
@@ -62,32 +67,39 @@
 	.confirm-dialog {
 		width: min(420px, calc(100vw - 32px));
 		padding: 0;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
+		border: none;
+		border-radius: 20px;
 		background: var(--surface);
 		color: var(--ink);
 		box-shadow: var(--shadow);
 	}
 	.confirm-dialog::backdrop {
-		background: rgba(0, 0, 0, 0.55);
+		background: rgba(0, 0, 0, 0.6);
 	}
 	.inner {
 		display: grid;
 		gap: 10px;
-		padding: 20px;
+		padding: 24px;
 	}
 	h2,
 	p {
 		margin: 0;
 	}
 	h2 {
-		font-size: 1.25rem;
+		font-size: 1.5rem;
 	}
 	.buttons {
 		display: flex;
 		justify-content: flex-end;
-		gap: 10px;
+		gap: 8px;
 		margin-top: 8px;
-		flex-wrap: wrap;
+	}
+	@media (max-width: 560px) {
+		.inner {
+			padding: 14px 16px 24px;
+		}
+		.buttons .btn {
+			flex: 1;
+		}
 	}
 </style>
