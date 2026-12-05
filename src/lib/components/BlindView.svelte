@@ -6,18 +6,23 @@
 	/** A finished blind ranking: the top three on a podium, the rest below. */
 	let {
 		slots,
-		items
+		items,
+		itemHref
 	}: {
 		/** The ranking, #1 first. */
 		slots: (string | null)[];
 		items: TemplateItem[];
+		/** When given, each item links to its full-size view. */
+		itemHref?: (itemId: string) => string;
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
 	const podium = $derived(
 		slots.slice(0, 3).flatMap((id) => {
 			const item = id ? byId.get(id) : undefined;
-			return item ? [{ item }] : [];
+			return item
+				? [{ item, href: itemHref ? itemHref(item.id) : undefined }]
+				: [];
 		})
 	);
 	// Only a full top three goes on the podium; otherwise everything is listed
@@ -34,13 +39,22 @@
 				{@const item = id ? byId.get(id) : undefined}
 				{@const src = imageUrl(item?.image_path ?? null)}
 				<li>
-					<span class="pic">
-						{#if src}<img {src} alt="" loading="lazy" />{:else if item}<span
-								class="text">{item.label}</span
-							>{/if}
-						<span class="corner-badge number">{i + onPodium + 1}</span>
-					</span>
-					<strong>{item?.label ?? "—"}</strong>
+					<svelte:element
+						this={item && itemHref ? "a" : "div"}
+						href={item && itemHref ? itemHref(item.id) : undefined}
+						class="entry"
+						aria-label={item && itemHref
+							? `${item.label}: view full size`
+							: undefined}
+					>
+						<span class="pic">
+							{#if src}<img {src} alt="" loading="lazy" />{:else if item}<span
+									class="text">{item.label}</span
+								>{/if}
+							<span class="corner-badge number">{i + onPodium + 1}</span>
+						</span>
+						<strong>{item?.label ?? "—"}</strong>
+					</svelte:element>
 				</li>
 			{/each}
 		</ol>
@@ -69,10 +83,18 @@
 		background: var(--surface);
 	}
 	.rest li {
+		min-width: 0;
+	}
+	.entry {
 		display: flex;
 		align-items: center;
 		gap: 14px;
 		min-width: 0;
+		color: inherit;
+		text-decoration: none;
+	}
+	a.entry:hover strong {
+		text-decoration: underline;
 	}
 	.pic {
 		position: relative;

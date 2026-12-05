@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit";
 import { isUuid, loadTemplate, loadTierList } from "$lib/server/data";
 import { unrankedIds } from "$lib/tiers";
+import { champion, matches, roundName, type Slot } from "$lib/bracket";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -14,15 +15,45 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const item = items.find((i) => i.id === params.itemId);
 	if (!item) error(404, "This item isn’t in the template any more");
 
-	// Browse in the list's order: tier by tier, then the unranked items
-	const ranked = list.tiers.flatMap((t) => list.placements[t.id] ?? []);
-	const order = [
-		...ranked,
-		...unrankedIds(
-			items.map((i) => i.id),
-			list.placements
-		)
-	].filter((id) => items.some((i) => i.id === id));
+	const ids = items.map((i) => i.id);
+	const picks = (list.picks ?? []) as (string | null)[];
+	const seed = template.bracket_seed as Slot[] | null;
+	let order: string[];
+	/** Where the item ended up, for brackets and blind rankings ("#3", "Champion"). */
+	let place: string | null = null;
+	if (template.format === "blind") {
+		// Browse from #1 down
+		order = [
+			...picks.filter((id): id is string => !!id && ids.includes(id)),
+			...ids.filter((id) => !picks.includes(id))
+		];
+		const spot = picks.indexOf(params.itemId);
+		place = spot >= 0 ? `#${spot + 1}` : null;
+	} else if (template.format === "bracket" && seed) {
+		// Browse from the champion down to the first-round exits
+		const all = matches(seed, picks);
+		const winner = champion(picks);
+		const outIn = new Map<string, number>();
+		for (const m of all)
+			if (m.winner && !m.bye)
+				for (const id of [m.a, m.b])
+					if (id && id !== m.winner) outIn.set(id, m.round);
+		const reached = (id: string) =>
+			id === winner ? Infinity : (outIn.get(id) ?? -1);
+		order = [...ids].sort((x, y) => reached(y) - reached(x));
+		const round = outIn.get(params.itemId);
+		place =
+			params.itemId === winner
+				? "Champion"
+				: round !== undefined
+					? `Out in the ${roundName(seed.length, round).toLowerCase()}`
+					: null;
+	} else {
+		// Tier by tier, then the unranked items
+		const ranked = list.tiers.flatMap((t) => list.placements[t.id] ?? []);
+		order = [...ranked, ...unrankedIds(ids, list.placements)];
+	}
+	order = order.filter((id) => ids.includes(id));
 	const index = order.indexOf(item.id);
 	const tier =
 		list.tiers.find((t) => list.placements[t.id]?.includes(item.id)) ?? null;
@@ -40,6 +71,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		},
 		item,
 		tier,
+		place,
 		position: { index, total: order.length },
 		prevId: index > 0 ? order[index - 1] : null,
 		nextId: index < order.length - 1 ? order[index + 1] : null

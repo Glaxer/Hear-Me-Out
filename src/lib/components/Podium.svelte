@@ -6,7 +6,13 @@
 	let {
 		entries
 	}: {
-		entries: { item: TemplateItem; caption?: string; tag?: string }[];
+		entries: {
+			item: TemplateItem;
+			caption?: string;
+			tag?: string;
+			/** Makes the picture a link, e.g. to the full-size view. */
+			href?: string;
+		}[];
 	} = $props();
 
 	const STEPS = [1, 0.62, 0.42];
@@ -22,11 +28,18 @@
 		{@const src = imageUrl(entry.item.image_path)}
 		<li class:first={entry.place === 1} style:--step={entry.step}>
 			{#if entry.tag}<span class="tag">{entry.tag}</span>{/if}
-			<span class="pic">
+			<svelte:element
+				this={entry.href ? "a" : "span"}
+				href={entry.href}
+				class="pic"
+				aria-label={entry.href
+					? `${entry.item.label}: view full size`
+					: undefined}
+			>
 				{#if src}<img {src} alt="" />{:else}<span class="text"
 						>{entry.item.label}</span
 					>{/if}
-			</span>
+			</svelte:element>
 			<strong>{entry.item.label}</strong>
 			{#if entry.caption}<span class="caption">{entry.caption}</span>{/if}
 			<span class="step" aria-label="Number {entry.place}">{entry.place}</span>
@@ -69,6 +82,14 @@
 		background: var(--badge);
 		font-size: 0.75rem;
 		font-weight: 700;
+	}
+	a.pic {
+		color: inherit;
+		text-decoration: none;
+	}
+	a.pic:hover {
+		outline: 2px solid var(--surface-3);
+		outline-offset: 2px;
 	}
 	.first .pic {
 		box-shadow: 0 0 0 3px var(--accent);

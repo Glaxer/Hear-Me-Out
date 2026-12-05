@@ -75,6 +75,7 @@
 				}
 			: undefined
 	});
+	const itemHref = (itemId: string) => `/lists/${data.list.id}/items/${itemId}`;
 </script>
 
 <SocialMeta
@@ -168,22 +169,23 @@
 
 <div class="layout" class:wide={isBracket || isBlind}>
 	<div class="main">
+		<p class="muted tip">Click an item to see its picture in full size.</p>
 		{#if isBracket && data.template.bracket_seed}
 			<BracketView
 				seed={data.template.bracket_seed}
 				picks={data.list.picks ?? []}
 				items={data.items}
+				{itemHref}
 			/>
 		{:else if isBlind}
-			<BlindView slots={blindSlots} items={data.items} />
+			<BlindView slots={blindSlots} items={data.items} {itemHref} />
 		{:else}
-			<p class="muted tip">Click an item to see its picture in full size.</p>
 			<TierListView
 				tiers={data.list.tiers}
 				placements={data.list.placements}
 				items={data.items}
 				showUnranked
-				itemHref={(itemId) => `/lists/${data.list.id}/items/${itemId}`}
+				{itemHref}
 			/>
 		{/if}
 	</div>

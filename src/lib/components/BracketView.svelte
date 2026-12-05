@@ -22,7 +22,8 @@
 		items,
 		current = null,
 		onselect,
-		showChampion = true
+		showChampion = true,
+		itemHref
 	}: {
 		seed: Slot[];
 		picks: Picks;
@@ -32,6 +33,8 @@
 		onselect?: (index: number) => void;
 		/** Off where the champion is already shown next to the bracket. */
 		showChampion?: boolean;
+		/** When given (and matches can't be changed), each item links to its full-size view. */
+		itemHref?: (itemId: string) => string;
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
@@ -47,7 +50,14 @@
 
 {#snippet entrant(id: string | null, won: boolean, lost: boolean, bye: boolean)}
 	{@const item = id ? byId.get(id) : null}
-	<span class="entrant" class:won class:lost>
+	<svelte:element
+		this={item && itemHref && !onselect ? "a" : "span"}
+		href={item && itemHref && !onselect ? itemHref(item.id) : undefined}
+		class="entrant"
+		class:won
+		class:lost
+		class:linked={!!(item && itemHref && !onselect)}
+	>
 		{#if item}
 			{#if item.image_path}
 				<img src={imageUrl(item.image_path)} alt="" loading="lazy" />
@@ -56,7 +66,7 @@
 		{:else}
 			<span class="name muted">{bye ? "Bye" : "—"}</span>
 		{/if}
-	</span>
+	</svelte:element>
 {/snippet}
 
 <div class="bracket-scroll">
@@ -101,7 +111,13 @@
 			<section class="round champion-round" aria-label="Champion">
 				<h3>Champion</h3>
 				<div class="matches">
-					<div class="champion" class:empty={!winner}>
+					<svelte:element
+						this={winner && itemHref ? "a" : "div"}
+						href={winner && itemHref ? itemHref(winner) : undefined}
+						class="champion"
+						class:empty={!winner}
+						class:linked={!!(winner && itemHref)}
+					>
 						{#if winner && byId.get(winner)}
 							{@const item = byId.get(winner)!}
 							<span class="trophy" aria-hidden="true"><Trophy /></span>
@@ -112,7 +128,7 @@
 						{:else}
 							<span class="muted">Not decided yet</span>
 						{/if}
-					</div>
+					</svelte:element>
 				</div>
 			</section>
 		{/if}
@@ -200,6 +216,18 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	a.entrant,
+	a.champion {
+		color: inherit;
+		text-decoration: none;
+		transition: background 0.12s ease;
+	}
+	a.entrant:hover {
+		background: var(--surface-3);
+	}
+	a.champion:hover {
+		border-color: var(--surface-3);
 	}
 	.entrant.won {
 		font-weight: 700;
