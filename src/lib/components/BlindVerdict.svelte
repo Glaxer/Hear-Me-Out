@@ -18,7 +18,8 @@
 		slots,
 		items,
 		templateId,
-		loggedIn
+		loggedIn,
+		yourSlots = null
 	}: {
 		status: "locked" | "waiting" | "ready";
 		rows: BlindVerdictRow[];
@@ -28,7 +29,13 @@
 		items: TemplateItem[];
 		templateId: string;
 		loggedIn: boolean;
+		/** Your newest blind ranking, #1 first, to show where you put the podium items. */
+		yourSlots?: (string | null)[] | null;
 	} = $props();
+	const yourSpot = (itemId: string) => {
+		const i = yourSlots?.indexOf(itemId) ?? -1;
+		return i >= 0 ? `You: #${i + 1}` : undefined;
+	};
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
 	const top = $derived(rows.filter((r) => r.placed > 0).slice(0, slots));
@@ -78,7 +85,13 @@
 					entries={top.slice(0, 3).flatMap((row) => {
 						const item = byId.get(row.itemId);
 						return item
-							? [{ item, caption: `Avg. ${spot(row.averageSpot ?? 0)}` }]
+							? [
+									{
+										item,
+										caption: `Avg. ${spot(row.averageSpot ?? 0)}`,
+										tag: yourSpot(item.id)
+									}
+								]
 							: [];
 					})}
 				/>
