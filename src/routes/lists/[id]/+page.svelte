@@ -319,6 +319,17 @@
 				championItem,
 				"desk-only"
 			)}{/if}
+		{#if !isBracket && !isBlind}
+			<HotTakes
+				status={data.hotTakesState}
+				takes={data.hotTakes}
+				items={data.items}
+				whose={data.list.profiles?.username ?? "this person"}
+				isOwner={data.isOwner}
+				rankHref="/templates/{data.template.id}/rank"
+			/>
+		{/if}
+
 		<section class="from" aria-labelledby="from-title">
 			<span class="from-label" id="from-title">Ranked from</span>
 			<a class="from-link" href="/templates/{data.template.id}">
@@ -361,17 +372,6 @@
 						: "See all rankings"}</a
 			>
 		</section>
-
-		{#if !isBracket && !isBlind}
-			<HotTakes
-				status={data.hotTakesState}
-				takes={data.hotTakes}
-				items={data.items}
-				whose={data.list.profiles?.username ?? "this person"}
-				isOwner={data.isOwner}
-				rankHref="/templates/{data.template.id}/rank"
-			/>
-		{/if}
 	</aside>
 </div>
 
@@ -673,15 +673,6 @@
 		}
 		.bracket-card {
 			display: none;
-		}
-		/* Phones: hot takes first, the template card last */
-		.side {
-			display: flex;
-			flex-direction: column-reverse;
-		}
-		.layout.wide .side {
-			display: grid;
-			grid-template-columns: 1fr;
 		}
 	}
 </style>
