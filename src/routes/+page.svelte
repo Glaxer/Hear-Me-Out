@@ -78,9 +78,10 @@
 			<span class="format-foot">
 				<span>
 					<strong>Bracket</strong>
-					<span class="muted"
+					<span class="muted long"
 						>Pick winners match by match until one is left.</span
 					>
+					<span class="muted short">Winners, match by match.</span>
 				</span>
 				<span class="go"><ArrowRight size={18} strokeWidth={2.5} /></span>
 			</span>
@@ -90,7 +91,10 @@
 			<span class="format-foot">
 				<span>
 					<strong>Blind ranking</strong>
-					<span class="muted">Items come one at a time. No peeking ahead.</span>
+					<span class="muted long"
+						>Items come one at a time. No peeking ahead.</span
+					>
+					<span class="muted short">One at a time, no peeking.</span>
 				</span>
 				<span class="go"><ArrowRight size={18} strokeWidth={2.5} /></span>
 			</span>
@@ -99,13 +103,18 @@
 
 	<div class="more">
 		<a class="panel create" href="/templates/new">
-			<span>
+			<span class="long">
 				<strong>Want friends to rank the same thing?</strong>
 				<span class="muted"
 					>Make a template, share the link, compare everyone’s picks.</span
 				>
 			</span>
-			<span class="create-btn">Create a template</span>
+			<span class="short">
+				<strong>Create a template</strong>
+				<span class="muted">Share it and compare everyone’s picks.</span>
+			</span>
+			<span class="create-btn long">Create a template</span>
+			<span class="go short"><ArrowRight size={18} strokeWidth={2.5} /></span>
 		</a>
 		<form class="panel search" action="/templates" method="GET" role="search">
 			<label for="hero-search">Or find a template to rank</label>
@@ -313,8 +322,11 @@
 	.create:hover {
 		background: var(--surface-2);
 	}
-	.create > span:first-child {
+	.create > span:not(.go, .create-btn) {
 		display: grid;
+	}
+	.short {
+		display: none !important;
 	}
 	.create strong,
 	.search label {
@@ -521,12 +533,28 @@
 		.search-box input {
 			font-size: 1rem;
 		}
+		/* Phones get the short texts and a one-line "Create a template" row */
+		.long {
+			display: none !important;
+		}
+		.short {
+			display: grid !important;
+		}
+		.create .go {
+			width: 32px;
+			height: 32px;
+		}
 		.section {
 			margin-top: 36px;
 		}
+		/* One column of the four most popular, without the author */
 		.card-grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 8px;
+			grid-template-columns: 1fr;
+			gap: 16px;
+		}
+		.card-grid > :global(:nth-child(n + 5)),
+		.card-grid :global(.author) {
+			display: none;
 		}
 		.recent {
 			grid-template-columns: 1fr;

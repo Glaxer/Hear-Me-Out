@@ -523,7 +523,7 @@
 			<ItemsEditor bind:items max={maxItems} />
 		</div>
 
-		<div class="save-bar">
+		<div class="save-bar setup-bar">
 			<span class="muted"
 				>{items.length < 2
 					? "Add at least two items to rank them."
@@ -908,6 +908,18 @@
 		flex: 1 1 260px;
 	}
 	@media (max-width: 640px) {
+		/* One row: the text shrinks instead of pushing the button down */
+		.setup-bar {
+			flex-wrap: nowrap;
+		}
+		.setup-bar > span {
+			min-width: 0;
+			font-size: 0.875rem;
+		}
+		.setup-bar .btn {
+			flex: none;
+			white-space: nowrap;
+		}
 		.meta-fields {
 			grid-template-columns: 1fr;
 		}

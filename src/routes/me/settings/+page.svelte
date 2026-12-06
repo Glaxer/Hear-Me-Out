@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Check from "@lucide/svelte/icons/check";
+	import Plus from "@lucide/svelte/icons/plus";
 	import { toastFormError } from "$lib/formErrors.svelte";
 	import { toast } from "$lib/toast.svelte";
 	import { enhance } from "$app/forms";
@@ -101,6 +103,19 @@
 	);
 </script>
 
+<!-- Phones: a tick or a plus on each login tile, and a word under it -->
+{#snippet tileState(connected: boolean)}
+	<span class="tile-badge" class:on={connected} aria-hidden="true"
+		>{#if connected}<Check size={12} strokeWidth={3} />{:else}<Plus
+				size={12}
+				strokeWidth={3}
+			/>{/if}</span
+	>
+	<span class="tile-state" aria-hidden="true"
+		>{connected ? "Connected" : "Tap to connect"}</span
+	>
+{/snippet}
+
 <svelte:head><title>Settings · Hear Me Out</title></svelte:head>
 
 <p class="muted back"><a href="/me">← My page</a></p>
@@ -190,6 +205,7 @@
 				<ul class="logins">
 					<li class:connected={data.hasPassword}>
 						<ProviderIcon provider="email" />
+						{@render tileState(data.hasPassword)}
 						<span class="login-name">Email and password</span>
 						<span class="muted login-detail">
 							{data.hasPassword
@@ -200,6 +216,7 @@
 					{#each data.logins as login (login.provider)}
 						<li class:connected={login.connected}>
 							<ProviderIcon provider={login.provider} />
+							{@render tileState(login.connected)}
 							<span class="login-name">{NAMES[login.provider]}</span>
 							{#if login.connected}
 								<span class="muted login-detail"
@@ -251,6 +268,7 @@
 						</li>
 					{/each}
 				</ul>
+				<p class="muted tiles-hint">Tap a connected one to disconnect it.</p>
 			</div>
 		{/if}
 		<div class="sub">
@@ -474,6 +492,11 @@
 		align-items: center;
 		gap: 12px;
 	}
+	.tile-badge,
+	.tile-state,
+	.tiles-hint {
+		display: none;
+	}
 	.logins form {
 		margin: 0 0 0 auto;
 	}
@@ -563,6 +586,14 @@
 			justify-items: start;
 			align-items: center;
 		}
+		.avatar-row .row {
+			flex-direction: row;
+			align-items: center;
+			gap: 12px;
+		}
+		.avatar-row .link-button {
+			text-decoration: underline;
+		}
 		/* Phones: the login methods become tiles with just the logo */
 		.logins {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -589,8 +620,34 @@
 			clip-path: inset(50%);
 		}
 		.login-detail {
-			max-width: 100%;
+			display: none;
+		}
+		.tile-state {
+			display: block;
+			color: var(--ink-soft);
 			font-size: 0.75rem;
+		}
+		.tile-badge {
+			position: absolute;
+			top: 38px;
+			left: calc(50% + 8px);
+			display: grid;
+			place-items: center;
+			width: 20px;
+			height: 20px;
+			border-radius: 50%;
+			border: 2px solid var(--surface-deep);
+			background: var(--surface-3);
+			color: var(--ink);
+		}
+		.tile-badge.on {
+			background: var(--accent);
+			color: var(--accent-ink);
+		}
+		.tiles-hint {
+			display: block;
+			margin: 8px 0 0;
+			font-size: 0.875rem;
 		}
 		.logins form {
 			margin: 0;

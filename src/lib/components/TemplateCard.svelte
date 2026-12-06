@@ -28,11 +28,8 @@
 	const meta = $derived(
 		[
 			formatChip(template.format) ?? "Tier list",
-			`${template.list_count} ${template.format === "bracket" ? (template.list_count === 1 ? "bracket" : "brackets") : template.list_count === 1 ? "ranking" : "rankings"}`,
-			template.profiles?.username
-		]
-			.filter(Boolean)
-			.join(" · ")
+			`${template.list_count} ${template.format === "bracket" ? (template.list_count === 1 ? "bracket" : "brackets") : template.list_count === 1 ? "ranking" : "rankings"}`
+		].join(" · ")
 	);
 </script>
 
@@ -108,7 +105,11 @@
 			{/each}
 		</div>
 		<h3>{template.title}</h3>
-		<p class="meta">{meta}</p>
+		<p class="meta">
+			{meta}{#if template.profiles?.username}<span class="author"
+					>{" "}· {template.profiles.username}</span
+				>{/if}
+		</p>
 	</a>
 </div>
 

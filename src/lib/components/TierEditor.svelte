@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from "svelte";
 	import ItemTile from "./ItemTile.svelte";
+	import X from "@lucide/svelte/icons/x";
 	import { imageUrl } from "$lib/images";
 	import { imagePreview, type PreviewImage } from "$lib/imagePreview";
 	import TierControls from "./TierControls.svelte";
@@ -447,7 +448,9 @@
 			class="place-here"
 			onclick={() => selectedId && place(selectedId, zone)}
 		>
-			Place in {label}
+			<span class="place-long">Place in {label}</span><span class="place-short"
+				>Tap to place here</span
+			>
 		</button>
 	{/if}
 {/snippet}
@@ -478,6 +481,25 @@
 		>
 	</div>
 </div>
+
+<!-- Phones: what's selected stays in view while scrolling to a tier -->
+{#if selectedId}
+	{@const item = byId.get(selectedId)}
+	{#if item}
+		<div class="selected-banner" role="status">
+			{#if item.image_path}<img src={imageUrl(item.image_path)} alt="" />{/if}
+			<span
+				><strong>{item.label}</strong> selected. Tap a tier to place it.</span
+			>
+			<button
+				type="button"
+				class="icon-button"
+				aria-label="Cancel"
+				onclick={() => (selectedId = null)}><X size={16} /></button
+			>
+		</div>
+	{/if}
+{/if}
 
 {#if showTierSettings}
 	<div class="card tier-settings">
@@ -682,7 +704,53 @@
 		padding: 4px;
 	}
 
+	.selected-banner,
+	.place-short {
+		display: none;
+	}
 	@media (max-width: 560px) {
+		/* Floats over the page instead of taking room, so nothing jumps when it shows
+		   or hides (e.g. when a selected item gets picked up and dragged) */
+		.selected-banner {
+			position: fixed;
+			top: 72px;
+			left: 16px;
+			right: 16px;
+			z-index: 20;
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			box-shadow: var(--shadow);
+			padding: 10px 12px;
+			border: 2px solid var(--accent);
+			border-radius: var(--radius);
+			background: var(--surface);
+			font-size: 0.875rem;
+		}
+		.selected-banner img {
+			flex: none;
+			width: 40px;
+			height: 40px;
+			border-radius: var(--radius-small);
+			object-fit: cover;
+		}
+		.selected-banner span {
+			flex: 1;
+		}
+		/* The rest of the row is the tap target */
+		.place-here {
+			flex: 1 1 64px;
+			width: auto;
+			min-width: 64px;
+			text-align: start;
+			padding-inline: 10px;
+		}
+		.place-long {
+			display: none;
+		}
+		.place-short {
+			display: inline;
+		}
 		.tier-row {
 			grid-template-columns: 76px 1fr;
 			min-height: 72px;
@@ -691,7 +759,6 @@
 			min-height: 72px;
 		}
 		.place-here {
-			width: 64px;
 			height: 64px;
 		}
 	}
