@@ -298,4 +298,33 @@
 		gap: 8px;
 		flex-wrap: wrap;
 	}
+	/* Phones: the preview only as tall as the picture; the first action full width,
+	   the other two side by side */
+	@media (max-width: 560px) {
+		.preview {
+			height: auto;
+			max-height: 50vh;
+		}
+		.preview > :global(*) {
+			margin: 0;
+		}
+		.loading {
+			height: 240px;
+		}
+		.actions {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
+		.actions > :first-child,
+		.actions > :last-child:nth-child(2) {
+			grid-column: 1 / -1;
+		}
+		.actions .btn {
+			padding-inline: 12px;
+			white-space: nowrap;
+		}
+		.no-link {
+			margin: 0;
+		}
+	}
 </style>

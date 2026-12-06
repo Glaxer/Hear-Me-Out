@@ -222,6 +222,14 @@
 		gap: 12px 16px;
 		flex-wrap: wrap;
 	}
+	/* Phones: still there on top of the "whole bracket" screen */
+	:global(body:has(.bracket-screen)) .save-bar {
+		position: fixed;
+		inset: auto 0 0;
+		z-index: 51;
+		margin-inline: 0;
+		padding-inline: 16px;
+	}
 	.note {
 		margin: 0;
 		font-size: 0.875rem;

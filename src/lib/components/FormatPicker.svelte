@@ -5,21 +5,26 @@
 	export const FORMATS: {
 		value: TemplateFormat;
 		label: string;
+		/** Phones: the name on a small tile. */
+		short: string;
 		hint: string;
 	}[] = [
 		{
 			value: "tier_list",
 			label: "Tier list",
+			short: "Tier list",
 			hint: "Sort the items into tiers, from S to D."
 		},
 		{
 			value: "bracket",
 			label: "Tournament bracket",
+			short: "Bracket",
 			hint: "Items face off two at a time until one winner is left."
 		},
 		{
 			value: "blind",
 			label: "Blind ranking",
+			short: "Blind",
 			hint: `Items show up one at a time. Place each in a top ${MAX_BLIND_ITEMS} without knowing what’s next.`
 		}
 	];
@@ -83,12 +88,19 @@
 				{/if}
 			</span>
 			<span class="format-text">
-				<strong>{f.label}</strong>
-				<span class="muted">{f.hint}</span>
+				<strong
+					><span class="long">{f.label}</span><span class="short"
+						>{f.short}</span
+					></strong
+				>
+				<span class="muted hint">{f.hint}</span>
 			</span>
 		</label>
 	{/each}
 </div>
+<p class="muted chosen-hint">
+	{FORMATS.find((f) => f.value === value)?.hint}
+</p>
 
 <style>
 	.formats {
@@ -184,18 +196,29 @@
 		font-size: 0.8125rem;
 		line-height: 1.35;
 	}
+	.short,
+	.chosen-hint {
+		display: none;
+	}
+	/* Phones: three small tiles in a row, and the chosen format's hint under them */
 	@media (max-width: 560px) {
-		.formats {
-			grid-template-columns: 1fr;
-		}
-		/* Phones: each format is a row, with the drawing on the left */
 		.format-option {
-			flex-direction: row;
-			align-items: center;
+			padding: 6px 6px 10px;
 		}
-		.format-art {
-			flex: none;
-			width: 96px;
+		.format-text {
+			text-align: center;
+		}
+		.long,
+		.format-text .hint {
+			display: none;
+		}
+		.short {
+			display: inline;
+		}
+		.chosen-hint {
+			display: block;
+			margin: 8px 0 0;
+			font-size: 0.875rem;
 		}
 	}
 	.locked .format-option {

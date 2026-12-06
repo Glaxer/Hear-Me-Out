@@ -59,6 +59,7 @@
 			userId={data.user.id}
 			{initial}
 			submitLabel="Save template & start ranking"
+			submitShort="Create template"
 			kicker={source ? "Duplicate template" : "New template"}
 			back={source
 				? { href: `/templates/${source.id}`, label: source.title }
