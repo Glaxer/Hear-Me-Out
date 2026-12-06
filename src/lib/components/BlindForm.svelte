@@ -19,8 +19,10 @@
 		items,
 		shuffled,
 		blind = null,
-		title = "",
-		visibility = "public",
+		title = $bindable(""),
+		visibility = $bindable("public"),
+		id = undefined,
+		metaOutside = false,
 		submitLabel = "Save & get link",
 		draftKey = null,
 		guest = false,
@@ -34,6 +36,10 @@
 		blind?: BlindState | null;
 		title?: string;
 		visibility?: ListVisibility;
+		/** The form's id, for title and visibility fields placed outside it (form="…"). */
+		id?: string;
+		/** The page shows the title and visibility fields itself (bound to `title`, `visibility`). */
+		metaOutside?: boolean;
 		submitLabel?: string;
 		/** Template id: keeps an unsaved draft of this ranking in the browser. */
 		draftKey?: string | null;
@@ -51,9 +57,7 @@
 	let submitting = $state(false);
 	let formEl = $state<HTMLFormElement>();
 
-	// The form owns these after the first render
-	let currentTitle = $state(untrack(() => title));
-	let currentVisibility = $state<ListVisibility>(untrack(() => visibility));
+	// The form owns this after the first render
 	let ranking = $state.raw<BlindState | null>(untrack(() => blind));
 
 	const complete = $derived(!!ranking && isDone(ranking));
@@ -61,7 +65,7 @@
 		exportInfo && ranking
 			? {
 					...exportInfo,
-					title: currentTitle.trim() || exportInfo.templateTitle,
+					title: title.trim() || exportInfo.templateTitle,
 					tiers: [],
 					placements: {},
 					items,
@@ -75,8 +79,8 @@
 	let firstRun = true;
 	$effect(() => {
 		const draft = {
-			title: currentTitle,
-			visibility: currentVisibility,
+			title: title,
+			visibility: visibility,
 			tiers: [],
 			placements: {},
 			blind: ranking
@@ -95,6 +99,7 @@
 
 <form
 	method="POST"
+	{id}
 	bind:this={formEl}
 	use:enhance={({ cancel }) => {
 		if (!complete) {
@@ -124,31 +129,29 @@
 		value={JSON.stringify(ranking?.slots ?? [])}
 	/>
 
-	<div class="meta-fields">
-		<div class="field">
-			<label for="blind-title">Title</label>
-			<input
-				id="blind-title"
-				name="title"
-				type="text"
-				required
-				maxlength="100"
-				bind:value={currentTitle}
-			/>
+	{#if !metaOutside}
+		<div class="meta-fields">
+			<div class="field">
+				<label for="blind-title">Title</label>
+				<input
+					id="blind-title"
+					name="title"
+					type="text"
+					required
+					maxlength="100"
+					bind:value={title}
+				/>
+			</div>
+			<div class="field">
+				<label for="blind-visibility">Who can see it?</label>
+				<select id="blind-visibility" name="visibility" bind:value={visibility}>
+					{#each LIST_VISIBILITY as v (v.value)}<option value={v.value}
+							>{v.label}</option
+						>{/each}
+				</select>
+			</div>
 		</div>
-		<div class="field">
-			<label for="blind-visibility">Who can see it?</label>
-			<select
-				id="blind-visibility"
-				name="visibility"
-				bind:value={currentVisibility}
-			>
-				{#each LIST_VISIBILITY as v (v.value)}<option value={v.value}
-						>{v.label}</option
-					>{/each}
-			</select>
-		</div>
-	</div>
+	{/if}
 
 	<BlindEditor
 		{items}
