@@ -27,6 +27,10 @@
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
+	// A preview: the first three tiers that have something in them
+	const topTiers = $derived(
+		list.tiers.filter((t) => (list.placements[t.id] ?? []).length).slice(0, 3)
+	);
 	const winner = $derived(
 		bracket && list.picks ? byId.get(champion(list.picks) ?? "") : null
 	);
@@ -75,12 +79,7 @@
 		{/if}
 	</div>
 {:else}
-	<TierListView
-		tiers={list.tiers}
-		placements={list.placements}
-		{items}
-		compact
-	/>
+	<TierListView tiers={topTiers} placements={list.placements} {items} compact />
 {/if}
 
 <style>

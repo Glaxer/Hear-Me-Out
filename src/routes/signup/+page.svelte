@@ -36,6 +36,8 @@
 			</p>
 		{:else if redirectTo}
 			<p class="muted">Sign up to continue.</p>
+		{:else}
+			<p class="muted">Save your rankings and make templates.</p>
 		{/if}
 
 		{#if form?.checkEmail}
@@ -67,6 +69,7 @@
 						minlength="3"
 						maxlength="30"
 						pattern="[a-zA-Z0-9_]+"
+						placeholder="e.g. pizzalover"
 						bind:value={username}
 					/>
 					<small
@@ -81,6 +84,7 @@
 						name="email"
 						type="email"
 						autocomplete="username"
+						placeholder="you@example.com"
 						required
 						bind:value={email}
 					/>
@@ -106,7 +110,7 @@
 					type="submit"
 					disabled={submitting || (captchaEnabled && !captchaToken)}
 				>
-					{submitting ? "Creating account…" : "Sign up"}
+					{submitting ? "Creating account…" : "Create account"}
 				</button>
 				<p class="muted small">
 					By signing up (also with Google or Discord) you agree to us storing

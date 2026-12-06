@@ -417,110 +417,115 @@
 				<FormatPicker value={format} name="quick_format" onpick={setFormat} />
 			</fieldset>
 
-			{#if isBracket}
-				<fieldset class="field">
-					<legend class="field-label">Bracket</legend>
-					<div class="orders">
-						<label class="option">
-							<input
-								type="radio"
-								name="quick_order"
-								value="shuffled"
-								bind:group={bracketOrder}
-							/>
-							<span class="option-text"
-								><strong>Shuffle</strong>
-								<span class="muted"
-									>A random first round. With an uneven number of items, random
-									items skip the first round (a bye).</span
-								></span
-							>
-						</label>
-						<label class="option">
-							<input
-								type="radio"
-								name="quick_order"
-								value="ordered"
-								bind:group={bracketOrder}
-							/>
-							<span class="option-text"
-								><strong>In the order added</strong>
-								<span class="muted"
-									>Matches follow the list. The first items skip the first round
-									if needed, so put your favourites first.</span
-								></span
-							>
-						</label>
-					</div>
-					{#if items.length >= 2}
+			<!-- Wide screens: the items on the left, these options on the right -->
+			<div class="setup-options">
+				{#if isBracket}
+					<fieldset class="field">
+						<legend class="field-label">Bracket</legend>
+						<div class="orders">
+							<label class="option">
+								<input
+									type="radio"
+									name="quick_order"
+									value="shuffled"
+									bind:group={bracketOrder}
+								/>
+								<span class="option-text"
+									><strong>Shuffle</strong>
+									<span class="muted"
+										>A random first round. With an uneven number of items,
+										random items skip the first round (a bye).</span
+									></span
+								>
+							</label>
+							<label class="option">
+								<input
+									type="radio"
+									name="quick_order"
+									value="ordered"
+									bind:group={bracketOrder}
+								/>
+								<span class="option-text"
+									><strong>In the order added</strong>
+									<span class="muted"
+										>Matches follow the list. The first items skip the first
+										round if needed, so put your favourites first.</span
+									></span
+								>
+							</label>
+						</div>
+						{#if items.length >= 2}
+							<p class="muted bye-note">
+								{#if byes === 0}
+									{items.length} items: everyone plays in the first round.
+								{:else}
+									{items.length} items: {byes}
+									{byes === 1 ? "item skips" : "items skip"} the first round ({bracketOrder ===
+									"ordered"
+										? `the first ${byes === 1 ? "one" : byes} in the list`
+										: "picked at random"}).
+								{/if}
+							</p>
+						{/if}
+					</fieldset>
+				{:else if isBlind}
+					<fieldset class="field">
+						<legend class="field-label">Blind ranking</legend>
+						<div class="orders">
+							<label class="option">
+								<input
+									type="radio"
+									name="quick_order"
+									value="shuffled"
+									bind:group={bracketOrder}
+								/>
+								<span class="option-text"
+									><strong>Random order</strong>
+									<span class="muted"
+										>The items show up in a random order, so even you don’t know
+										what’s next.</span
+									></span
+								>
+							</label>
+							<label class="option">
+								<input
+									type="radio"
+									name="quick_order"
+									value="ordered"
+									bind:group={bracketOrder}
+								/>
+								<span class="option-text"
+									><strong>In the order added</strong>
+									<span class="muted"
+										>The items show up in the order of the list below.</span
+									></span
+								>
+							</label>
+						</div>
 						<p class="muted bye-note">
-							{#if byes === 0}
-								{items.length} items: everyone plays in the first round.
+							{#if items.length < MIN_BLIND_ITEMS}
+								Add {MIN_BLIND_ITEMS} to {MAX_BLIND_ITEMS} items. Every item gets
+								a spot.
+							{:else if items.length <= MAX_BLIND_ITEMS}
+								{items.length} items: a top {items.length}, every item gets a
+								spot.
 							{:else}
-								{items.length} items: {byes}
-								{byes === 1 ? "item skips" : "items skip"} the first round ({bracketOrder ===
-								"ordered"
-									? `the first ${byes === 1 ? "one" : byes} in the list`
-									: "picked at random"}).
+								A blind ranking can have at most {MAX_BLIND_ITEMS} items. Remove {items.length -
+									MAX_BLIND_ITEMS} to continue.
 							{/if}
 						</p>
-					{/if}
-				</fieldset>
-			{:else if isBlind}
-				<fieldset class="field">
-					<legend class="field-label">Blind ranking</legend>
-					<div class="orders">
-						<label class="option">
-							<input
-								type="radio"
-								name="quick_order"
-								value="shuffled"
-								bind:group={bracketOrder}
-							/>
-							<span class="option-text"
-								><strong>Random order</strong>
-								<span class="muted"
-									>The items show up in a random order, so even you don’t know
-									what’s next.</span
-								></span
-							>
-						</label>
-						<label class="option">
-							<input
-								type="radio"
-								name="quick_order"
-								value="ordered"
-								bind:group={bracketOrder}
-							/>
-							<span class="option-text"
-								><strong>In the order added</strong>
-								<span class="muted"
-									>The items show up in the order of the list below.</span
-								></span
-							>
-						</label>
-					</div>
-					<p class="muted bye-note">
-						{#if items.length < MIN_BLIND_ITEMS}
-							Add {MIN_BLIND_ITEMS} to {MAX_BLIND_ITEMS} items. Every item gets a
-							spot.
-						{:else if items.length <= MAX_BLIND_ITEMS}
-							{items.length} items: a top {items.length}, every item gets a
-							spot.
-						{:else}
-							A blind ranking can have at most {MAX_BLIND_ITEMS} items. Remove {items.length -
-								MAX_BLIND_ITEMS} to continue.
-						{/if}
-					</p>
-				</fieldset>
-			{:else}
-				<TierFold
-					bind:tiers
-					hint="Rename, recolour or reorder them. You can still change them while ranking."
-				/>
-			{/if}
+					</fieldset>
+				{:else}
+					<TierFold
+						bind:tiers
+						hint="Rename, recolour or reorder them. You can still change them while ranking."
+					/>
+				{/if}
+			</div>
 
-			<ItemsEditor bind:items max={maxItems} />
+			<div class="setup-items">
+				<ItemsEditor bind:items max={maxItems} />
+			</div>
 		</div>
 
 		<div class="save-bar setup-bar">
@@ -862,6 +867,24 @@
 	.setup {
 		display: grid;
 		gap: 20px;
+	}
+	@media (min-width: 861px) {
+		.setup {
+			grid-template-columns: minmax(0, 1fr) 340px;
+			column-gap: 24px;
+			align-items: start;
+		}
+		.setup > fieldset:first-child {
+			grid-column: 1 / -1;
+		}
+		.setup-items {
+			grid-column: 1;
+			grid-row: 2;
+		}
+		.setup-options {
+			grid-column: 2;
+			grid-row: 2;
+		}
 	}
 	fieldset {
 		border: none;

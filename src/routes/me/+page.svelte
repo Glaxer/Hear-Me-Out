@@ -11,6 +11,9 @@
 
 	let { data }: { data: PageData } = $props();
 
+	const TEMPLATES_SHOWN = 3;
+	let allTemplates = $state(false);
+
 	const plural = (n: number, one: string, many: string) =>
 		`${n} ${n === 1 ? one : many}`;
 </script>
@@ -112,9 +115,20 @@
 		<section class="panel" aria-labelledby="templates-title">
 			<div class="panel-head">
 				<h2 id="templates-title">My templates</h2>
+				{#if data.templates.length > TEMPLATES_SHOWN}<button
+						type="button"
+						class="link-button see-all"
+						aria-expanded={allTemplates}
+						onclick={() => (allTemplates = !allTemplates)}
+						>{allTemplates ? "Show fewer" : "See all"}</button
+					>{/if}
 			</div>
 			{#if data.templates.length}
-				{@render templateRows(data.templates)}
+				{@render templateRows(
+					allTemplates
+						? data.templates
+						: data.templates.slice(0, TEMPLATES_SHOWN)
+				)}
 			{:else}
 				<p class="muted small">No templates yet.</p>
 			{/if}
@@ -234,7 +248,8 @@
 		font-weight: 700;
 		letter-spacing: 0;
 	}
-	.panel-head a {
+	.panel-head a,
+	.panel-head .see-all {
 		color: var(--ink-soft);
 		font-size: 0.875rem;
 		font-weight: 600;

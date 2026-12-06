@@ -212,10 +212,14 @@
 		object-fit: cover;
 		background: var(--surface-2);
 	}
+	/* Long names get a second line before they're cut off */
 	.name {
+		display: -webkit-box;
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
 	}
 	a.entrant,
 	a.champion {

@@ -439,9 +439,9 @@
 		align-items: stretch;
 		gap: 12px;
 		width: 100%;
-		/* As big as possible while both portrait cards still fit on the screen:
-		   card height ≈ 1.5 × card width, leaving room for the heading above */
-		max-width: min(760px, calc((100svh - 300px) * 1.33 + 60px));
+		/* As big as possible while both square cards still fit on the screen:
+		   card height ≈ card width, leaving room for the heading above */
+		max-width: min(760px, calc((100svh - 300px) * 2 + 60px));
 		min-width: min(100%, 300px);
 		margin: 0 auto;
 	}
@@ -481,12 +481,12 @@
 	.pick-card.faded {
 		opacity: 0.4;
 	}
-	/* Portrait, like a poster or cover (2:3); other shapes are shown whole */
+	/* Square; other shapes are shown whole */
 	.pick-img {
 		position: relative;
 		display: grid;
 		place-items: center;
-		aspect-ratio: 2 / 3;
+		aspect-ratio: 1;
 		border-radius: var(--radius-small);
 		background: var(--surface-2);
 		overflow: hidden;
@@ -520,7 +520,8 @@
 	.pick-label {
 		font-weight: 700;
 		line-height: 1.25;
-		text-align: center;
+		text-align: start;
+		padding-inline: 4px;
 		overflow-wrap: anywhere;
 	}
 	.hint {
@@ -591,8 +592,8 @@
 	.winner-pic {
 		display: grid;
 		place-items: center;
-		width: min(200px, 60vw);
-		aspect-ratio: 2 / 3;
+		width: min(220px, 60vw);
+		aspect-ratio: 1;
 		border-radius: var(--radius);
 		background: var(--surface-2);
 		box-shadow: 0 0 0 3px var(--accent);

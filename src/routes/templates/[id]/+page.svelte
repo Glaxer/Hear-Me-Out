@@ -220,9 +220,10 @@
 						<ConfirmDialog
 							bind:this={deleteDialog}
 							title="Delete this template?"
-							message="Every {formatNoun(
+							message="“{data.template
+								.title}” is deleted for good, with every {formatNoun(
 								data.template.format
-							)} made from it is deleted too. This can’t be undone."
+							)} made from it."
 							confirmLabel="Delete template"
 							cancelLabel="Keep it"
 							danger

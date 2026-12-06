@@ -165,7 +165,7 @@
 				<ConfirmDialog
 					bind:this={deleteDialog}
 					title="Delete this {listNoun}?"
-					message="This can’t be undone."
+					message="“{data.list.title}” is deleted for good."
 					confirmLabel="Delete"
 					cancelLabel="Keep it"
 					danger
@@ -335,7 +335,16 @@
 					{/each}
 				</span>
 				<strong>{data.template.title}</strong>
-				<span class="muted small">{data.items.length} items</span>
+				<span class="muted small"
+					>{data.items.length} items · {data.template.list_count}
+					{isBracket
+						? data.template.list_count === 1
+							? "bracket"
+							: "brackets"
+						: data.template.list_count === 1
+							? "ranking"
+							: "rankings"}</span
+				>
 			</a>
 			<a class="btn" href="/templates/{data.template.id}/rank"
 				>{isBracket

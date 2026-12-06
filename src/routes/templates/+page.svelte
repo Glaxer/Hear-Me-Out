@@ -53,12 +53,16 @@
 		<div class:chips={asChips} class:links={!asChips}>
 			<a
 				href={filterHref({ category: "" })}
-				aria-current={!data.filters.category ? "true" : undefined}>All</a
+				aria-current={!data.filters.category ? "true" : undefined}
+				>All{#if !asChips}<span class="count">{data.allCount}</span>{/if}</a
 			>
 			{#each CATEGORIES as c (c)}
 				<a
 					href={filterHref({ category: c })}
-					aria-current={data.filters.category === c ? "true" : undefined}>{c}</a
+					aria-current={data.filters.category === c ? "true" : undefined}
+					>{c}{#if !asChips}<span class="count"
+							>{data.categoryCounts[c] ?? 0}</span
+						>{/if}</a
 				>
 			{/each}
 		</div>
@@ -280,6 +284,12 @@
 	.links a:hover {
 		background: var(--surface);
 		color: var(--ink);
+	}
+	.links .count {
+		margin-left: auto;
+		color: var(--ink-faint);
+		font-size: 0.8125rem;
+		font-variant-numeric: tabular-nums;
 	}
 	.links a[aria-current] {
 		background: var(--surface);
