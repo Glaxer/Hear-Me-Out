@@ -639,15 +639,21 @@
 		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 		gap: 16px;
 	}
+	/* A border on hover shows the whole card opens the ranking */
 	.list-card {
 		display: grid;
 		gap: 10px;
 		text-decoration: none;
 		align-content: start;
-		transition: border-color 0.12s ease;
+		border: 2px solid transparent;
+		transition:
+			border-color 0.12s ease,
+			background-color 0.12s ease;
 	}
-	.list-card:hover {
-		border-color: var(--ink-soft);
+	.list-card:hover,
+	.list-card:focus-visible {
+		border-color: var(--accent);
+		background: var(--surface-2);
 	}
 	.blur-note {
 		margin: 0 0 12px;
