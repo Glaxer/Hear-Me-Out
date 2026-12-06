@@ -374,6 +374,18 @@
 		line-height: 16px;
 		text-align: center;
 	}
+	/* Wide screens: an empty spot is a dashed row as wide as a filled one */
+	@media (min-width: 641px) {
+		.slot.empty {
+			flex: 1;
+			min-width: calc(var(--slot-h) * 1.25 + 210px);
+			justify-content: start;
+			padding-inline: 14px;
+		}
+		.slot.empty + .slot-label {
+			display: none;
+		}
+	}
 	.slots li.just .slot {
 		box-shadow: 0 0 0 2px var(--accent);
 	}

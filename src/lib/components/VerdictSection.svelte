@@ -173,88 +173,94 @@
 			Every item placed by its average across all rankings. Click one to see how
 			people voted.
 		</p>
-		<TierListView
-			tiers={verdict.tiers}
-			placements={verdict.placements}
-			{items}
-			showUnranked={false}
-			itemTooltip={tooltipFor}
-			onItemSelect={select}
-			{selectedId}
-		/>
+		<!-- Wide screens: "Most divisive" beside the verdict -->
+		<div class="verdict-body" class:with-side={verdict.divisive.length > 0}>
+			<div class="verdict-main">
+				<TierListView
+					tiers={verdict.tiers}
+					placements={verdict.placements}
+					{items}
+					showUnranked={false}
+					itemTooltip={tooltipFor}
+					onItemSelect={select}
+					{selectedId}
+				/>
 
-		{#if selected?.item}
-			{@const avgTier = tierOf(selected.stats.tierIndex)}
-			<div class="card detail" bind:this={detailEl}>
-				<div class="detail-media">
-					{#if imageUrl(selected.item.full_image_path ?? selected.item.image_path)}
-						<img
-							src={imageUrl(
-								selected.item.full_image_path ?? selected.item.image_path
-							)}
-							alt={selected.item.label}
-						/>
-					{:else}
-						<div class="item-tile big"><ItemTile item={selected.item} /></div>
-					{/if}
-				</div>
-				<div class="detail-body">
-					<div class="detail-head">
-						<h3>{selected.item.label}</h3>
-						<button
-							type="button"
-							class="icon-button"
-							onclick={() => (selectedId = null)}
-							aria-label="Close"><X size={16} aria-hidden="true" /></button
-						>
-					</div>
-					<p class="avg">
-						<span
-							class="badge"
-							style:background={avgTier.color}
-							style:color={textOn(avgTier.color)}>{avgTier.label}</span
-						>
-						on average, from {selected.stats.votes}
-						{selected.stats.votes === 1 ? "vote" : "votes"}
-					</p>
-					<VoteBars
-						tiers={verdict.tiers}
-						distribution={selected.stats.distribution}
-					/>
-				</div>
-			</div>
-		{/if}
-
-		{#if verdict.divisive.length}
-			<div class="card divisive">
-				<h3>🔥 Most divisive</h3>
-				<p class="muted">The items people disagree about most.</p>
-				<ul>
-					{#each verdict.divisive as id (id)}
-						{@const item = byId.get(id)}
-						{#if item}
-							<li>
+				{#if selected?.item}
+					{@const avgTier = tierOf(selected.stats.tierIndex)}
+					<div class="card detail" bind:this={detailEl}>
+						<div class="detail-media">
+							{#if imageUrl(selected.item.full_image_path ?? selected.item.image_path)}
+								<img
+									src={imageUrl(
+										selected.item.full_image_path ?? selected.item.image_path
+									)}
+									alt={selected.item.label}
+								/>
+							{:else}
+								<div class="item-tile big">
+									<ItemTile item={selected.item} />
+								</div>
+							{/if}
+						</div>
+						<div class="detail-body">
+							<div class="detail-head">
+								<h3>{selected.item.label}</h3>
 								<button
 									type="button"
-									class="divisive-row"
-									onclick={() => select(id)}
+									class="icon-button"
+									onclick={() => (selectedId = null)}
+									aria-label="Close"><X size={16} aria-hidden="true" /></button
 								>
-									<span class="item-tile small"><ItemTile {item} /></span>
-									<span class="divisive-text">
-										<strong>{item.label}</strong>
-										<span class="muted">{splitSummary(id)}</span>
-										<StackedVotes
-											tiers={verdict.tiers}
-											distribution={verdict.stats[id].distribution}
-										/>
-									</span>
-								</button>
-							</li>
-						{/if}
-					{/each}
-				</ul>
+							</div>
+							<p class="avg">
+								<span
+									class="badge"
+									style:background={avgTier.color}
+									style:color={textOn(avgTier.color)}>{avgTier.label}</span
+								>
+								on average, from {selected.stats.votes}
+								{selected.stats.votes === 1 ? "vote" : "votes"}
+							</p>
+							<VoteBars
+								tiers={verdict.tiers}
+								distribution={selected.stats.distribution}
+							/>
+						</div>
+					</div>
+				{/if}
 			</div>
-		{/if}
+			{#if verdict.divisive.length}
+				<div class="card divisive">
+					<h3>🔥 Most divisive</h3>
+					<p class="muted">The items people disagree about most.</p>
+					<ul>
+						{#each verdict.divisive as id (id)}
+							{@const item = byId.get(id)}
+							{#if item}
+								<li>
+									<button
+										type="button"
+										class="divisive-row"
+										onclick={() => select(id)}
+									>
+										<span class="item-tile small"><ItemTile {item} /></span>
+										<span class="divisive-text">
+											<strong>{item.label}</strong>
+											<span class="muted">{splitSummary(id)}</span>
+											<StackedVotes
+												tiers={verdict.tiers}
+												distribution={verdict.stats[id].distribution}
+											/>
+										</span>
+									</button>
+								</li>
+							{/if}
+						{/each}
+					</ul>
+				</div>
+			{/if}
+		</div>
 	{/if}
 </section>
 
@@ -381,9 +387,23 @@
 		text-align: center;
 	}
 
+	.verdict-body.with-side {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 340px;
+		gap: 16px;
+		align-items: start;
+	}
+	.verdict-main {
+		min-width: 0;
+	}
+	@media (max-width: 900px) {
+		.verdict-body.with-side {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
 	/* Most divisive */
 	.divisive {
-		margin-top: 16px;
+		margin: 0;
 	}
 	.divisive > p {
 		margin: 0 0 10px;

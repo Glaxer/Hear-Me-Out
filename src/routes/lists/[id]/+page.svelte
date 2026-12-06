@@ -165,7 +165,7 @@
 				<ConfirmDialog
 					bind:this={deleteDialog}
 					title="Delete this {listNoun}?"
-					message="This can’t be undone."
+					message="“{data.list.title}” is deleted for good."
 					confirmLabel="Delete"
 					cancelLabel="Keep it"
 					danger
@@ -241,7 +241,6 @@
 
 <div class="layout" class:wide={isBlind}>
 	<div class="main">
-		<p class="muted tip">Click an item to see its picture in full size.</p>
 		{#if isBracket && data.template.bracket_seed}
 			<!-- Like the finished bracket: the bracket here, the champion beside it
 			     (on phones above it) -->
@@ -312,6 +311,8 @@
 				{itemHref}
 			/>
 		{/if}
+		<!-- Under the board, so the main column and the side column start level -->
+		<p class="muted tip">Click an item to see its picture in full size.</p>
 	</div>
 
 	<aside class="side">
@@ -319,6 +320,17 @@
 				championItem,
 				"desk-only"
 			)}{/if}
+		{#if !isBracket && !isBlind}
+			<HotTakes
+				status={data.hotTakesState}
+				takes={data.hotTakes}
+				items={data.items}
+				whose={data.list.profiles?.username ?? "this person"}
+				isOwner={data.isOwner}
+				rankHref="/templates/{data.template.id}/rank"
+			/>
+		{/if}
+
 		<section class="from" aria-labelledby="from-title">
 			<span class="from-label" id="from-title">Ranked from</span>
 			<a class="from-link" href="/templates/{data.template.id}">
@@ -335,7 +347,16 @@
 					{/each}
 				</span>
 				<strong>{data.template.title}</strong>
-				<span class="muted small">{data.items.length} items</span>
+				<span class="muted small"
+					>{data.items.length} items · {data.template.list_count}
+					{isBracket
+						? data.template.list_count === 1
+							? "bracket"
+							: "brackets"
+						: data.template.list_count === 1
+							? "ranking"
+							: "rankings"}</span
+				>
 			</a>
 			<a class="btn" href="/templates/{data.template.id}/rank"
 				>{isBracket
@@ -352,17 +373,6 @@
 						: "See all rankings"}</a
 			>
 		</section>
-
-		{#if !isBracket && !isBlind}
-			<HotTakes
-				status={data.hotTakesState}
-				takes={data.hotTakes}
-				items={data.items}
-				whose={data.list.profiles?.username ?? "this person"}
-				isOwner={data.isOwner}
-				rankHref="/templates/{data.template.id}/rank"
-			/>
-		{/if}
 	</aside>
 </div>
 
@@ -397,7 +407,7 @@
 		font-size: 0.875rem;
 	}
 	.tip {
-		margin: 0 0 8px;
+		margin: 8px 0 0;
 		font-size: 0.875rem;
 	}
 	.layout {
@@ -664,15 +674,6 @@
 		}
 		.bracket-card {
 			display: none;
-		}
-		/* Phones: hot takes first, the template card last */
-		.side {
-			display: flex;
-			flex-direction: column-reverse;
-		}
-		.layout.wide .side {
-			display: grid;
-			grid-template-columns: 1fr;
 		}
 	}
 </style>

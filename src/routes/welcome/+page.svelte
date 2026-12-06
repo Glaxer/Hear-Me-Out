@@ -47,6 +47,7 @@
 					minlength="3"
 					maxlength="30"
 					pattern="[a-zA-Z0-9_]+"
+					placeholder="e.g. pizzalover"
 					value={form?.username ?? data.suggestion}
 				/>
 				<small>Letters, numbers and underscores.</small>

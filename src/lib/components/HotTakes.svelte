@@ -96,7 +96,7 @@
 
 <style>
 	.hot {
-		margin-top: 24px;
+		margin: 0;
 		padding: 14px 16px;
 	}
 	.hot h2 {

@@ -13,6 +13,8 @@
 		["var(--tier-d)", 1]
 	];
 	const LABELS = ["S", "A", "B", "C", "D"];
+	// Stand-ins for item pictures: soft colours, so the board reads as a filled-in tier list
+	const HUES = [12, 198, 145, 38, 265, 330, 172, 90, 220, 300, 55, 20, 240];
 </script>
 
 <div class="auth-layout">
@@ -27,7 +29,10 @@
 			{#each rows as [color, n], r (r)}
 				<span class="row">
 					<span class="label" style:background={color}>{LABELS[r]}</span>
-					{#each Array(n) as _, i (i)}<span class="tile"></span>{/each}
+					{#each Array(n) as _, i (i)}<span
+							class="tile"
+							style:--h={HUES[(r * 4 + i) % HUES.length]}
+						></span>{/each}
 				</span>
 			{/each}
 		</span>
@@ -87,7 +92,13 @@
 		font-size: 1.375rem;
 	}
 	.tile {
-		background: var(--badge);
+		background:
+			radial-gradient(
+				circle at 30% 30%,
+				hsl(var(--h) 70% 72%) 0 18%,
+				transparent 19%
+			),
+			linear-gradient(145deg, hsl(var(--h) 45% 46%), hsl(var(--h) 50% 30%));
 	}
 	.form-side {
 		display: grid;

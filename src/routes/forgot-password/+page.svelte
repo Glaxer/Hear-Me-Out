@@ -48,6 +48,7 @@
 						name="email"
 						type="email"
 						autocomplete="username"
+						placeholder="you@example.com"
 						required
 						bind:value={email}
 					/>

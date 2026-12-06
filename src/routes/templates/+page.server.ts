@@ -54,7 +54,17 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					.order("created_at", { ascending: false });
 
 	const from = (page - 1) * PAGE_SIZE;
-	const { data, count } = await query.range(from, from + PAGE_SIZE - 1);
+	const [{ data, count }, { data: categoryRows }] = await Promise.all([
+		query.range(from, from + PAGE_SIZE - 1),
+		// For the counts next to each category
+		locals.supabase
+			.from("templates")
+			.select("category")
+			.eq("visibility", "public")
+	]);
+	const categoryCounts: Record<string, number> = {};
+	for (const { category } of categoryRows ?? [])
+		categoryCounts[category] = (categoryCounts[category] ?? 0) + 1;
 	const templates = (data ?? []) as unknown as TemplateCardRow[];
 
 	return {
@@ -65,6 +75,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			templates.map((t) => t.id)
 		),
 		total: count ?? 0,
+		categoryCounts,
+		allCount: categoryRows?.length ?? 0,
 		page,
 		pageCount: Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE)),
 		filters: { q, category, sort, favorites }

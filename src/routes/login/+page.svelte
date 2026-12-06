@@ -33,6 +33,8 @@
 			</p>
 		{:else if redirectTo}
 			<p class="muted">Log in to continue.</p>
+		{:else}
+			<p class="muted">Welcome back.</p>
 		{/if}
 		{#if page.url.searchParams.has("confirmError")}
 			<p class="form-error">
@@ -61,6 +63,7 @@
 					name="email"
 					type="email"
 					autocomplete="username"
+					placeholder="you@example.com"
 					required
 					bind:value={email}
 				/>
