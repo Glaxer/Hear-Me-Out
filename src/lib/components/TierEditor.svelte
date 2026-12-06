@@ -709,14 +709,18 @@
 		display: none;
 	}
 	@media (max-width: 560px) {
+		/* Floats over the page instead of taking room, so nothing jumps when it shows
+		   or hides (e.g. when a selected item gets picked up and dragged) */
 		.selected-banner {
-			position: sticky;
+			position: fixed;
 			top: 72px;
-			z-index: 6;
+			left: 16px;
+			right: 16px;
+			z-index: 20;
 			display: flex;
 			align-items: center;
 			gap: 10px;
-			margin-bottom: 12px;
+			box-shadow: var(--shadow);
 			padding: 10px 12px;
 			border: 2px solid var(--accent);
 			border-radius: var(--radius);
@@ -732,9 +736,6 @@
 		}
 		.selected-banner span {
 			flex: 1;
-		}
-		.toolbar:has(+ .selected-banner) .hint {
-			display: none;
 		}
 		/* The rest of the row is the tap target */
 		.place-here {
