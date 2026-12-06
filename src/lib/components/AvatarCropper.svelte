@@ -1,4 +1,5 @@
 <script lang="ts">
+	import X from "@lucide/svelte/icons/x";
 	import {
 		loadAvatarSource,
 		renderAvatar,
@@ -175,7 +176,9 @@
 	onclick={(e) => e.target === dialog && close()}
 >
 	<div class="inner">
-		<h2 id="crop-title">Position your picture</h2>
+		<div class="head">
+			<h2 id="crop-title">Position your picture</h2>
+		</div>
 		<p class="muted">Drag to move it. Zoom with the slider.</p>
 		<!-- A drag surface with its own keyboard controls; Svelte doesn't count role="application" as interactive -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -229,6 +232,13 @@
 				>{saving ? "Saving…" : "Save picture"}</button
 			>
 		</div>
+		<!-- Last in the tab order, so opening the dialog focuses the picture, not this -->
+		<button
+			type="button"
+			class="icon-button close"
+			onclick={close}
+			aria-label="Close"><X size={16} aria-hidden="true" /></button
+		>
 	</div>
 </dialog>
 
@@ -246,6 +256,7 @@
 		background: rgba(0, 0, 0, 0.6);
 	}
 	.inner {
+		position: relative;
 		display: grid;
 		gap: 12px;
 		padding: 20px;
@@ -301,11 +312,34 @@
 	}
 	.zoom input {
 		flex: 1;
+		min-height: 0;
+		padding: 0;
+		border: none;
+		background: none;
+		accent-color: var(--accent);
+	}
+	.head {
+		padding-right: 44px;
+	}
+	.head h2 {
+		margin: 0;
+	}
+	.close {
+		position: absolute;
+		top: 16px;
+		right: 16px;
 	}
 	.buttons {
 		display: flex;
 		justify-content: flex-end;
 		gap: 10px;
 		flex-wrap: wrap;
+	}
+	/* Phones: the two buttons share the width */
+	@media (max-width: 560px) {
+		.buttons {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
 	}
 </style>

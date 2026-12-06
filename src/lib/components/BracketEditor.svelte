@@ -129,6 +129,8 @@
 	// Phones: your bracket opens as its own screen; the back button closes it
 	const screenOpen = $derived(!!page.state.bracketScreen);
 	function openScreen() {
+		// Finished: read it from the first round; otherwise the round being picked
+		if (winner) panelRound = 0;
 		pushState("", { bracketScreen: true });
 	}
 	function pickFromScreen(index: number) {
@@ -195,6 +197,8 @@
 		</p>
 		<div
 			class="progress"
+			class:segmented={total > 1 && total <= 15}
+			style:--segs={total}
 			role="progressbar"
 			aria-valuemin={0}
 			aria-valuemax={total}
@@ -479,6 +483,7 @@
 	}
 	/* Portrait, like a poster or cover (2:3); other shapes are shown whole */
 	.pick-img {
+		position: relative;
 		display: grid;
 		place-items: center;
 		aspect-ratio: 2 / 3;
@@ -487,6 +492,8 @@
 		overflow: hidden;
 	}
 	.pick-img img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: contain;
@@ -649,7 +656,8 @@
 		inset: 0;
 		z-index: 50;
 		overflow-y: auto;
-		padding: 20px 0 40px;
+		/* Room for the save bar, which stays on top of this screen */
+		padding: 20px 0 120px;
 		background: var(--bg);
 	}
 	.bracket-screen .back {
@@ -700,13 +708,33 @@
 			display: inline-flex;
 		}
 	}
-	/* Phones: smaller gaps so the two cards stay as big as possible */
+	/* Phones: the two cards stacked, with wide pictures, and one progress piece per match */
 	@media (max-width: 560px) {
 		.round-label .word {
 			display: none;
 		}
+		.progress.segmented {
+			mask: repeating-linear-gradient(
+				to right,
+				#000 0 calc(100% / var(--segs) - 4px),
+				transparent calc(100% / var(--segs) - 4px) calc(100% / var(--segs))
+			);
+		}
 		.versus {
-			gap: 6px;
+			grid-template-columns: minmax(0, 1fr);
+			gap: 8px;
+			max-width: none;
+			min-width: 0;
+		}
+		.pick-img {
+			aspect-ratio: 16 / 9;
+		}
+		.pick-label {
+			text-align: start;
+			padding-inline: 4px;
+		}
+		.vs {
+			justify-self: center;
 		}
 		.vs {
 			font-size: 0.8125rem;

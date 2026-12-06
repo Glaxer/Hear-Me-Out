@@ -85,7 +85,7 @@
 {#snippet startOverButton()}
 	<button
 		type="button"
-		class="link-button muted start-over"
+		class="btn btn-secondary btn-small start-over"
 		onclick={() => startOverDialog?.open()}>Start over</button
 	>
 {/snippet}
@@ -128,9 +128,11 @@
 	{:else}
 		<div class="game" style:--slots={ranking.slots.length} bind:this={gameEl}>
 			<div class="game-head card">
-				<p class="muted progress-text">{progress}</p>
-				<span class="corner">{@render startOverButton()}</span>
-				{#key item?.id}<p class="current-label">{item?.label}</p>{/key}
+				<div>
+					<p class="muted progress-text">{progress}</p>
+					{#key item?.id}<p class="current-label">{item?.label}</p>{/key}
+				</div>
+				{@render startOverButton()}
 			</div>
 
 			<div class="play">
@@ -220,13 +222,13 @@
 		scroll-margin-top: 76px;
 	}
 	.game-head {
-		position: relative;
 		width: 100%;
 		max-width: 760px;
-		display: grid;
-		gap: 2px;
-		padding: 8px 12px 10px;
-		text-align: center;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 10px 14px;
 	}
 	.game-head p {
 		margin: 0;
@@ -244,13 +246,8 @@
 		animation: deal 0.2s ease;
 	}
 	.start-over {
-		font-size: 0.8125rem;
+		flex: none;
 		white-space: nowrap;
-	}
-	.game-head .corner {
-		position: absolute;
-		top: 8px;
-		right: 12px;
 	}
 	.play {
 		display: grid;
@@ -260,17 +257,19 @@
 		width: 100%;
 		max-width: 760px;
 	}
-	/* Portrait, like the bracket cards (2:3), as tall as the column of spots */
+	/* A square, as big as the column of spots allows; other shapes are shown whole */
 	.picture {
 		display: grid;
 		place-items: center;
 		justify-self: center;
-		width: min(100%, calc(var(--play-h) * 2 / 3));
-		height: calc(
-			var(--slots) * var(--slot-h) + (var(--slots) - 1) * var(--gap)
+		width: min(
+			100%,
+			calc(var(--slots) * var(--slot-h) + (var(--slots) - 1) * var(--gap))
 		);
+		aspect-ratio: 1;
 		border-radius: var(--radius);
 		background: var(--surface-2);
+		box-shadow: 0 0 0 3px var(--accent);
 		overflow: hidden;
 		animation: deal 0.2s ease;
 	}
@@ -414,10 +413,6 @@
 	@media (max-width: 640px) {
 		.game {
 			--play-h: min(480px, 56svh);
-		}
-		.game-head {
-			padding-right: 84px;
-			text-align: left;
 		}
 		.current-label {
 			font-size: 1.1875rem;

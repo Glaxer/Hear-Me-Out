@@ -5,7 +5,7 @@
 	import { byeCount, MAX_BRACKET_ITEMS, type BracketOrder } from "$lib/bracket";
 	import { MAX_BLIND_ITEMS, MIN_BLIND_ITEMS } from "$lib/blind";
 	import TierFold from "./TierFold.svelte";
-	import FormatPicker from "./FormatPicker.svelte";
+	import FormatPicker, { FORMATS } from "./FormatPicker.svelte";
 	import { showError, toastFailure } from "$lib/formErrors.svelte";
 	import { appendItemsToForm, MAX_ITEMS, type EditableItem } from "$lib/items";
 	import { CATEGORIES } from "$lib/tiers";
@@ -22,6 +22,7 @@
 		userId,
 		initial,
 		submitLabel,
+		submitShort = undefined,
 		cancelHref,
 		formatLocked = false,
 		itemsLocked = false,
@@ -41,6 +42,8 @@
 			items: EditableItem[];
 		};
 		submitLabel: string;
+		/** Phones: a shorter button label, so the save bar stays one row. */
+		submitShort?: string;
 		cancelHref: string;
 		formatLocked?: boolean;
 		itemsLocked?: boolean;
@@ -365,9 +368,15 @@
 	</div>
 
 	<div class="save-bar">
-		<a href={cancelHref} class="muted">Cancel</a>
+		<a href={cancelHref} class="muted cancel">Cancel</a>
+		<span class="muted summary"
+			>{FORMATS.find((f) => f.value === format)?.short} · {items.length}
+			{items.length === 1 ? "item" : "items"}</span
+		>
 		<button class="btn" type="submit" disabled={submitting}>
-			{submitting ? (status ?? "Saving…") : submitLabel}
+			{#if submitting}{status ?? "Saving…"}{:else}<span class="label-long"
+					>{submitLabel}</span
+				><span class="label-short">{submitShort ?? submitLabel}</span>{/if}
 		</button>
 	</div>
 </form>
@@ -513,6 +522,10 @@
 		border-radius: var(--radius);
 		background: var(--surface);
 	}
+	.summary,
+	.label-short {
+		display: none;
+	}
 	.save-bar {
 		position: sticky;
 		bottom: 0;
@@ -614,6 +627,21 @@
 		}
 		.save-bar {
 			justify-content: space-between;
+		}
+		/* Phones: what you're making instead of Cancel, so the bar stays one row */
+		.cancel {
+			display: none;
+		}
+		.summary {
+			display: inline;
+			font-size: 0.9375rem;
+			white-space: nowrap;
+		}
+		.label-long {
+			display: none;
+		}
+		.label-short {
+			display: inline;
 		}
 	}
 	.visually-hidden {
