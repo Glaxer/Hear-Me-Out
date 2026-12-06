@@ -219,7 +219,7 @@
 			<fieldset class="field">
 				<legend class="field-label">Bracket</legend>
 				<small
-					>Everyone fills out the same bracket, so results can be compared.{#if itemsLocked}
+					>Everyone fills out the same bracket, so results can be compared.{#if itemsLocked}{" "}
 						It can’t change any more, because people have filled it out.{/if}</small
 				>
 				<input type="hidden" name="bracket_order" value={bracketOrder} />

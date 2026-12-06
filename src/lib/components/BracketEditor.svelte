@@ -238,7 +238,9 @@
 					{@render card(current.b, "b")}
 				</div>
 				<p class="muted hint">
-					Tap the winner, or press ← or →.{#if history.length}{" "}<button
+					<span class="touch-hint">Tap the winner.</span><span
+						class="mouse-hint">Click the winner, or press ← or →.</span
+					>{#if history.length}{" "}<button
 							type="button"
 							class="link-button"
 							onclick={undo}>Undo last pick</button
@@ -430,7 +432,7 @@
 	.versus {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-		align-items: center;
+		align-items: stretch;
 		gap: 12px;
 		width: 100%;
 		/* As big as possible while both portrait cards still fit on the screen:
@@ -440,12 +442,15 @@
 		margin: 0 auto;
 	}
 	.vs {
+		align-self: center;
 		font-family: var(--font-display);
 		font-weight: 800;
 		color: var(--ink-soft);
 	}
 	.pick-card {
 		display: grid;
+		grid-template-rows: auto 1fr;
+		align-content: start;
 		gap: 8px;
 		padding: 8px;
 		border: 2px solid var(--line);
@@ -472,7 +477,7 @@
 	.pick-card.faded {
 		opacity: 0.4;
 	}
-	/* Portrait, like a poster or cover (2:3) */
+	/* Portrait, like a poster or cover (2:3); other shapes are shown whole */
 	.pick-img {
 		display: grid;
 		place-items: center;
@@ -484,7 +489,18 @@
 	.pick-img img {
 		width: 100%;
 		height: 100%;
-		object-fit: cover;
+		object-fit: contain;
+	}
+	.mouse-hint {
+		display: none;
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.touch-hint {
+			display: none;
+		}
+		.mouse-hint {
+			display: inline;
+		}
 	}
 	.pick-text-only {
 		padding: 12px;
@@ -578,7 +594,7 @@
 	.winner-pic img {
 		width: 100%;
 		height: 100%;
-		object-fit: cover;
+		object-fit: contain;
 	}
 	.small {
 		font-size: 0.875rem;

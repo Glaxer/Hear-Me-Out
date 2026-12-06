@@ -163,7 +163,8 @@
 	.cell {
 		position: relative;
 		display: grid;
-		place-items: center;
+		grid-template-columns: minmax(0, 1fr);
+		place-items: center stretch;
 		padding: 4px;
 		background: var(--badge);
 		font-size: 0.75rem;
@@ -171,7 +172,9 @@
 		line-height: 1.2;
 		text-align: center;
 		overflow: hidden;
-		overflow-wrap: anywhere;
+		/* Only split a word that can't fit, and then with a hyphen */
+		overflow-wrap: break-word;
+		hyphens: auto;
 	}
 	.cell img {
 		position: absolute;
@@ -183,6 +186,10 @@
 	@media (max-width: 560px) {
 		.strip {
 			height: 72px;
+		}
+		.cell {
+			padding: 2px;
+			font-size: 0.625rem;
 		}
 	}
 	/* Round star on the corner of the pictures, like the other corner badges */

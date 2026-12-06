@@ -124,43 +124,38 @@
 		value={JSON.stringify(ranking?.slots ?? [])}
 	/>
 
+	<div class="meta-fields">
+		<div class="field">
+			<label for="blind-title">Title</label>
+			<input
+				id="blind-title"
+				name="title"
+				type="text"
+				required
+				maxlength="100"
+				bind:value={currentTitle}
+			/>
+		</div>
+		<div class="field">
+			<label for="blind-visibility">Who can see it?</label>
+			<select
+				id="blind-visibility"
+				name="visibility"
+				bind:value={currentVisibility}
+			>
+				{#each LIST_VISIBILITY as v (v.value)}<option value={v.value}
+						>{v.label}</option
+					>{/each}
+			</select>
+		</div>
+	</div>
+
 	<BlindEditor
 		{items}
 		{shuffled}
 		initial={blind}
 		onchange={(s) => (ranking = s)}
 	/>
-
-	{#if complete}
-		<div class="meta-fields">
-			<div class="field">
-				<label for="blind-title">Title</label>
-				<input
-					id="blind-title"
-					name="title"
-					type="text"
-					required
-					maxlength="100"
-					bind:value={currentTitle}
-				/>
-			</div>
-			<div class="field">
-				<label for="blind-visibility">Who can see it?</label>
-				<select
-					id="blind-visibility"
-					name="visibility"
-					bind:value={currentVisibility}
-				>
-					{#each LIST_VISIBILITY as v (v.value)}<option value={v.value}
-							>{v.label}</option
-						>{/each}
-				</select>
-			</div>
-		</div>
-	{:else}
-		<input type="hidden" name="title" value={currentTitle} />
-		<input type="hidden" name="visibility" value={currentVisibility} />
-	{/if}
 
 	{#if ranking}
 		<div class="save-bar">
