@@ -2,12 +2,14 @@
 	import { setAuthPreview } from "$lib/authDialog.svelte";
 	import { formatNoun } from "$lib/formats";
 	import { imageUrl } from "$lib/images";
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 	import { page } from "$app/state";
 	import BlindForm from "$lib/components/BlindForm.svelte";
 	import BracketForm from "$lib/components/BracketForm.svelte";
 	import { restoreBlind } from "$lib/blind";
 	import ListForm from "$lib/components/ListForm.svelte";
+	import RankHead from "$lib/components/RankHead.svelte";
+	import type { ListVisibility } from "$lib/types";
 	import { hasPlacements, loadRankDraft, type RankDraft } from "$lib/drafts";
 	import type { ActionData, PageData } from "./$types";
 
@@ -42,6 +44,10 @@
 			: guestTitle
 	);
 
+	// Shown in the header, sent with the form (form="rank-form")
+	let title = $state(untrack(() => defaultTitle));
+	let visibility = $state<ListVisibility>("public");
+
 	// An unsaved ranking from earlier (browser storage only exists in the browser, so read it after load)
 	let draft = $state.raw<RankDraft | null>(null);
 	let autoSubmit = $state(false);
@@ -61,6 +67,8 @@
 		// Logged in since the draft was made: swap the "My … ranking" title for the username one
 		if (saved.title === guestTitle && data.username) saved.title = defaultTitle;
 		draft = saved;
+		title = saved.title || defaultTitle;
+		visibility = saved.visibility ?? "public";
 		// Back from logging in after pressing "Save & share": finish saving straight away
 		autoSubmit = !!data.user && page.url.searchParams.get("resume") === "1";
 	});
@@ -70,28 +78,21 @@
 	><title>Rank: {data.template.title} · Hear Me Out</title></svelte:head
 >
 
-<header class="band band-top page-head">
-	<div>
-		<p class="muted back">
-			<a href="/templates/{data.template.id}">← {data.template.title}</a>
-		</p>
-		<h1>
-			{isBracket
-				? "Your bracket"
-				: isBlind
-					? "Your blind ranking"
-					: "Your ranking"}
-		</h1>
-	</div>
-	<div class="head-side">
+<RankHead
+	back={{ href: `/templates/${data.template.id}`, label: data.template.title }}
+	formId="rank-form"
+	bind:title
+	bind:visibility
+>
+	{#snippet side()}
 		{#if data.user?.id === data.template.owner_id}
 			<a
 				class="btn btn-secondary btn-small"
 				href="/templates/{data.template.id}/edit">Add or change items</a
 			>
 		{/if}
-	</div>
-</header>
+	{/snippet}
+</RankHead>
 
 {#if autoSubmit && !form}
 	<p class="form-success" role="status">Welcome back! Saving your ranking…</p>
@@ -106,8 +107,10 @@
 			items={data.items}
 			seed={data.template.bracket_seed}
 			picks={draft?.picks ?? null}
-			title={draft?.title ?? defaultTitle}
-			visibility={draft?.visibility ?? "public"}
+			bind:title
+			bind:visibility
+			id="rank-form"
+			metaOutside
 			draftKey={data.template.id}
 			guest={!data.user}
 			submitLabel={data.user ? "Save & get link" : "Save & share"}
@@ -123,8 +126,10 @@
 			items={data.items}
 			shuffled={data.template.bracket_order !== "ordered"}
 			blind={draftBlind}
-			title={draft?.title ?? defaultTitle}
-			visibility={draft?.visibility ?? "public"}
+			bind:title
+			bind:visibility
+			id="rank-form"
+			metaOutside
 			draftKey={data.template.id}
 			guest={!data.user}
 			submitLabel={data.user ? "Save & get link" : "Save & share"}
@@ -140,8 +145,10 @@
 			items={data.items}
 			tiers={draft?.tiers ?? data.template.default_tiers}
 			placements={draft?.placements ?? {}}
-			title={draft?.title ?? defaultTitle}
-			visibility={draft?.visibility ?? "public"}
+			bind:title
+			bind:visibility
+			id="rank-form"
+			metaOutside
 			draftKey={data.template.id}
 			guest={!data.user}
 			submitLabel={data.user ? "Save & get link" : "Save & share"}
@@ -156,12 +163,6 @@
 {/key}
 
 <style>
-	.head-side {
-		display: flex;
-		align-items: flex-end;
-		gap: 12px;
-		flex-wrap: wrap;
-	}
 	.restored {
 		margin: 0 0 12px;
 		font-size: 0.875rem;
