@@ -241,7 +241,6 @@
 
 <div class="layout" class:wide={isBlind}>
 	<div class="main">
-		<p class="muted tip">Click an item to see its picture in full size.</p>
 		{#if isBracket && data.template.bracket_seed}
 			<!-- Like the finished bracket: the bracket here, the champion beside it
 			     (on phones above it) -->
@@ -312,6 +311,8 @@
 				{itemHref}
 			/>
 		{/if}
+		<!-- Under the board, so the main column and the side column start level -->
+		<p class="muted tip">Click an item to see its picture in full size.</p>
 	</div>
 
 	<aside class="side">
@@ -406,7 +407,7 @@
 		font-size: 0.875rem;
 	}
 	.tip {
-		margin: 0 0 8px;
+		margin: 8px 0 0;
 		font-size: 0.875rem;
 	}
 	.layout {
