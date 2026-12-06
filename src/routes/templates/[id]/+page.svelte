@@ -91,8 +91,8 @@
 			</p>
 			<h1>{data.template.title}</h1>
 			<p class="meta">
-				{#if data.template.description}{data.template.description} ·
-				{/if}by <Avatar
+				{#if data.template.description}{data.template.description} ·{" "}{/if}by
+				<Avatar
 					name={data.template.profiles?.username}
 					path={data.template.profiles?.avatar_path}
 					size={20}
@@ -290,7 +290,8 @@
 	/>
 {/if}
 
-{#if isBracket && seed}
+<!-- Once the verdict shows, "Everyone's bracket" already shows the bracket -->
+{#if isBracket && seed && !data.bracketVerdict}
 	<section class="bracket-preview" aria-labelledby="bracket-preview-title">
 		<div class="preview-head">
 			<h2 id="bracket-preview-title">The bracket</h2>

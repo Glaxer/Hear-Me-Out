@@ -46,6 +46,7 @@
 		title={data.list.title}
 		visibility={data.list.visibility}
 		submitLabel="Save changes"
+		editing
 	/>
 {:else if data.template.format === "blind"}
 	<form

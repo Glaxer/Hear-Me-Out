@@ -32,7 +32,8 @@
 		draftKey = null,
 		guest = false,
 		autoSubmit = false,
-		exportInfo = null
+		exportInfo = null,
+		editing = false
 	}: {
 		items: TemplateItem[];
 		seed: Slot[];
@@ -55,6 +56,8 @@
 			ExportOptions,
 			"author" | "templateTitle" | "link"
 		> | null;
+		/** Editing a saved bracket, which already has a link. */
+		editing?: boolean;
 	} = $props();
 
 	let submitting = $state(false);
@@ -177,6 +180,8 @@
 			{:else if guest}
 				Log in or sign up to save it and get a link. Your bracket is kept while
 				you do.
+			{:else if winner && editing}
+				Your champion is in. Save to keep your changes.
 			{:else if winner}
 				Your champion is in. Save to get a link to share.
 			{/if}
