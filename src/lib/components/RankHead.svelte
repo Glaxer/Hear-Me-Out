@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
+	import ExportImage from "./ExportImage.svelte";
+	import type { ShareTarget } from "$lib/exportImage";
 	import type { ListVisibility } from "$lib/types";
 	import { LIST_VISIBILITY } from "$lib/visibility";
 
@@ -13,6 +15,7 @@
 		title = $bindable(""),
 		visibility = $bindable("public"),
 		intro = null,
+		share = null,
 		side
 	}: {
 		back: { href: string; label: string };
@@ -20,6 +23,8 @@
 		title?: string;
 		visibility?: ListVisibility;
 		intro?: string | null;
+		/** Shows "Share" in the header (beside who can see it; on phones, beside the back link). */
+		share?: ShareTarget | null;
 		side?: Snippet;
 	} = $props();
 </script>
@@ -56,6 +61,9 @@
 					>{/each}
 			</select>
 		</div>
+		{#if share}<div class="share">
+				<ExportImage options={share.options} noLinkHint={share.noLinkHint} />
+			</div>{/if}
 		{#if intro}<p class="muted intro">{intro}</p>{/if}
 	</div>
 	{#if side}<div class="head-side">{@render side()}</div>{/if}
@@ -67,9 +75,22 @@
 	}
 	.head-main {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 10px;
 		flex: 1 1 420px;
 		min-width: 0;
+	}
+	.head-main > :not(.share) {
+		grid-column: 1 / -1;
+	}
+	.head-main .visibility {
+		grid-column: 1;
+		grid-row: 3;
+	}
+	.share {
+		grid-column: 2;
+		grid-row: 3;
+		align-self: center;
 	}
 	.head-main .back {
 		margin: 0;
@@ -119,6 +140,17 @@
 		flex-wrap: wrap;
 	}
 	@media (max-width: 560px) {
+		.head-main .back {
+			grid-column: 1;
+			grid-row: 1;
+			align-self: center;
+		}
+		.share {
+			grid-row: 1;
+		}
+		.head-main .visibility {
+			grid-column: 1 / -1;
+		}
 		.visibility {
 			display: grid;
 			gap: 6px;

@@ -14,6 +14,12 @@ import { imageUrl } from "./images";
 import { textOn } from "./tiers";
 import type { Placements, TemplateItem, Tier } from "./types";
 
+/** What a page header needs to show "Share" for a ranking that isn't saved yet. */
+export interface ShareTarget {
+	options: ExportOptions;
+	noLinkHint: string;
+}
+
 export interface ExportOptions {
 	title: string;
 	/** Username shown as "Jacob’s ranking of …"; empty for people who aren't logged in. */

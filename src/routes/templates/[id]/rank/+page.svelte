@@ -11,6 +11,7 @@
 	import RankHead from "$lib/components/RankHead.svelte";
 	import type { ListVisibility } from "$lib/types";
 	import { hasPlacements, loadRankDraft, type RankDraft } from "$lib/drafts";
+	import type { ShareTarget } from "$lib/exportImage";
 	import type { ActionData, PageData } from "./$types";
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -49,6 +50,7 @@
 	let visibility = $state<ListVisibility>("public");
 
 	// An unsaved ranking from earlier (browser storage only exists in the browser, so read it after load)
+	let share = $state<ShareTarget | null>(null);
 	let draft = $state.raw<RankDraft | null>(null);
 	let autoSubmit = $state(false);
 	/** A blind ranking in progress from the draft, if it still fits the items. */
@@ -83,6 +85,7 @@
 	formId="rank-form"
 	bind:title
 	bind:visibility
+	{share}
 >
 	{#snippet side()}
 		{#if data.user?.id === data.template.owner_id}
@@ -109,6 +112,7 @@
 			picks={draft?.picks ?? null}
 			bind:title
 			bind:visibility
+			bind:share
 			id="rank-form"
 			metaOutside
 			draftKey={data.template.id}
@@ -128,6 +132,7 @@
 			blind={draftBlind}
 			bind:title
 			bind:visibility
+			bind:share
 			id="rank-form"
 			metaOutside
 			draftKey={data.template.id}
@@ -147,6 +152,7 @@
 			placements={draft?.placements ?? {}}
 			bind:title
 			bind:visibility
+			bind:share
 			id="rank-form"
 			metaOutside
 			draftKey={data.template.id}

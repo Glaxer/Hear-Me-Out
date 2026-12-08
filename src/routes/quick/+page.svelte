@@ -315,6 +315,10 @@
 		placements = p;
 	}
 
+	// Tier lists can be shared as they are; brackets and blind rankings once they're done
+	const canShare = $derived(
+		mode === "rank" && (isBracket ? bracketDone : isBlind ? blindDone : true)
+	);
 	const exportOptions = $derived({
 		title: title.trim() || defaultTitle,
 		author: data.username ?? "",
@@ -381,11 +385,17 @@
 		</p>
 	</div>
 	{#if phase === "edit" && items.length}
-		<button
-			type="button"
-			class="link-button muted start-over"
-			onclick={() => startOverDialog?.open()}>Start over</button
-		>
+		<div class="head-actions">
+			{#if canShare}<ExportImage
+					options={exportOptions}
+					noLinkHint={`Save your ${nounFor(format)} to get a link to share.`}
+				/>{/if}
+			<button
+				type="button"
+				class="link-button muted start-over"
+				onclick={() => startOverDialog?.open()}>Start over</button
+			>
+		</div>
 	{/if}
 </header>
 
@@ -681,10 +691,6 @@
 					</p>
 				{/if}
 				<div class="save-actions">
-					<ExportImage
-						options={exportOptions}
-						noLinkHint={`Save your ${nounFor(format)} to get a link to share.`}
-					/>
 					<button
 						class="btn"
 						type="submit"
@@ -796,8 +802,12 @@
 	.lead {
 		margin: 4px 0 0;
 	}
-	.start-over {
+	.head-actions {
 		align-self: start;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 12px;
 	}
 	@media (max-width: 860px) {
 		.quick-head {

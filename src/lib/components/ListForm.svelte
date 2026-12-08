@@ -1,13 +1,12 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import { onMount, untrack } from "svelte";
-	import ExportImage from "./ExportImage.svelte";
 	import TierEditor from "./TierEditor.svelte";
 	import { clearRankDraft, saveRankDraft } from "$lib/drafts";
 	import { toastFailure } from "$lib/formErrors.svelte";
 	import { LIST_VISIBILITY } from "$lib/visibility";
 	import { unrankedIds } from "$lib/tiers";
-	import type { ExportOptions } from "$lib/exportImage";
+	import type { ExportOptions, ShareTarget } from "$lib/exportImage";
 	import type {
 		ListVisibility,
 		Placements,
@@ -26,6 +25,7 @@
 		submitLabel = "Save & get link",
 		draftKey = null,
 		exportInfo = null,
+		share = $bindable(null),
 		guest = false,
 		autoSubmit = false
 	}: {
@@ -41,11 +41,13 @@
 		submitLabel?: string;
 		/** Template id: keeps an unsaved draft of this ranking in the browser. */
 		draftKey?: string | null;
-		/** Shows "Share" (copy or download the picture) for the ranking as it is right now. */
+		/** Lets the page show "Share" (copy or download the picture) for the ranking as it is right now. */
 		exportInfo?: Pick<
 			ExportOptions,
 			"author" | "templateTitle" | "link"
 		> | null;
+		/** Set to what "Share" needs, so the page can show it in its header; null until there is something to share. */
+		share?: ShareTarget | null;
 		/** Not logged in: saving sends them to log in first (the draft is kept meanwhile). */
 		guest?: boolean;
 		/** Submit straight away (used when coming back from logging in). */
@@ -99,6 +101,15 @@
 				}
 			: null
 	);
+
+	$effect(() => {
+		share = exportOptions
+			? {
+					options: exportOptions,
+					noLinkHint: "Save your ranking to get a link to share."
+				}
+			: null;
+	});
 
 	onMount(() => {
 		if (autoSubmit) formEl?.requestSubmit();
@@ -165,10 +176,6 @@
 				get a link; your ranking is kept while you do.{/if}
 		</p>
 		<div class="save-actions">
-			{#if exportOptions}<ExportImage
-					options={exportOptions}
-					noLinkHint="Save your ranking to get a link to share."
-				/>{/if}
 			<button class="btn" type="submit" disabled={submitting}>
 				{submitting ? (guest ? "One moment…" : "Saving…") : submitLabel}
 			</button>

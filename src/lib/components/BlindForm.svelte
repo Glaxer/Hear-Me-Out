@@ -2,8 +2,7 @@
 	import { enhance } from "$app/forms";
 	import { onMount, untrack } from "svelte";
 	import BlindEditor from "./BlindEditor.svelte";
-	import ExportImage from "./ExportImage.svelte";
-	import type { ExportOptions } from "$lib/exportImage";
+	import type { ExportOptions, ShareTarget } from "$lib/exportImage";
 	import { isDone, type BlindState } from "$lib/blind";
 	import { clearRankDraft, saveRankDraft } from "$lib/drafts";
 	import { showError, toastFailure } from "$lib/formErrors.svelte";
@@ -27,7 +26,8 @@
 		draftKey = null,
 		guest = false,
 		autoSubmit = false,
-		exportInfo = null
+		exportInfo = null,
+		share = $bindable(null)
 	}: {
 		items: TemplateItem[];
 		/** Deal the items in a random order (the template's order setting). */
@@ -47,11 +47,13 @@
 		guest?: boolean;
 		/** Submit straight away (used when coming back from logging in). */
 		autoSubmit?: boolean;
-		/** Shows "Share" (copy or download a picture of the top list). */
+		/** Lets the page show "Share" (copy or download a picture of the top list) once it's done. */
 		exportInfo?: Pick<
 			ExportOptions,
 			"author" | "templateTitle" | "link"
 		> | null;
+		/** Set to what "Share" needs, so the page can show it in its header; null until it's done. */
+		share?: ShareTarget | null;
 	} = $props();
 
 	let submitting = $state(false);
@@ -73,6 +75,16 @@
 				}
 			: null
 	);
+
+	$effect(() => {
+		share =
+			exportOptions && complete
+				? {
+						options: exportOptions,
+						noLinkHint: "Save your blind ranking to get a link to share."
+					}
+				: null;
+	});
 
 	// Keep the draft up to date. Skips the first run, so simply opening the page never
 	// overwrites a draft that the page hasn't loaded yet.
@@ -160,27 +172,21 @@
 		onchange={(s) => (ranking = s)}
 	/>
 
-	{#if ranking}
-		<div class="save-bar">
-			<p class="muted note">
-				{#if !complete}
-					Fill every spot to save your ranking.
-				{:else if guest}
-					Log in or sign up to save it and get a link. Your ranking is kept
-					while you do.
-				{:else}
-					Done! Save to get a link to share.
-				{/if}
-			</p>
-			{#if exportOptions && complete}<ExportImage
-					options={exportOptions}
-					noLinkHint="Save your blind ranking to get a link to share."
-				/>{/if}
-			<button class="btn" type="submit" disabled={submitting || !complete}>
-				{submitting ? (guest ? "One moment…" : "Saving…") : submitLabel}
-			</button>
-		</div>
-	{/if}
+	<div class="save-bar">
+		<p class="muted note">
+			{#if !complete}
+				Fill every spot to save your ranking.
+			{:else if guest}
+				Log in or sign up to save it and get a link. Your ranking is kept while
+				you do.
+			{:else}
+				Done! Save to get a link to share.
+			{/if}
+		</p>
+		<button class="btn" type="submit" disabled={submitting || !complete}>
+			{submitting ? (guest ? "One moment…" : "Saving…") : submitLabel}
+		</button>
+	</div>
 </form>
 
 <style>
