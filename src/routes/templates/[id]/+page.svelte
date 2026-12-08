@@ -41,6 +41,11 @@
 			(l) => l.owner_id !== data.user?.id && l.visibility === "public"
 		)
 	);
+	const LISTS_SHOWN = 12;
+	let allOthers = $state(false);
+	const shownOthers = $derived(
+		allOthers ? others : others.slice(0, LISTS_SHOWN)
+	);
 	const unlisted = $derived(data.template.visibility === "unlisted");
 	const isBracket = $derived(data.template.format === "bracket");
 	const isBlind = $derived(data.template.format === "blind");
@@ -426,7 +431,7 @@
 			</p>
 		{/if}
 		<div class="list-grid">
-			{#each others as list (list.id)}
+			{#each shownOthers as list (list.id)}
 				<a
 					class="card list-card"
 					class:hidden-ranking={!data.revealed}
@@ -456,6 +461,15 @@
 				</a>
 			{/each}
 		</div>
+		{#if others.length > LISTS_SHOWN}
+			<button
+				type="button"
+				class="btn btn-secondary show-more"
+				aria-expanded={allOthers}
+				onclick={() => (allOthers = !allOthers)}
+				>{allOthers ? "Show fewer" : `Show all ${others.length}`}</button
+			>
+		{/if}
 	{:else}
 		<p class="empty">
 			No one else has {isBracket || isBlind ? "done this" : "ranked this"} yet. Share
@@ -465,6 +479,10 @@
 </section>
 
 <style>
+	.show-more {
+		display: flex;
+		margin: 16px auto 0;
+	}
 	.peek-text {
 		display: inline-flex;
 		align-items: center;

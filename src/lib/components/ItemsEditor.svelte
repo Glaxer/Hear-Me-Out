@@ -384,9 +384,10 @@
 				<path d="M4 7v11a2 2 0 0 0 2 2h11" />
 			</svg>
 			<strong
-				>{dragging
-					? "Drop to add them"
-					: "Drop images here, or click to choose"}</strong
+				>{#if dragging}Drop to add them{:else}<span class="touch-hint"
+						>Add pictures</span
+					><span class="mouse-hint">Drop images here, or click to choose</span
+					>{/if}</strong
 			>
 			<span class="muted"
 				>Pick as many as you like. Each image becomes an item, named after its
@@ -1001,6 +1002,17 @@
 		}
 		.drop-icon {
 			transition: none;
+		}
+	}
+	.mouse-hint {
+		display: none;
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.touch-hint {
+			display: none;
+		}
+		.mouse-hint {
+			display: inline;
 		}
 	}
 </style>
