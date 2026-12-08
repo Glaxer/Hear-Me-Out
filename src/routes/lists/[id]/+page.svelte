@@ -308,6 +308,7 @@
 				placements={data.list.placements}
 				items={data.items}
 				showUnranked
+				large
 				{itemHref}
 			/>
 		{/if}

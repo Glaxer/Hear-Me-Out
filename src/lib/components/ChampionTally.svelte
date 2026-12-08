@@ -388,6 +388,13 @@
 		.side {
 			display: block;
 		}
+		/* Big brackets have many first-round matches: scroll them inside the panel */
+		.side :global(.matches) {
+			max-height: 560px;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding: 2px 4px 2px 2px;
+		}
 		.see-everyone {
 			display: none;
 		}

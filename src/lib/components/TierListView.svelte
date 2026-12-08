@@ -11,6 +11,7 @@
 		items,
 		showUnranked = false,
 		compact = false,
+		large = false,
 		itemHref,
 		itemTooltip,
 		onItemSelect,
@@ -21,6 +22,8 @@
 		items: TemplateItem[];
 		showUnranked?: boolean;
 		compact?: boolean;
+		/** Bigger pictures on wide screens; on phones the pictures show without their name. */
+		large?: boolean;
 		/** When given, each item links to its full-size view. */
 		itemHref?: (itemId: string) => string;
 		/** Tooltip text per item (defaults to the item's name). */
@@ -72,7 +75,7 @@
 	{/if}
 {/snippet}
 
-<div class="tier-board" class:compact>
+<div class="tier-board" class:compact class:large>
 	{#each tiers as tier (tier.id)}
 		<div class="tier-row">
 			<TierLabel {tier} {compact} />
@@ -160,7 +163,25 @@
 		display: none;
 	}
 
+	.large .tier-row {
+		min-height: 104px;
+	}
+	.large :global(.item-tile) {
+		width: 96px;
+		height: 96px;
+	}
+
 	@media (max-width: 560px) {
+		.large :global(.item-tile) {
+			width: 64px;
+			height: 64px;
+		}
+		.large :global(.item-caption) {
+			display: none;
+		}
+		.large .tier-row {
+			min-height: 72px;
+		}
 		.tier-row {
 			grid-template-columns: 76px 1fr;
 			min-height: 72px;
