@@ -61,7 +61,7 @@
 
 	/** "Share": the podium and leaderboard, optionally with head to head. */
 	const boardRows = $derived(
-		crowned.slice(0, 12).flatMap((row) => {
+		rows.slice(0, 12).flatMap((row) => {
 			const item = byId.get(row.itemId);
 			return item
 				? [{ item, spot: "", caption: `${row.crowned} crowned` }]
@@ -107,7 +107,10 @@
 							...o,
 							blindVerdict: {
 								...o.blindVerdict,
-								rows: o.blindVerdict.rows.slice(0, 3)
+								rows: o.blindVerdict.rows.slice(
+									0,
+									Math.max(1, Math.min(3, crowned.length))
+								)
 							}
 						}
 		},
