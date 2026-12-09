@@ -68,11 +68,11 @@
 				: [];
 		})
 	);
-	// The same table as the page's leaderboard (top 15, so the picture stays a sane size)
+	// The same table as the page's leaderboard (top 10, so the picture stays a sane size)
 	const table = $derived({
 		title: "Leaderboard",
 		columns: ["Crowned", "Reign", "Knockouts"],
-		rows: rows.slice(0, 15).flatMap((row) => {
+		rows: rows.slice(0, 10).flatMap((row) => {
 			const item = byId.get(row.itemId);
 			return item
 				? [
