@@ -413,16 +413,16 @@
 				</span>
 				<strong>{data.template.title}</strong>
 				<span class="muted small"
-					>{data.items.length} items · {data.template.list_count}
+					>{data.items.length} items · {data.rankingCount}
 					{isBracket
-						? data.template.list_count === 1
+						? data.rankingCount === 1
 							? "bracket"
 							: "brackets"
 						: isKoth
-							? data.template.list_count === 1
+							? data.rankingCount === 1
 								? "run"
 								: "runs"
-							: data.template.list_count === 1
+							: data.rankingCount === 1
 								? "ranking"
 								: "rankings"}</span
 				>

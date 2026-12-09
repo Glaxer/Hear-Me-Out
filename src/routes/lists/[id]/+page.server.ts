@@ -62,7 +62,16 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		kothTakes = enough ? kothHotTakes(run, stats) : [];
 	}
 
+	// The same count as the template page: public and link-only lists. (template.list_count
+	// only counts public ones, for sorting by popularity, so it says 0 for quick lists.)
+	const { count: rankingCount } = await locals.supabase
+		.from("tier_lists")
+		.select("id", { count: "exact", head: true })
+		.eq("template_id", template.id)
+		.in("visibility", ["public", "unlisted"]);
+
 	return {
+		rankingCount: rankingCount ?? 0,
 		list,
 		template,
 		items,
