@@ -262,15 +262,14 @@
 							: ""}
 					</p>
 					<strong class="king-name">{king?.label}</strong>
-					{#if beaten.length}
-						<p class="beaten">
-							<span class="muted">Has beaten</span>
-							{#each beaten.slice(-6) as b (b?.id)}<span
-									class="beaten-pic"
-									title={b?.label}><KothPic item={b} size={28} /></span
-								>{/each}
-						</p>
-					{/if}
+					<!-- Always there (empty at first), so the card keeps its height -->
+					<p class="beaten" class:empty={!beaten.length}>
+						<span class="muted">Has beaten</span>
+						{#each beaten.slice(-6) as b (b?.id)}<span
+								class="beaten-pic"
+								title={b?.label}><KothPic item={b} size={28} /></span
+							>{/each}
+					</p>
 				</div>
 			</section>
 
@@ -438,18 +437,32 @@
 		gap: 6px;
 		min-width: 0;
 	}
+	/* Names keep two lines' room and stop at two, so nothing around them moves between matches */
+	.king-name,
+	.challenger-foot strong {
+		display: -webkit-box;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+	}
 	.king-name {
+		min-height: calc(2 * 1.15em);
 		font-family: var(--font-display);
 		font-size: 1.5rem;
 		line-height: 1.15;
-		overflow-wrap: anywhere;
 	}
 	.beaten {
 		display: flex;
 		align-items: center;
 		gap: 4px;
+		height: 28px;
 		margin: 0;
 		font-size: 0.8125rem;
+	}
+	.beaten.empty {
+		visibility: hidden;
 	}
 	.beaten .muted {
 		margin-right: 4px;
@@ -528,9 +541,9 @@
 		padding: 0 6px 4px;
 	}
 	.challenger-foot strong {
+		min-height: calc(2 * 1.2em);
 		font-size: 1.25rem;
 		line-height: 1.2;
-		overflow-wrap: anywhere;
 	}
 	.challenger-foot .chip {
 		flex: none;
@@ -668,8 +681,12 @@
 			font-size: 0.8125rem;
 		}
 		.king-name {
+			display: block;
+			min-height: 0;
 			font-family: inherit;
 			font-size: 1rem;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 		}
 		.beaten {
 			display: none;
