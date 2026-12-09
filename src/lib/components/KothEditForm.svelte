@@ -211,7 +211,26 @@
 		border: 2px solid var(--line);
 		border-radius: var(--radius-small);
 		background: var(--surface);
-		transition: opacity 0.12s ease;
+		transition:
+			opacity 0.12s ease,
+			border-color 0.12s ease,
+			background 0.12s ease;
+	}
+	li:not(.open):has(.match:focus-visible) {
+		border-color: var(--accent);
+		background: var(--surface-2);
+		opacity: 1;
+	}
+	/* Mouse only, so a tapped row on a phone doesn't stay lit */
+	@media (hover: hover) {
+		li:not(.open):has(.match:hover) {
+			border-color: var(--accent);
+			background: var(--surface-2);
+			opacity: 1;
+		}
+	}
+	.match:focus-visible {
+		outline: none;
 	}
 	li.open {
 		border-color: var(--accent);
