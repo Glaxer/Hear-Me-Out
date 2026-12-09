@@ -118,22 +118,27 @@
 <header class="band band-top head-band">
 	<div class="head">
 		<div>
-			<p class="muted crumbs">
-				{#if !data.template.is_quick}<a
-						class="back-link"
-						href="/templates/{data.template.id}"
-						title={data.template.title}>← {data.template.title}</a
-					><span class="sep" aria-hidden="true">·</span>{/if}
-				<span class="byline"
-					><Avatar
-						name={data.list.profiles?.username}
-						path={data.list.profiles?.avatar_path}
-						size={26}
-					/><strong>{data.list.profiles?.username ?? "someone"}</strong></span
-				>
-				<span class="when">· ranked {timeAgo(data.list.updated_at)}</span>
-				{#if chip}<span class="chip">{chip}</span>{/if}
-			</p>
+			<!-- Everything on one line if it fits; if not, all but the template link moves down -->
+			<div class="crumbs-clip">
+				<p class="muted crumbs">
+					{#if !data.template.is_quick}<span class="seg"
+							><a
+								class="back-link"
+								href="/templates/{data.template.id}"
+								title={data.template.title}>← {data.template.title}</a
+							></span
+						>{/if}<span class="seg"
+						><Avatar
+							name={data.list.profiles?.username}
+							path={data.list.profiles?.avatar_path}
+							size={26}
+						/><strong class="who"
+							>{data.list.profiles?.username ?? "someone"}</strong
+						><span class="nowrap">· ranked {timeAgo(data.list.updated_at)}</span
+						>{#if chip}<span class="chip nowrap">{chip}</span>{/if}</span
+					>
+				</p>
+			</div>
 			<h1>{data.list.title}</h1>
 		</div>
 		<div class="row">
@@ -383,13 +388,6 @@
 </div>
 
 <style>
-	.byline {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		vertical-align: middle;
-		color: var(--ink);
-	}
 	.head-band {
 		margin-bottom: 24px;
 	}
@@ -402,8 +400,8 @@
 		padding-block: 18px 20px;
 	}
 	.head > :first-child {
+		flex: 1 1 320px;
 		min-width: 0;
-		max-width: 100%;
 	}
 	.head h1 {
 		margin: 0;
@@ -412,28 +410,47 @@
 	.head form {
 		margin: 0;
 	}
-	/* One line: the template link gets "…" before anything wraps */
+	/* The "·" before each part hangs off the left edge, so a part that wraps starts clean */
+	.crumbs-clip {
+		overflow-x: clip;
+		margin-bottom: 4px;
+	}
 	.crumbs {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		row-gap: 8px;
+		margin: 0 0 0 -18px;
+		font-size: 0.875rem;
+	}
+	.seg {
 		display: flex;
 		align-items: center;
 		gap: 6px;
 		min-width: 0;
-		margin: 0 0 4px;
-		font-size: 0.875rem;
 	}
-	.crumbs > :not(.back-link) {
+	.seg::before {
+		content: "·";
 		flex: none;
-		white-space: nowrap;
+		width: 18px;
+		margin-right: -6px;
+		text-align: center;
 	}
-	.back-link {
+	.back-link,
+	.who {
 		min-width: 0;
-		max-width: 280px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		color: var(--ink);
+	}
+	.back-link {
 		font-weight: 600;
 		text-decoration: underline;
+	}
+	.nowrap {
+		flex: none;
+		white-space: nowrap;
 	}
 	.tip {
 		margin: 8px 0 0;
