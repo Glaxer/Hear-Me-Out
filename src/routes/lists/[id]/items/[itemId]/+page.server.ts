@@ -29,6 +29,18 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		];
 		const spot = picks.indexOf(params.itemId);
 		place = spot >= 0 ? `#${spot + 1}` : null;
+	} else if (template.format === "koth") {
+		// Browse from the king back through the order the items came in
+		const runOrder = ((list.run_order ?? []) as string[]).filter((id) =>
+			ids.includes(id)
+		);
+		const king = picks.at(-1) ?? null;
+		order = [
+			...(king ? [king] : []),
+			...runOrder.filter((id) => id !== king),
+			...ids.filter((id) => !runOrder.includes(id) && id !== king)
+		];
+		place = params.itemId === king ? "King of the hill" : null;
 	} else if (template.format === "bracket" && seed) {
 		// Browse from the champion down to the first-round exits
 		const all = matches(seed, picks);

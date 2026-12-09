@@ -49,11 +49,18 @@
 	const unlisted = $derived(data.template.visibility === "unlisted");
 	const isBracket = $derived(data.template.format === "bracket");
 	const isBlind = $derived(data.template.format === "blind");
+	const isKoth = $derived(data.template.format === "koth");
 	let deleteForm = $state<HTMLFormElement>();
 	let deleteDialog = $state<ReturnType<typeof ConfirmDialog>>();
 	let deleteConfirmed = false;
 	const noun = $derived(
-		isBracket ? "bracket" : isBlind ? "blind ranking" : "ranking"
+		isBracket
+			? "bracket"
+			: isBlind
+				? "blind ranking"
+				: isKoth
+					? "king of the hill"
+					: "ranking"
 	);
 	let showItems = $state(false);
 	// Brackets: the empty first round, so visitors see the items and how the format works.
@@ -75,7 +82,9 @@
 			? `A ${data.items.length}-item tournament bracket. Pick the winners, then see who everyone else crowned.`
 			: isBlind
 				? `A blind top ${slotCount(data.items.length)}: the items show up one at a time and you place each without knowing what’s next.`
-				: `Rank ${data.items.length} items, then see how your picks compare with everyone else’s.`)}
+				: isKoth
+					? `King of the hill with ${data.items.length} items: every item challenges the king, and the one you like stays on. Crown yours, then see everyone else’s.`
+					: `Rank ${data.items.length} items, then see how your picks compare with everyone else’s.`)}
 />
 
 <div class="band band-top cover-band">
@@ -108,9 +117,13 @@
 					? data.rankingCount === 1
 						? "bracket"
 						: "brackets"
-					: data.rankingCount === 1
-						? "ranking"
-						: "rankings"}
+					: isKoth
+						? data.rankingCount === 1
+							? "run"
+							: "runs"
+						: data.rankingCount === 1
+							? "ranking"
+							: "rankings"}
 			</p>
 			<div class="actions">
 				<a class="btn rank" href="/templates/{data.template.id}/rank">
@@ -118,6 +131,8 @@
 						{mine.length ? "Fill it out again" : "Fill out the bracket"}
 					{:else if isBlind}
 						{mine.length ? "Try it again" : "Start blind ranking"}
+					{:else if isKoth}
+						{mine.length ? "Play again" : "Play king of the hill"}
 					{:else}
 						{mine.length ? "Make another ranking" : "Rank this"}
 					{/if}
@@ -282,6 +297,8 @@
 		templateId={data.template.id}
 		loggedIn={!!data.user}
 	/>
+{:else if isKoth}
+	<!-- King of the hill's verdict comes in a later update -->
 {:else}
 	<VerdictSection
 		status={data.verdictState}
@@ -357,6 +374,34 @@
 			</div>
 		{/if}
 	</section>
+{:else if isKoth}
+	<section class="bracket-preview" aria-labelledby="koth-how-title">
+		<h2 id="koth-how-title">How it works</h2>
+		<p class="muted preview-note">
+			The {data.items.length} items come in one at a time{data.template
+				.bracket_order === "ordered"
+				? ""
+				: ", in a random order"}. The first one is king, and every next one
+			challenges it: keep your king or crown the challenger. Whoever is king
+			after
+			{data.items.length - 1} matches wins.
+		</p>
+		<button
+			class="link-button muted"
+			type="button"
+			aria-expanded={showItems}
+			onclick={() => (showItems = !showItems)}
+		>
+			{showItems ? "Hide" : "Show"} the {data.items.length} items
+		</button>
+		{#if showItems}
+			<div class="items">
+				{#each data.items as item (item.id)}
+					<div class="item-tile"><ItemTile {item} /></div>
+				{/each}
+			</div>
+		{/if}
+	</section>
 {:else}
 	<button
 		class="link-button muted show-items"
@@ -383,7 +428,9 @@
 					? "Your brackets"
 					: isBlind
 						? "Your blind rankings"
-						: "Your rankings"}
+						: isKoth
+							? "Your runs"
+							: "Your rankings"}
 			</h2>
 		</div>
 		<div class="list-grid">
@@ -400,6 +447,7 @@
 						items={data.items}
 						bracket={isBracket}
 						blind={isBlind}
+						koth={isKoth}
 					/>
 				</a>
 			{/each}
@@ -414,7 +462,9 @@
 				? "Everyone’s brackets"
 				: isBlind
 					? "Everyone’s blind rankings"
-					: "Everyone’s rankings"}
+					: isKoth
+						? "Everyone’s runs"
+						: "Everyone’s rankings"}
 			<span class="muted">({others.length})</span>
 		</h2>
 	</div>
@@ -426,7 +476,9 @@
 						? "filled out your own bracket"
 						: isBlind
 							? "done your own blind ranking"
-							: "made your own ranking"}</a
+							: isKoth
+								? "played your own run"
+								: "made your own ranking"}</a
 				>, so they can’t sway your picks. You can still open one to peek.
 			</p>
 		{/if}
@@ -453,6 +505,7 @@
 							items={data.items}
 							bracket={isBracket}
 							blind={isBlind}
+							koth={isKoth}
 						/>
 						{#if !data.revealed}
 							<span class="peek">Click to peek</span>
@@ -472,8 +525,9 @@
 		{/if}
 	{:else}
 		<p class="empty">
-			No one else has {isBracket || isBlind ? "done this" : "ranked this"} yet. Share
-			the link to this page to get opinions!
+			No one else has {isBracket || isBlind || isKoth
+				? "done this"
+				: "ranked this"} yet. Share the link to this page to get opinions!
 		</p>
 	{/if}
 </section>

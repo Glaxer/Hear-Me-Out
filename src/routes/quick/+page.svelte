@@ -5,6 +5,14 @@
 	import { page } from "$app/state";
 	import { onDestroy, onMount, tick } from "svelte";
 	import BlindEditor from "$lib/components/BlindEditor.svelte";
+	import KothEditor from "$lib/components/KothEditor.svelte";
+	import {
+		isDone as kothIsDone,
+		MAX_KOTH_ITEMS,
+		MIN_KOTH_ITEMS,
+		restoreKoth,
+		type KothState
+	} from "$lib/koth";
 	import BracketEditor from "$lib/components/BracketEditor.svelte";
 	import ExportImage from "$lib/components/ExportImage.svelte";
 	import ItemsEditor from "$lib/components/ItemsEditor.svelte";
@@ -92,8 +100,18 @@
 	// Blind rankings: the order and spots so far (with item keys); null = not started
 	let blind = $state.raw<BlindState | null>(null);
 	const blindDone = $derived(!!blind && isDone(blind));
+	const isKoth = $derived(format === "koth");
+	// King of the hill: the order and winners so far (with item keys); null = not started
+	let koth = $state.raw<KothState | null>(null);
+	const kothDone = $derived(!!koth && kothIsDone(koth));
 	const maxItems = $derived(
-		isBracket ? MAX_BRACKET_ITEMS : isBlind ? MAX_BLIND_ITEMS : MAX_ITEMS
+		isBracket
+			? MAX_BRACKET_ITEMS
+			: isBlind
+				? MAX_BLIND_ITEMS
+				: isKoth
+					? MAX_KOTH_ITEMS
+					: MAX_ITEMS
 	);
 	const byes = $derived(byeCount(items.length));
 	const bracketDone = $derived(
@@ -130,6 +148,7 @@
 		seed = draft.seed ?? null;
 		picks = draft.picks ?? [];
 		blind = draft.blind ?? null;
+		koth = draft.koth ?? null;
 		items = draft.items.map((i) => ({
 			key: i.key,
 			id: null,
@@ -148,9 +167,12 @@
 
 	function startFresh() {
 		releasePreviews();
-		// The front page links straight to a format with ?format=bracket or ?format=blind
+		// The front page links straight to a format, like ?format=bracket
 		const wanted = page.url.searchParams.get("format");
-		format = wanted === "bracket" || wanted === "blind" ? wanted : "tier_list";
+		format =
+			wanted === "bracket" || wanted === "blind" || wanted === "koth"
+				? wanted
+				: "tier_list";
 		// Named at the start if you like; left empty, it gets the suggested name when ranking
 		title = "";
 		visibility = "unlisted";
@@ -161,6 +183,7 @@
 		seed = null;
 		picks = [];
 		blind = null;
+		koth = null;
 		mode = "setup";
 		phase = "edit";
 	}
@@ -185,7 +208,8 @@
 			if (
 				draft.title === "My tier list" ||
 				draft.title === "My bracket" ||
-				draft.title === "My blind ranking"
+				draft.title === "My blind ranking" ||
+				draft.title === "My king of the hill"
 			)
 				draft.title = titleFor(draft.format ?? "tier_list");
 			restore(draft);
@@ -224,14 +248,15 @@
 			bracketOrder,
 			seed,
 			picks,
-			blind
+			blind,
+			koth
 		};
 	}
 	$effect(() => {
 		if (phase !== "edit") return;
 		// Read everything that should trigger a save
 		void [title, visibility, JSON.stringify(tiers), JSON.stringify(placements)];
-		void [format, bracketOrder, seed, picks, blind];
+		void [format, bracketOrder, seed, picks, blind, koth];
 		void items.map((i) => [i.key, i.label, i.blob]);
 		clearTimeout(saveTimer);
 		saveTimer = setTimeout(() => saveQuickDraft(snapshot()), 400);
@@ -297,6 +322,20 @@
 				)
 			)
 				blind = null;
+		} else if (isKoth) {
+			if (items.length < MIN_KOTH_ITEMS)
+				return showError(
+					`King of the hill needs at least ${MIN_KOTH_ITEMS} items.`
+				);
+			// Keep a run in progress only if the items are still the same
+			if (
+				koth &&
+				!restoreKoth(
+					koth,
+					items.map((i) => i.key)
+				)
+			)
+				koth = null;
 		} else if (tiers.some((t) => !t.label.trim()))
 			return showError("Every tier needs a name.");
 		placements = cleanPlacements();
@@ -316,9 +355,12 @@
 		placements = p;
 	}
 
-	// Tier lists can be shared as they are; brackets and blind rankings once they're done
+	// Tier lists can be shared as they are; brackets and blind rankings once they're done.
+	// King of the hill gets its own picture to share in a later update.
 	const canShare = $derived(
-		mode === "rank" && (isBracket ? bracketDone : isBlind ? blindDone : true)
+		mode === "rank" &&
+			!isKoth &&
+			(isBracket ? bracketDone : isBlind ? blindDone : true)
 	);
 	const exportOptions = $derived({
 		title: title.trim() || defaultTitle,
@@ -346,11 +388,16 @@
 	back={phase === "edit" && mode === "rank"
 		? { label: "Back to setup", onclick: backToSetup, disabled: submitting }
 		: null}
+	compact={isKoth && mode === "rank" && !!koth?.winners.length && !kothDone
+		? title.trim() || defaultTitle
+		: null}
 	kicker={isBracket
 		? "Quick bracket"
 		: isBlind
 			? "Quick blind ranking"
-			: "Quick tier list"}
+			: isKoth
+				? "Quick king of the hill"
+				: "Quick tier list"}
 >
 	{#if phase === "edit" && mode === "setup"}
 		<label class="visually-hidden" for="quick-name">Name</label>
@@ -401,6 +448,8 @@
 			Place each item without knowing what comes next.
 		{:else if mode === "rank" && isBracket}
 			Pick the winner of each match.
+		{:else if mode === "rank" && isKoth}
+			Keep your king or crown the challenger, until one king is left.
 		{:else if mode === "rank"}
 			Drag the items into the tiers.
 		{:else if phase === "edit"}
@@ -551,6 +600,48 @@
 							{/if}
 						</p>
 					</fieldset>
+				{:else if isKoth}
+					<fieldset class="field">
+						<legend class="field-label">King of the hill</legend>
+						<div class="orders">
+							<label class="option">
+								<input
+									type="radio"
+									name="quick_order"
+									value="shuffled"
+									bind:group={bracketOrder}
+								/>
+								<span class="option-text"
+									><strong>Random order</strong>
+									<span class="muted"
+										>The challengers come in a random order.</span
+									></span
+								>
+							</label>
+							<label class="option">
+								<input
+									type="radio"
+									name="quick_order"
+									value="ordered"
+									bind:group={bracketOrder}
+								/>
+								<span class="option-text"
+									><strong>In the order added</strong>
+									<span class="muted"
+										>The first item is the first king, then the rest of the list
+										challenges it.</span
+									></span
+								>
+							</label>
+						</div>
+						<p class="muted bye-note">
+							{#if items.length < MIN_KOTH_ITEMS}
+								Add {MIN_KOTH_ITEMS} to {MAX_KOTH_ITEMS} items.
+							{:else}
+								{items.length} items: {items.length - 1} matches to crown a king.
+							{/if}
+						</p>
+					</fieldset>
 				{:else}
 					<TierFold
 						bind:tiers
@@ -590,6 +681,11 @@
 				}
 				if (isBlind && !blindDone) {
 					showError("Fill every spot first.");
+					cancel();
+					return;
+				}
+				if (isKoth && !kothDone) {
+					showError("Pick a winner in every match first.");
 					cancel();
 					return;
 				}
@@ -663,6 +759,27 @@
 						onchange={(s) => (blind = s)}
 					/>
 				{/key}
+			{:else if isKoth}
+				<input type="hidden" name="bracket_order" value={bracketOrder} />
+				<input
+					type="hidden"
+					name="picks"
+					value={JSON.stringify(koth?.winners ?? [])}
+				/>
+				<input
+					type="hidden"
+					name="run_order"
+					value={JSON.stringify(koth?.order ?? [])}
+				/>
+				<input type="hidden" name="tiers" value={JSON.stringify(tiers)} />
+				{#key boardKey}
+					<KothEditor
+						items={boardItems}
+						shuffled={bracketOrder !== "ordered"}
+						initial={koth}
+						onchange={(s) => (koth = s)}
+					/>
+				{/key}
 			{:else}
 				{#key boardKey}
 					<TierEditor
@@ -687,7 +804,8 @@
 						type="submit"
 						disabled={submitting ||
 							(isBracket && !bracketDone) ||
-							(isBlind && !blindDone)}
+							(isBlind && !blindDone) ||
+							(isKoth && !kothDone)}
 					>
 						{status ??
 							(submitting

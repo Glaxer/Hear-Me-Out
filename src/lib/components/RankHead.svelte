@@ -19,6 +19,7 @@
 		visibility = $bindable("public"),
 		intro = null,
 		share = null,
+		compact = false,
 		side
 	}: {
 		back: { href: string; label: string };
@@ -29,11 +30,18 @@
 		visibility?: ListVisibility;
 		intro?: string | null;
 		share?: ShareTarget | null;
+		/** Phones: one slim line with the title, e.g. while swiping (see HeadBand). */
+		compact?: boolean;
 		side?: Snippet;
 	} = $props();
 </script>
 
-<HeadBand {back} {kicker} {cover}>
+<HeadBand
+	{back}
+	{kicker}
+	{cover}
+	compact={compact ? title.trim() || "Untitled" : null}
+>
 	<label class="visually-hidden" for="{formId}-title">Title</label>
 	<!-- A textarea so long titles wrap on phones; it stays one line of text -->
 	<textarea

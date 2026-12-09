@@ -1,4 +1,5 @@
 import type { BlindState } from "./blind";
+import type { KothState } from "./koth";
 import type { ListVisibility, Placements, Tier } from "./types";
 
 /**
@@ -15,6 +16,8 @@ export interface RankDraft {
 	picks?: (string | null)[];
 	/** Blind rankings: the order the items are shown in and the spots filled so far. */
 	blind?: BlindState | null;
+	/** King of the hill: the order the items come in and the winners so far. */
+	koth?: KothState | null;
 	savedAt: number;
 }
 

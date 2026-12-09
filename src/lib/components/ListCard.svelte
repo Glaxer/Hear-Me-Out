@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Crown from "@lucide/svelte/icons/crown";
 	import Trophy from "@lucide/svelte/icons/trophy";
 	import { champion } from "$lib/bracket";
 	import { formatChip } from "$lib/formats";
@@ -33,7 +34,9 @@
 	const winner = $derived(
 		format === "bracket" && list.picks
 			? byId.get(champion(list.picks) ?? "")
-			: undefined
+			: format === "koth" && list.picks?.length
+				? byId.get(list.picks[list.picks.length - 1] ?? "")
+				: undefined
 	);
 	const blindTop = $derived(
 		format === "blind"
@@ -55,12 +58,17 @@
 
 <a class="list-card" href="/lists/{list.id}">
 	<span class="preview" aria-hidden="true">
-		{#if format === "bracket"}
+		{#if format === "bracket" || format === "koth"}
 			<span class="champion">
 				{#if winner}
 					<span class="champion-pic">
 						{@render pic(winner, "big")}
-						<span class="trophy"><Trophy size={12} strokeWidth={2.5} /></span>
+						<span class="trophy"
+							>{#if format === "koth"}<Crown
+									size={12}
+									strokeWidth={2.5}
+								/>{:else}<Trophy size={12} strokeWidth={2.5} />{/if}</span
+						>
 					</span>
 					<strong>{winner.label}</strong>
 				{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Crown from "@lucide/svelte/icons/crown";
 	import Trophy from "@lucide/svelte/icons/trophy";
 	import { imageUrl } from "$lib/images";
 	import { champion } from "$lib/bracket";
@@ -13,7 +14,8 @@
 		list,
 		items,
 		bracket = false,
-		blind = false
+		blind = false,
+		koth = false
 	}: {
 		list: {
 			tiers: Tier[];
@@ -24,6 +26,8 @@
 		bracket?: boolean;
 		/** A blind ranking: shows the top 3. */
 		blind?: boolean;
+		/** King of the hill: shows the king. */
+		koth?: boolean;
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
@@ -32,7 +36,11 @@
 		list.tiers.filter((t) => (list.placements[t.id] ?? []).length).slice(0, 3)
 	);
 	const winner = $derived(
-		bracket && list.picks ? byId.get(champion(list.picks) ?? "") : null
+		bracket && list.picks
+			? byId.get(champion(list.picks) ?? "")
+			: koth && list.picks?.length
+				? byId.get(list.picks[list.picks.length - 1] ?? "")
+				: null
 	);
 	/** The final: the last two semi-final winners (or round-1 winners in a 4-item bracket). */
 	const runnerUp = $derived.by(() => {
@@ -59,16 +67,19 @@
 			</li>
 		{/each}
 	</ol>
-{:else if bracket}
+{:else if bracket || koth}
 	<div class="champ">
 		{#if winner}
 			{#if winner.image_path}
 				<img src={imageUrl(winner.image_path)} alt="" loading="lazy" />
 			{:else}
-				<span class="trophy" aria-hidden="true"><Trophy /></span>
+				<span class="trophy" aria-hidden="true"
+					>{#if koth}<Crown />{:else}<Trophy />{/if}</span
+				>
 			{/if}
 			<span class="champ-text">
-				<span class="muted small">Champion</span>
+				<span class="muted small">{koth ? "King of the hill" : "Champion"}</span
+				>
 				<strong>{winner.label}</strong>
 				{#if runnerUp}<span class="muted small"
 						>beat {runnerUp.label} in the final</span

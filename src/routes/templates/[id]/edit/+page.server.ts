@@ -41,7 +41,9 @@ export const actions: Actions = {
 		let { items } = result.value;
 		// The format is chosen when the template is made and can't change afterwards
 		const isBracket = template.format === "bracket";
-		const isBlind = template.format === "blind";
+		// Blind rankings and king of the hill: the order only affects runs made from now on
+		const orderAnyTime =
+			template.format === "blind" || template.format === "koth";
 		const itemsLocked =
 			template.format !== "tier_list" &&
 			(await hasAnyRankings(locals.supabase, params.id));
@@ -80,9 +82,8 @@ export const actions: Actions = {
 				category,
 				visibility,
 				default_tiers: tiers,
-				// Brackets: the order setting can only change while the items can.
-				// Blind rankings: it only affects rankings made from now on, so it can always change.
-				...((isBracket && !itemsLocked) || isBlind
+				// Brackets: the order setting can only change while the items can
+				...((isBracket && !itemsLocked) || orderAnyTime
 					? { bracket_order: bracketOrder }
 					: {})
 			})

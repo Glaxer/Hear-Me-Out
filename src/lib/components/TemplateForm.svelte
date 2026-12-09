@@ -4,6 +4,8 @@
 	import ItemTile from "./ItemTile.svelte";
 	import { byeCount, MAX_BRACKET_ITEMS, type BracketOrder } from "$lib/bracket";
 	import { MAX_BLIND_ITEMS, MIN_BLIND_ITEMS } from "$lib/blind";
+	import { MAX_KOTH_ITEMS, MIN_KOTH_ITEMS } from "$lib/koth";
+	import { formatNoun } from "$lib/formats";
 	import TierFold from "./TierFold.svelte";
 	import FormatPicker, { FORMATS } from "./FormatPicker.svelte";
 	import { showError, toastFailure } from "$lib/formErrors.svelte";
@@ -60,7 +62,8 @@
 	let bracketOrder = $state<BracketOrder>(initial.bracketOrder);
 	const isBracket = $derived(format === "bracket");
 	const isBlind = $derived(format === "blind");
-	const formatName = $derived(isBlind ? "blind ranking" : "bracket");
+	const isKoth = $derived(format === "koth");
+	const formatName = $derived(formatNoun(format));
 	const maxItems = $derived(
 		isBracket ? MAX_BRACKET_ITEMS : isBlind ? MAX_BLIND_ITEMS : MAX_ITEMS
 	);
@@ -69,7 +72,9 @@
 			? "A tournament bracket"
 			: isBlind
 				? "A blind ranking"
-				: "A template"
+				: isKoth
+					? "King of the hill"
+					: "A template"
 	);
 
 	// The form owns its state after the first render
@@ -105,6 +110,11 @@
 		}
 		if (isBlind && items.length < MIN_BLIND_ITEMS) {
 			showError(`A blind ranking needs at least ${MIN_BLIND_ITEMS} items.`);
+			cancel();
+			return;
+		}
+		if (isKoth && items.length < MIN_KOTH_ITEMS) {
+			showError(`King of the hill needs at least ${MIN_KOTH_ITEMS} items.`);
 			cancel();
 			return;
 		}
@@ -321,6 +331,53 @@
 						{items.length} items: a top {items.length}, every item gets a spot.
 					{:else}
 						A blind ranking can have at most {MAX_BLIND_ITEMS} items.
+					{/if}
+				</p>
+			</fieldset>
+		{:else if isKoth}
+			<fieldset class="field">
+				<legend class="field-label">King of the hill</legend>
+				<small
+					>Which order do the challengers come in? You can change this later; it
+					only affects new runs.</small
+				>
+				<input type="hidden" name="bracket_order" value={bracketOrder} />
+				<div class="orders">
+					<label class="order-option">
+						<input
+							type="radio"
+							name="bracket_order_choice"
+							value="shuffled"
+							bind:group={bracketOrder}
+						/>
+						<span
+							><strong>Random for everyone</strong>
+							<span class="muted"
+								>Each run gets the items in its own random order.</span
+							></span
+						>
+					</label>
+					<label class="order-option">
+						<input
+							type="radio"
+							name="bracket_order_choice"
+							value="ordered"
+							bind:group={bracketOrder}
+						/>
+						<span
+							><strong>In the order added</strong>
+							<span class="muted"
+								>Everyone gets the items in the same order: the first is the
+								first king. Drag the items to reorder them.</span
+							></span
+						>
+					</label>
+				</div>
+				<p class="muted bye-note">
+					{#if items.length < MIN_KOTH_ITEMS}
+						Add {MIN_KOTH_ITEMS} to {MAX_KOTH_ITEMS} items.
+					{:else}
+						{items.length} items: {items.length - 1} matches to crown a king.
 					{/if}
 				</p>
 			</fieldset>

@@ -37,7 +37,7 @@ export const actions: Actions = {
 		const result =
 			template.format === "bracket"
 				? readBracketForm(form, template.bracket_seed)
-				: template.format === "blind"
+				: template.format === "blind" || template.format === "koth"
 					? readListMeta(form)
 					: readListForm(form, items);
 		if (!result.ok) return fail(400, { error: result.error });
