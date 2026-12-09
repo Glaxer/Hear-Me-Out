@@ -3,6 +3,7 @@
 	import SocialMeta from "$lib/components/SocialMeta.svelte";
 	import TemplateCard from "$lib/components/TemplateCard.svelte";
 	import ArrowRight from "@lucide/svelte/icons/arrow-right";
+	import Crown from "@lucide/svelte/icons/crown";
 	import Search from "@lucide/svelte/icons/search";
 	import type { PageData } from "./$types";
 
@@ -12,7 +13,7 @@
 <SocialMeta
 	siteFirst
 	title="Make, share and compare tier lists"
-	description="Rank anything as a tier list, bracket or blind ranking, share the link, and see how everyone else ranked it."
+	description="Rank anything as a tier list, bracket, blind ranking or king of the hill, share the link, and see how everyone else ranked it."
 />
 
 {#snippet tierArt()}
@@ -51,6 +52,17 @@
 		<span class="blind-slots">
 			{#each [1, 2, 3] as n (n)}<span>{n}</span>{/each}
 		</span>
+	</span>
+{/snippet}
+
+{#snippet kothArt()}
+	<span class="koth-art" aria-hidden="true">
+		<span class="koth-king"
+			><Crown size={18} strokeWidth={2.5} /><span class="koth-tile"
+			></span></span
+		>
+		<span class="koth-vs">vs</span>
+		<span class="koth-deck"><span></span><span></span></span>
 	</span>
 {/snippet}
 
@@ -95,6 +107,19 @@
 						>Items come one at a time. No peeking ahead.</span
 					>
 					<span class="muted short">One at a time, no peeking.</span>
+				</span>
+				<span class="go"><ArrowRight size={18} strokeWidth={2.5} /></span>
+			</span>
+		</a>
+		<a class="format" href="/quick?format=koth">
+			<span class="art">{@render kothArt()}</span>
+			<span class="format-foot">
+				<span>
+					<strong>King of the hill</strong>
+					<span class="muted long"
+						>The winner stays in for the next challenger.</span
+					>
+					<span class="muted short">The winner stays for the next one.</span>
 				</span>
 				<span class="go"><ArrowRight size={18} strokeWidth={2.5} /></span>
 			</span>
@@ -198,10 +223,30 @@
 		color: var(--ink-soft);
 		font-size: 1.1875rem;
 	}
+	/* The tier list as the big card on the left, the other formats as rows beside it */
 	.formats {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 16px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px 16px;
+	}
+	.format.tier {
+		grid-row: 1 / span 3;
+		grid-template-rows: minmax(0, 1fr) auto;
+	}
+	.format.tier .art {
+		height: auto;
+		min-height: 200px;
+	}
+	.format:not(.tier) {
+		grid-template-columns: 150px minmax(0, 1fr);
+		align-items: center;
+		padding: 14px 16px 14px 14px;
+	}
+	.format:not(.tier) .art {
+		height: 82px;
+	}
+	.format:not(.tier) strong {
+		font-size: 1.125rem;
 	}
 	.format {
 		display: grid;
@@ -300,6 +345,45 @@
 		color: var(--ink-soft);
 		font-size: 0.75rem;
 		font-weight: 700;
+	}
+	.koth-art {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.koth-king {
+		display: grid;
+		justify-items: center;
+		gap: 2px;
+		color: var(--accent);
+	}
+	.koth-tile {
+		width: 42px;
+		height: 42px;
+		border-radius: 8px;
+		background: var(--accent);
+	}
+	.koth-vs {
+		margin-top: 18px;
+		color: var(--ink-soft);
+		font-size: 0.75rem;
+		font-weight: 800;
+	}
+	.koth-deck {
+		position: relative;
+		width: 44px;
+		height: 52px;
+		margin-top: 14px;
+	}
+	.koth-deck span {
+		position: absolute;
+		inset: 0;
+		border-radius: 8px;
+		background: var(--badge);
+	}
+	.koth-deck span:first-child {
+		translate: 6px -6px;
+		opacity: 0.55;
 	}
 	.more {
 		display: grid;
@@ -431,8 +515,9 @@
 			font-size: 1rem;
 			margin-top: -4px;
 		}
+		/* One format per row, the picture on the left */
 		.formats {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-columns: minmax(0, 1fr);
 			gap: 10px;
 		}
 		.format {
@@ -441,15 +526,19 @@
 			border-radius: var(--radius);
 		}
 		/* The tier list is the main way in: a full-width row with the art on the left */
-		.format.tier {
-			grid-column: 1 / -1;
-			grid-template-columns: auto 1fr;
+		.format.tier,
+		.format:not(.tier) {
+			grid-row: auto;
+			grid-template-rows: none;
+			grid-template-columns: 76px minmax(0, 1fr);
 			align-items: center;
 			gap: 14px;
+			padding: 14px;
 		}
 		.format.tier .art {
 			width: 76px;
 			height: 76px;
+			min-height: 0;
 		}
 		.format.tier .art-row span {
 			width: 14px;
@@ -461,12 +550,9 @@
 			gap: 4px;
 		}
 		.format:not(.tier) .art {
-			place-items: center start;
-			height: 48px;
-			background: none;
-		}
-		.format:not(.tier) .format-foot {
-			align-items: flex-end;
+			width: 76px;
+			height: 58px;
+			overflow: hidden;
 		}
 		.format strong {
 			font-size: 1.0625rem;
@@ -479,24 +565,51 @@
 			height: 32px;
 		}
 		.bracket-art {
-			width: 90px;
-			height: 48px;
+			width: 64px;
+			height: 34px;
+		}
+		.koth-art {
+			gap: 5px;
+		}
+		.koth-king :global(svg) {
+			width: 12px;
+			height: 12px;
+		}
+		.koth-tile {
+			width: 24px;
+			height: 24px;
+			border-radius: 5px;
+		}
+		.koth-vs {
+			margin-top: 12px;
+			font-size: 0.5625rem;
+		}
+		.koth-deck {
+			width: 22px;
+			height: 28px;
+			margin-top: 10px;
+		}
+		.koth-deck span {
+			border-radius: 5px;
+		}
+		.koth-deck span:first-child {
+			translate: 3px -3px;
 		}
 		.blind-art {
-			gap: 8px;
+			gap: 6px;
 		}
 		.blind-card {
-			width: 34px;
-			height: 46px;
-			border-radius: 6px;
-			font-size: 1.25rem;
+			width: 26px;
+			height: 36px;
+			border-radius: 5px;
+			font-size: 1rem;
 		}
 		.blind-slots {
 			gap: 3px;
 		}
 		.blind-slots span {
-			width: 30px;
-			height: 12px;
+			width: 24px;
+			height: 10px;
 			border-radius: 3px;
 			font-size: 0;
 		}
