@@ -10,7 +10,7 @@
 	import ListForm from "$lib/components/ListForm.svelte";
 	import RankHead from "$lib/components/RankHead.svelte";
 	import type { ListVisibility } from "$lib/types";
-	import { hasPlacements, loadRankDraft, type RankDraft } from "$lib/drafts";
+	import { loadRankDraft, type RankDraft } from "$lib/drafts";
 	import type { ShareTarget } from "$lib/exportImage";
 	import type { ActionData, PageData } from "./$types";
 
@@ -27,15 +27,6 @@
 		)
 	);
 	const isBlind = $derived(data.template.format === "blind");
-	/** Whether the draft has any of your own picks in it (byes don't count). */
-	const draftHasWork = (d: RankDraft) =>
-		isBracket
-			? (d.picks ?? []).filter(Boolean).length >
-				(data.template.bracket_seed ?? []).filter((s) => s === null).length
-			: isBlind
-				? !!d.blind
-				: hasPlacements(d.placements);
-
 	const guestTitle = $derived(
 		`My ${data.template.title} ranking`.slice(0, 100)
 	);
@@ -99,8 +90,6 @@
 
 {#if autoSubmit && !form}
 	<p class="form-success" role="status">Welcome back! Saving your ranking…</p>
-{:else if draft && draftHasWork(draft) && !form?.error}
-	<p class="muted restored">Picked up where you left off.</p>
 {/if}
 
 <!-- Re-created once a draft is found, so the editor starts from it -->
@@ -169,8 +158,4 @@
 {/key}
 
 <style>
-	.restored {
-		margin: 0 0 12px;
-		font-size: 0.875rem;
-	}
 </style>
