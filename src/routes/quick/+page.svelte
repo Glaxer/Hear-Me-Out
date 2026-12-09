@@ -839,13 +839,16 @@
 		margin: 4px 0 0;
 	}
 	.head-actions {
-		align-self: start;
+		align-self: end;
 		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-		gap: 12px;
+		align-items: center;
+		gap: 16px;
 	}
 	@media (max-width: 860px) {
+		.head-actions {
+			grid-column: 1 / -1;
+			justify-self: end;
+		}
 		.quick-head {
 			grid-template-columns: minmax(0, 1fr) auto;
 			gap: 16px;
