@@ -740,10 +740,12 @@
 	.done:hover {
 		background: color-mix(in srgb, var(--accent) 85%, white);
 	}
+	/* The list scrolls, which clips anything outside it: the padding leaves room for the
+	   focus rings of the name fields and the remove buttons */
 	.just-added ul {
 		list-style: none;
-		margin: 0;
-		padding: 0;
+		margin: -6px;
+		padding: 6px;
 		display: grid;
 		gap: 8px;
 		max-height: 320px;
