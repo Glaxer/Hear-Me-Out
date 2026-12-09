@@ -9,7 +9,10 @@
 	import BracketView from "$lib/components/BracketView.svelte";
 	import BlindView from "$lib/components/BlindView.svelte";
 	import KothView from "$lib/components/KothView.svelte";
+	import KothHotTakes from "$lib/components/KothHotTakes.svelte";
+	import ReignTimeline from "$lib/components/ReignTimeline.svelte";
 	import { savedRun } from "$lib/koth";
+	import { kothExtras } from "$lib/exportImage";
 	import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
 	import Trophy from "@lucide/svelte/icons/trophy";
 	import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -93,6 +96,9 @@
 				? { seed: data.template.bracket_seed, picks: data.list.picks ?? [] }
 				: undefined,
 		blind: isBlind ? { slots: blindSlots } : undefined,
+		koth: kothRun
+			? { run: kothRun, reigns: true, takes: data.kothTakes }
+			: undefined,
 		hotTakes: data.hotTakes?.length
 			? {
 					heading: `${author}’s hottest takes`,
@@ -135,13 +141,13 @@
 			<!-- Everything on one line if it fits; if not, all but the template link moves down -->
 			<div class="crumbs-clip">
 				<p class="muted crumbs">
-					{#if !data.template.is_quick}<span class="seg"
-							><a
-								class="back-link"
-								href="/templates/{data.template.id}"
-								title={data.template.title}>← {data.template.title}</a
-							></span
-						>{/if}<span class="seg"
+					<span class="seg"
+						><a
+							class="back-link"
+							href="/templates/{data.template.id}"
+							title={data.template.title}>← {data.template.title}</a
+						></span
+					><span class="seg"
 						><Avatar
 							name={data.list.profiles?.username}
 							path={data.list.profiles?.avatar_path}
@@ -156,19 +162,19 @@
 			<h1>{data.list.title}</h1>
 		</div>
 		<div class="row">
-			{#if !isKoth}
-				<ExportImage
-					options={exportOptions}
-					optional={!isBracket && !isBlind && data.hotTakes?.length
-						? { key: "hotTakes", label: "Include hot takes" }
-						: null}
-					shareUrl={data.list.visibility === "private"
-						? null
-						: `${page.url.origin}/lists/${data.list.id}`}
-					noLinkHint={isOwner
-						? "This list is private. Edit it to share a link."
-						: ""}
-				/>{/if}
+			<ExportImage
+				options={exportOptions}
+				optional={!isBracket && !isBlind && data.hotTakes?.length
+					? { key: "hotTakes", label: "Include hot takes" }
+					: null}
+				shareUrl={data.list.visibility === "private"
+					? null
+					: `${page.url.origin}/lists/${data.list.id}`}
+				noLinkHint={isOwner
+					? "This list is private. Edit it to share a link."
+					: ""}
+				extras={kothRun ? kothExtras(data.kothTakes.length > 0) : []}
+			/>
 			{#if isOwner}
 				<a class="btn btn-secondary btn-small" href="/lists/{data.list.id}/edit"
 					>Edit</a
@@ -329,12 +335,24 @@
 			<BlindView slots={blindSlots} items={data.items} {itemHref} />
 		{:else if isKoth}
 			{#if kothRun}
-				<div class="koth-view">
+				<!-- Phones: the king first -->
+				<div class="phone-only">
 					<KothView
 						run={kothRun}
 						items={data.items}
 						label="{data.isOwner ? 'Your' : `${author}’s`} king of the hill"
 						{itemHref}
+					/>
+				</div>
+				<div class="koth-main">
+					<ReignTimeline run={kothRun} items={data.items} {itemHref} />
+					<KothHotTakes
+						status={data.hotTakesState}
+						takes={data.kothTakes}
+						items={data.items}
+						whose={author}
+						isOwner={data.isOwner}
+						rankHref="/templates/{data.template.id}/rank"
 					/>
 				</div>
 			{/if}
@@ -357,6 +375,16 @@
 				championItem,
 				"desk-only"
 			)}{/if}
+		{#if kothRun}
+			<div class="desk-only">
+				<KothView
+					run={kothRun}
+					items={data.items}
+					label="{data.isOwner ? 'Your' : `${author}’s`} king of the hill"
+					{itemHref}
+				/>
+			</div>
+		{/if}
 		{#if !isBracket && !isBlind && !isKoth}
 			<HotTakes
 				status={data.hotTakesState}
@@ -385,16 +413,16 @@
 				</span>
 				<strong>{data.template.title}</strong>
 				<span class="muted small"
-					>{data.items.length} items · {data.template.list_count}
+					>{data.items.length} items · {data.rankingCount}
 					{isBracket
-						? data.template.list_count === 1
+						? data.rankingCount === 1
 							? "bracket"
 							: "brackets"
 						: isKoth
-							? data.template.list_count === 1
+							? data.rankingCount === 1
 								? "run"
 								: "runs"
-							: data.template.list_count === 1
+							: data.rankingCount === 1
 								? "ranking"
 								: "rankings"}</span
 				>
@@ -486,9 +514,9 @@
 		flex: none;
 		white-space: nowrap;
 	}
-	.koth-view {
-		display: flex;
-		justify-content: center;
+	.koth-main {
+		display: grid;
+		gap: 16px;
 	}
 	.tip {
 		margin: 8px 0 0;

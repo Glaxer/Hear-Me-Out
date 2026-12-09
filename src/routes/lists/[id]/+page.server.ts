@@ -7,6 +7,14 @@ import {
 	loadTierList
 } from "$lib/server/data";
 import { computeHotTakes, type HotTake } from "$lib/verdict";
+import {
+	kothHotTakes,
+	MIN_MEETINGS,
+	pairStats,
+	savedRun,
+	type KothState,
+	type KothTake
+} from "$lib/koth";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -37,7 +45,41 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		}
 	}
 
-	return { list, template, items, hotTakes, hotTakesState, isOwner };
+	// King of the hill: the matches other runs decided the other way most often
+	let kothTakes: KothTake[] = [];
+	const run = template.format === "koth" ? savedRun(list) : null;
+	if (canSee && run) {
+		const stats = pairStats(
+			(await loadCountableRankings(locals.supabase, template.id))
+				.filter((l) => l.id !== list.id)
+				.map(savedRun)
+				.filter((r): r is KothState => !!r)
+		);
+		const enough = Object.values(stats).some(
+			(c) => Object.values(c).reduce((n, x) => n + x, 0) >= MIN_MEETINGS
+		);
+		hotTakesState = enough ? "ready" : "not-enough";
+		kothTakes = enough ? kothHotTakes(run, stats) : [];
+	}
+
+	// The same count as the template page: public and link-only lists. (template.list_count
+	// only counts public ones, for sorting by popularity, so it says 0 for quick lists.)
+	const { count: rankingCount } = await locals.supabase
+		.from("tier_lists")
+		.select("id", { count: "exact", head: true })
+		.eq("template_id", template.id)
+		.in("visibility", ["public", "unlisted"]);
+
+	return {
+		rankingCount: rankingCount ?? 0,
+		list,
+		template,
+		items,
+		hotTakes,
+		hotTakesState,
+		kothTakes,
+		isOwner
+	};
 };
 
 export const actions: Actions = {

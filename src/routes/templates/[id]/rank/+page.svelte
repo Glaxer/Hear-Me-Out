@@ -30,13 +30,16 @@
 	);
 	const isBlind = $derived(data.template.format === "blind");
 	const isKoth = $derived(data.template.format === "koth");
-	const guestTitle = $derived(
-		`My ${data.template.title} ranking`.slice(0, 100)
+	// A quick list's template is named after its maker ("Glaxer’s king of the hill"), so
+	// that name comes off before adding the ranker's own
+	const baseTitle = $derived(
+		data.template.is_quick
+			? data.template.title.replace(/^\S+[’']s /, "")
+			: data.template.title
 	);
+	const guestTitle = $derived(`My ${baseTitle} ranking`.slice(0, 100));
 	const defaultTitle = $derived(
-		data.username
-			? `${data.username}’s ${data.template.title}`.slice(0, 100)
-			: guestTitle
+		data.username ? `${data.username}’s ${baseTitle}`.slice(0, 100) : guestTitle
 	);
 
 	// Shown in the header, sent with the form (form="rank-form")
@@ -156,6 +159,12 @@
 			items={data.items}
 			shuffled={data.template.bracket_order !== "ordered"}
 			koth={draftKoth}
+			stats={data.kothStats}
+			exportInfo={{
+				author: data.username ?? "",
+				templateTitle: data.template.title,
+				link: `${page.url.host}/templates/${data.template.id}`
+			}}
 			bind:started={kothStarted}
 			bind:title
 			bind:visibility

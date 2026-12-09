@@ -7,18 +7,23 @@
 	import ConfirmDialog from "./ConfirmDialog.svelte";
 	import KothPic from "./KothPic.svelte";
 	import KothView from "./KothView.svelte";
+	import KothHotTakes from "./KothHotTakes.svelte";
+	import ReignTimeline from "./ReignTimeline.svelte";
 	import {
 		beatenByKing,
 		currentChallenger,
 		currentKing,
 		dealOrder,
 		isDone,
+		kothHotTakes,
 		matchCount,
+		MIN_MEETINGS,
 		pick,
 		SEGMENTED_MAX,
 		startKoth,
 		undo,
-		type KothState
+		type KothState,
+		type PairStats
 	} from "$lib/koth";
 	import type { TemplateItem } from "$lib/types";
 
@@ -31,6 +36,8 @@
 		items,
 		shuffled,
 		initial = null,
+		stats = null,
+		canStartOver = true,
 		onchange
 	}: {
 		items: TemplateItem[];
@@ -38,6 +45,10 @@
 		shuffled: boolean;
 		/** A run in progress (from a draft). */
 		initial?: KothState | null;
+		/** How other runs of this template went, for the hottest takes once it's done. */
+		stats?: PairStats | null;
+		/** Off when replaying a saved run: a new deal would change its order. */
+		canStartOver?: boolean;
 		/** Called after every move (e.g. to keep a draft); null after starting over. */
 		onchange?: (state: KothState | null) => void;
 	} = $props();
@@ -59,6 +70,15 @@
 	const challenger = $derived(byId.get(currentChallenger(run) ?? ""));
 	const beaten = $derived(beatenByKing(run).map((id) => byId.get(id)));
 	const segmented = $derived(total <= SEGMENTED_MAX);
+	const takesReady = $derived(
+		!!stats &&
+			Object.values(stats).some(
+				(c) => Object.values(c).reduce((n, x) => n + x, 0) >= MIN_MEETINGS
+			)
+	);
+	const takes = $derived(
+		done && stats && takesReady ? kothHotTakes(run, stats) : []
+	);
 
 	function update(next: KothState) {
 		run = next;
@@ -193,11 +213,12 @@
 				<span class="muted">of {total}</span>
 			{/if}
 		</p>
-		<button
-			type="button"
-			class="link-button muted start-over"
-			onclick={() => startOverDialog?.open()}>Start over</button
-		>
+		{#if canStartOver}
+			<button
+				type="button"
+				class="link-button muted start-over"
+				onclick={() => startOverDialog?.open()}>Start over</button
+			>{/if}
 	</div>
 	{#if segmented}
 		<div class="segments" aria-hidden="true">
@@ -212,7 +233,15 @@
 	{/if}
 
 	{#if done}
-		<div class="done"><KothView {run} {items} /></div>
+		<div class="results">
+			<div class="results-side">
+				<KothView {run} {items} onundo={() => update(undo(run))} />
+			</div>
+			<div class="results-main">
+				<ReignTimeline {run} {items} />
+				{#if takesReady}<KothHotTakes status="ready" {takes} {items} />{/if}
+			</div>
+		</div>
 	{:else}
 		<div class="arena">
 			<section
@@ -233,15 +262,14 @@
 							: ""}
 					</p>
 					<strong class="king-name">{king?.label}</strong>
-					{#if beaten.length}
-						<p class="beaten">
-							<span class="muted">Has beaten</span>
-							{#each beaten.slice(-6) as b (b?.id)}<span
-									class="beaten-pic"
-									title={b?.label}><KothPic item={b} size={28} /></span
-								>{/each}
-						</p>
-					{/if}
+					<!-- Always there (empty at first), so the card keeps its height -->
+					<p class="beaten" class:empty={!beaten.length}>
+						<span class="muted">Has beaten</span>
+						{#each beaten.slice(-6) as b (b?.id)}<span
+								class="beaten-pic"
+								title={b?.label}><KothPic item={b} size={28} /></span
+							>{/each}
+					</p>
 				</div>
 			</section>
 
@@ -409,18 +437,32 @@
 		gap: 6px;
 		min-width: 0;
 	}
+	/* Names keep two lines' room and stop at two, so nothing around them moves between matches */
+	.king-name,
+	.challenger-foot strong {
+		display: -webkit-box;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+	}
 	.king-name {
+		min-height: calc(2 * 1.15em);
 		font-family: var(--font-display);
 		font-size: 1.5rem;
 		line-height: 1.15;
-		overflow-wrap: anywhere;
 	}
 	.beaten {
 		display: flex;
 		align-items: center;
 		gap: 4px;
+		height: 28px;
 		margin: 0;
 		font-size: 0.8125rem;
+	}
+	.beaten.empty {
+		visibility: hidden;
 	}
 	.beaten .muted {
 		margin-right: 4px;
@@ -499,9 +541,9 @@
 		padding: 0 6px 4px;
 	}
 	.challenger-foot strong {
+		min-height: calc(2 * 1.2em);
 		font-size: 1.25rem;
 		line-height: 1.2;
-		overflow-wrap: anywhere;
 	}
 	.challenger-foot .chip {
 		flex: none;
@@ -589,10 +631,32 @@
 		}
 	}
 
-	.done {
-		display: flex;
-		justify-content: center;
-		margin-top: 16px;
+	.results {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 380px;
+		grid-template-areas: "main side";
+		align-items: start;
+		gap: 16px;
+		margin-top: 12px;
+	}
+	.results-main {
+		grid-area: main;
+		display: grid;
+		gap: 16px;
+	}
+	.results-side {
+		grid-area: side;
+		position: sticky;
+		top: 16px;
+	}
+	@media (max-width: 860px) {
+		.results {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: "side" "main";
+		}
+		.results-side {
+			position: static;
+		}
 	}
 
 	/* Phones: the king as a strip on top, the challenger card under it */
@@ -617,8 +681,12 @@
 			font-size: 0.8125rem;
 		}
 		.king-name {
+			display: block;
+			min-height: 0;
 			font-family: inherit;
 			font-size: 1rem;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 		}
 		.beaten {
 			display: none;

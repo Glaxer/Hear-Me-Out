@@ -77,6 +77,7 @@
 		{#if share}<ExportImage
 				options={share.options}
 				noLinkHint={share.noLinkHint}
+				extras={share.extras ?? []}
 			/>{/if}
 	{/snippet}
 </HeadBand>

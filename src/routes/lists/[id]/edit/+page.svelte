@@ -2,7 +2,7 @@
 	import BracketForm from "$lib/components/BracketForm.svelte";
 	import ListForm from "$lib/components/ListForm.svelte";
 	import BlindView from "$lib/components/BlindView.svelte";
-	import KothView from "$lib/components/KothView.svelte";
+	import KothEditForm from "$lib/components/KothEditForm.svelte";
 	import { savedRun } from "$lib/koth";
 	import { enhance } from "$app/forms";
 	import { toastFailure } from "$lib/formErrors.svelte";
@@ -35,9 +35,7 @@
 	bind:visibility
 	intro={data.template.format === "blind"
 		? "The ranking itself is locked, that’s the point of going in blind. You can change the title and who can see it."
-		: data.template.format === "koth"
-			? "You can change the title and who can see it."
-			: null}
+		: null}
 />
 
 {#if data.template.format === "bracket" && data.template.bracket_seed}
@@ -52,7 +50,10 @@
 		submitLabel="Save changes"
 		editing
 	/>
-{:else if data.template.format === "blind" || data.template.format === "koth"}
+{:else if data.template.format === "koth"}
+	{@const run = savedRun(data.list)}
+	{#if run}<KothEditForm items={data.items} {run} id="edit-form" />{/if}
+{:else if data.template.format === "blind"}
 	<form
 		class="meta"
 		id="edit-form"
@@ -70,14 +71,7 @@
 			>{saving ? "Saving…" : "Save changes"}</button
 		>
 	</form>
-	{#if data.template.format === "koth"}
-		{@const run = savedRun(data.list)}
-		{#if run}<div class="koth-view">
-				<KothView {run} items={data.items} />
-			</div>{/if}
-	{:else}
-		<BlindView slots={data.list.picks ?? []} items={data.items} />
-	{/if}
+	<BlindView slots={data.list.picks ?? []} items={data.items} />
 {:else}
 	<ListForm
 		items={data.items}
@@ -96,9 +90,5 @@
 		display: flex;
 		justify-content: flex-end;
 		margin: 0 0 24px;
-	}
-	.koth-view {
-		display: flex;
-		justify-content: center;
 	}
 </style>

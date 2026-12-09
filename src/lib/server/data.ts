@@ -88,17 +88,22 @@ export async function loadCountableRankings(
 	supabase: SupabaseClient,
 	templateId: string
 ): Promise<
-	(RankingInput & { owner_id: string; picks: (string | null)[] | null })[]
+	(RankingInput & {
+		owner_id: string;
+		picks: (string | null)[] | null;
+		run_order: string[] | null;
+	})[]
 > {
 	const { data } = await supabase
 		.from("tier_lists")
-		.select("id, owner_id, tiers, placements, picks")
+		.select("id, owner_id, tiers, placements, picks, run_order")
 		.eq("template_id", templateId)
 		.in("visibility", ["public", "unlisted"])
 		.limit(2000);
 	return (data ?? []) as (RankingInput & {
 		owner_id: string;
 		picks: (string | null)[] | null;
+		run_order: string[] | null;
 	})[];
 }
 

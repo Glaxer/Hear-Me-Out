@@ -3,7 +3,14 @@
 	import { onMount, untrack } from "svelte";
 	import KothEditor from "./KothEditor.svelte";
 	import type { ExportOptions, ShareTarget } from "$lib/exportImage";
-	import { isDone, type KothState } from "$lib/koth";
+	import {
+		isDone,
+		kothHotTakes,
+		MIN_MEETINGS,
+		type KothState,
+		type PairStats
+	} from "$lib/koth";
+	import { kothExtras } from "$lib/exportImage";
 	import { clearRankDraft, saveRankDraft } from "$lib/drafts";
 	import { showError, toastFailure } from "$lib/formErrors.svelte";
 	import { LIST_VISIBILITY } from "$lib/visibility";
@@ -18,6 +25,7 @@
 		items,
 		shuffled,
 		koth = null,
+		stats = null,
 		title = $bindable(""),
 		visibility = $bindable("public"),
 		id = undefined,
@@ -35,6 +43,8 @@
 		shuffled: boolean;
 		/** A run in progress, from a draft. */
 		koth?: KothState | null;
+		/** Other runs' results per pair, for the hottest takes at the end. */
+		stats?: PairStats | null;
 		title?: string;
 		visibility?: ListVisibility;
 		/** The form's id, for title and visibility fields placed outside it (form="…"). */
@@ -48,12 +58,12 @@
 		guest?: boolean;
 		/** Submit straight away (used when coming back from logging in). */
 		autoSubmit?: boolean;
-		/** Not used yet: king of the hill gets its own picture to share later. */
+		/** Lets the page show "Share" (a picture of the king and the reigns) once it's done. */
 		exportInfo?: Pick<
 			ExportOptions,
 			"author" | "templateTitle" | "link"
 		> | null;
-		/** Always null for now (see exportInfo). */
+		/** Set to what "Share" needs, so the page can show it in its header; null until it's done. */
 		share?: ShareTarget | null;
 		/** True once a match is picked and until the run is done (the page slims its header). */
 		started?: boolean;
@@ -66,6 +76,33 @@
 	let run = $state.raw<KothState | null>(untrack(() => koth));
 
 	const complete = $derived(!!run && isDone(run));
+	const takes = $derived(
+		complete &&
+			run &&
+			stats &&
+			Object.values(stats).some(
+				(c) => Object.values(c).reduce((n, x) => n + x, 0) >= MIN_MEETINGS
+			)
+			? kothHotTakes(run, stats)
+			: []
+	);
+	$effect(() => {
+		share =
+			exportInfo && run && complete
+				? {
+						options: {
+							...exportInfo,
+							title: title.trim() || exportInfo.templateTitle,
+							tiers: [],
+							placements: {},
+							items,
+							koth: { run, reigns: true, takes }
+						},
+						noLinkHint: "Save your king of the hill to get a link to share.",
+						extras: kothExtras(takes.length > 0)
+					}
+				: null;
+	});
 	$effect(() => {
 		started = !!run && run.winners.length > 0 && !complete;
 	});
@@ -154,7 +191,13 @@
 		</div>
 	{/if}
 
-	<KothEditor {items} {shuffled} initial={koth} onchange={(s) => (run = s)} />
+	<KothEditor
+		{items}
+		{shuffled}
+		initial={koth}
+		{stats}
+		onchange={(s) => (run = s)}
+	/>
 
 	<div class="save-bar">
 		<p class="muted note" class:waiting={!complete}>
