@@ -240,3 +240,69 @@ export function withoutRun(stats: PairStats, run: KothState): PairStats {
 	}
 	return out;
 }
+
+export interface KothVerdictRow {
+	itemId: string;
+	/** Runs it won. */
+	crowned: number;
+	/** Wins in a row as king, on average over every run (0 in runs where it never was king). */
+	reign: number;
+	/** Kings it took the crown from, over every run. */
+	knockouts: number;
+}
+
+export interface HeadToHead {
+	/** The one that won more often of the two. */
+	leader: string;
+	other: string;
+	leaderWins: number;
+	meetings: number;
+}
+
+/** Everyone's runs combined: a leaderboard of every item, and the pairs that met most often. */
+export function kothVerdict(
+	itemIds: string[],
+	runs: KothState[]
+): { rows: KothVerdictRow[]; headToHead: HeadToHead[] } {
+	const rows = new Map<string, KothVerdictRow>(
+		itemIds.map((id) => [
+			id,
+			{ itemId: id, crowned: 0, reign: 0, knockouts: 0 }
+		])
+	);
+	for (const run of runs) {
+		const king = champion(run);
+		if (king && rows.has(king)) rows.get(king)!.crowned++;
+		for (const r of reigns(run)) {
+			const row = rows.get(r.king);
+			if (!row) continue;
+			row.reign += r.beat.length;
+			if (r.crownedIn !== null) row.knockouts++;
+		}
+	}
+	const n = Math.max(1, runs.length);
+	for (const row of rows.values()) row.reign /= n;
+	const sorted = [...rows.values()].sort(
+		(a, b) =>
+			b.crowned - a.crowned || b.reign - a.reign || b.knockouts - a.knockouts
+	);
+
+	const headToHead = Object.entries(pairStats(runs))
+		.flatMap(([key, counts]) => {
+			const [a, b] = key.split("|");
+			if (!rows.has(a) || !rows.has(b)) return [];
+			const aWins = counts[a] ?? 0;
+			const bWins = counts[b] ?? 0;
+			const meetings = aWins + bWins;
+			if (meetings < MIN_MEETINGS) return [];
+			return [
+				aWins >= bWins
+					? { leader: a, other: b, leaderWins: aWins, meetings }
+					: { leader: b, other: a, leaderWins: bWins, meetings }
+			];
+		})
+		.sort((x, y) => y.meetings - x.meetings)
+		.slice(0, 3);
+
+	return { rows: sorted, headToHead };
+}

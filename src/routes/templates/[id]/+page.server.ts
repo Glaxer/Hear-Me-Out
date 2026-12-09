@@ -2,6 +2,13 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import { IMAGE_BUCKET } from "$lib/images";
 import { isUuid, loadCountableRankings, loadTemplate } from "$lib/server/data";
 import { blindVerdict, slotCount, type BlindVerdictRow } from "$lib/blind";
+import {
+	kothVerdict,
+	savedRun,
+	type HeadToHead,
+	type KothState,
+	type KothVerdictRow
+} from "$lib/koth";
 import type { TierList } from "$lib/types";
 import { computeVerdict, VERDICT_MIN_LISTS, type Verdict } from "$lib/verdict";
 import {
@@ -85,6 +92,28 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 					: null
 			};
 	}
+	// King of the hill: who ended up king, a leaderboard, and the pairs that met most often
+	let koth: {
+		rows: KothVerdictRow[];
+		headToHead: HeadToHead[];
+		yourKing: string | null;
+	} | null = null;
+	if (template.format === "koth" && revealed) {
+		verdictState = counted.length >= VERDICT_MIN_LISTS ? "ready" : "waiting";
+		if (verdictState === "ready")
+			koth = {
+				...kothVerdict(
+					items.map((i) => i.id),
+					counted.map(savedRun).filter((r): r is KothState => !!r)
+				),
+				// The king of your newest run (lists are newest first)
+				yourKing: locals.user
+					? (shownLists
+							.find((l) => l.owner_id === locals.user!.id && l.picks?.length)
+							?.picks?.at(-1) ?? null)
+					: null
+			};
+	}
 	if (revealed && template.format === "tier_list") {
 		verdictState = counted.length >= VERDICT_MIN_LISTS ? "ready" : "waiting";
 		if (verdictState === "ready") {
@@ -117,6 +146,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		tally,
 		bracketVerdict,
 		blind,
+		koth,
 		// Others' rankings are blurred until then too (they can still be opened)
 		viewerHasRanked,
 		revealed,

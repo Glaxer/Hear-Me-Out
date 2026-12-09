@@ -78,7 +78,13 @@ export interface ExportOptions {
 	blind?: { slots: (string | null)[] };
 	/** A blind ranking verdict: a podium for the top three, then the rest, best first. */
 	/** Spots are the averages ("#2.4"); empty for a personal ranking. */
-	blindVerdict?: { rows: { item: TemplateItem; spot: string }[] };
+	blindVerdict?: {
+		/** `caption` replaces "Avg. #2.3" (e.g. "9 crowned" for king of the hill). */
+		rows: { item: TemplateItem; spot: string; caption?: string }[];
+		/** Title and line for the card under it; "Most divisive" by default. */
+		extraTitle?: string;
+		extraIntro?: string;
+	};
 	/** King of the hill: the king, with the reign timeline and the hottest takes if wanted. */
 	koth?: { run: KothState; reigns: boolean; takes: KothTake[] | null };
 }
@@ -804,7 +810,9 @@ function drawBlindDivisive(
 	rows: DivisiveRow[],
 	pictures: Map<string, ImageBitmap | null>,
 	top: number,
-	width: number
+	width: number,
+	title = "Most divisive",
+	intro = "The ones people disagree on most."
 ) {
 	const inner = width - PAD * 2;
 	const y0 = top + 16;
@@ -818,15 +826,10 @@ function drawBlindDivisive(
 	ctx.textBaseline = "alphabetic";
 	ctx.fillStyle = COLORS.ink;
 	ctx.font = `700 22px ${BODY}`;
-	ctx.fillText("Most divisive", x0, y0 + 24 + 22, rowW);
+	ctx.fillText(title, x0, y0 + 24 + 22, rowW);
 	ctx.font = `500 16px ${BODY}`;
 	ctx.fillStyle = COLORS.inkSoft;
-	ctx.fillText(
-		"The ones people disagree on most.",
-		x0,
-		y0 + 24 + 30 + 18,
-		rowW
-	);
+	ctx.fillText(intro, x0, y0 + 24 + 30 + 18, rowW);
 	const y = y0 + 24 + 30 + 26 + 16;
 	const colGap = 24;
 	const colW = (rowW - colGap * 2) / 3;
@@ -875,8 +878,9 @@ const REST_GAP = 20;
 
 async function renderBlindVerdictImage(
 	opts: ExportOptions,
-	rows: { item: TemplateItem; spot: string }[]
+	verdict: NonNullable<ExportOptions["blindVerdict"]>
 ): Promise<Blob> {
+	const rows = verdict.rows;
 	await Promise.all([
 		document.fonts.load(`800 40px ${DISPLAY}`),
 		document.fonts.load(`700 22px ${BODY}`),
@@ -948,8 +952,9 @@ async function renderBlindVerdictImage(
 		ctx.fillText(String(place + 1), x + colW / 2, bottom - stepH + 10);
 		// Picture, name and average spot above the step
 		// Without an average under the name, the picture sits a little lower
+		const sub = row.caption ?? (row.spot ? `Avg. ${row.spot}` : "");
 		const picY =
-			bottom - stepH - (row.spot ? POD_TEXT_H : POD_TEXT_H - 24) - POD_PIC;
+			bottom - stepH - (sub ? POD_TEXT_H : POD_TEXT_H - 24) - POD_PIC;
 		const picX = x + (colW - POD_PIC) / 2;
 		if (first) {
 			ctx.fillStyle = ACCENT;
@@ -975,10 +980,10 @@ async function renderBlindVerdictImage(
 			x + colW / 2,
 			picY + POD_PIC + 34
 		);
-		if (row.spot) {
+		if (sub) {
 			ctx.fillStyle = COLORS.inkSoft;
 			ctx.font = `500 17px ${BODY}`;
-			ctx.fillText(`Avg. ${row.spot}`, x + colW / 2, picY + POD_PIC + 58);
+			ctx.fillText(sub, x + colW / 2, picY + POD_PIC + 58);
 		}
 	});
 	ctx.restore();
@@ -1021,19 +1026,16 @@ async function renderBlindVerdictImage(
 			ctx.textBaseline = "alphabetic";
 			ctx.font = `700 19px ${BODY}`;
 			// A personal ranking has no average: the name sits in the middle
+			const sub = row.caption ?? (row.spot ? `Average spot ${row.spot}` : "");
 			ctx.fillText(
 				ellipsize(ctx, row.item.label, textW),
 				textX,
-				y + REST_PIC / 2 + (row.spot ? -4 : 7)
+				y + REST_PIC / 2 + (sub ? -4 : 7)
 			);
-			if (row.spot) {
+			if (sub) {
 				ctx.fillStyle = COLORS.inkSoft;
 				ctx.font = `500 15px ${BODY}`;
-				ctx.fillText(
-					ellipsize(ctx, `Average spot ${row.spot}`, textW),
-					textX,
-					y + REST_PIC / 2 + 20
-				);
+				ctx.fillText(ellipsize(ctx, sub, textW), textX, y + REST_PIC / 2 + 20);
 			}
 		});
 	}
@@ -1044,7 +1046,9 @@ async function renderBlindVerdictImage(
 			divisive,
 			pictures,
 			top + podiumH + (restH ? 16 + restH : 0),
-			width
+			width,
+			verdict.extraTitle,
+			verdict.extraIntro
 		);
 
 	drawFooter(ctx, opts, height - PAD / 2 - FOOTER_H / 2 + 6);
@@ -1301,7 +1305,7 @@ async function renderKothImage(
 			ctx.textAlign = "right";
 			ctx.fillStyle = COLORS.inkSoft;
 			ctx.fillText(
-				`${Math.round((1 - take.agree) * 100)}% disagree`,
+				`${100 - Math.round(take.agree * 100)}% disagree`,
 				right,
 				barY + 24
 			);
@@ -1318,17 +1322,16 @@ export async function renderTierListImage(opts: ExportOptions): Promise<Blob> {
 	if (opts.bracket)
 		return renderBracketImage(opts, opts.bracket.seed, opts.bracket.picks);
 	if (opts.blindVerdict)
-		return renderBlindVerdictImage(opts, opts.blindVerdict.rows);
+		return renderBlindVerdictImage(opts, opts.blindVerdict);
 	// A personal blind ranking: the same podium layout as the verdict, without averages
 	if (opts.blind) {
 		const byId = new Map(opts.items.map((i) => [i.id, i]));
-		return renderBlindVerdictImage(
-			opts,
-			opts.blind.slots.flatMap((id) => {
+		return renderBlindVerdictImage(opts, {
+			rows: opts.blind.slots.flatMap((id) => {
 				const item = id ? byId.get(id) : undefined;
 				return item ? [{ item, spot: "" }] : [];
 			})
-		);
+		});
 	}
 	// Make sure the site's fonts are ready before measuring or drawing text
 	await Promise.all([

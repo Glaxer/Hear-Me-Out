@@ -80,7 +80,9 @@
 									? "you"
 									: whose}</span
 							>
-							<span class="muted">{percent(1 - take.agree)} disagree</span>
+							<span class="muted"
+								>{100 - Math.round(take.agree * 100)}% disagree</span
+							>
 						</p>
 					</li>
 				{/each}
