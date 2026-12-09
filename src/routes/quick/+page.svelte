@@ -9,6 +9,7 @@
 	import ExportImage from "$lib/components/ExportImage.svelte";
 	import ItemsEditor from "$lib/components/ItemsEditor.svelte";
 	import FormatPicker from "$lib/components/FormatPicker.svelte";
+	import HeadBand from "$lib/components/HeadBand.svelte";
 	import SocialMeta from "$lib/components/SocialMeta.svelte";
 	import TierFold from "$lib/components/TierFold.svelte";
 	import TierEditor from "$lib/components/TierEditor.svelte";
@@ -315,6 +316,10 @@
 		placements = p;
 	}
 
+	// Tier lists can be shared as they are; brackets and blind rankings once they're done
+	const canShare = $derived(
+		mode === "rank" && (isBracket ? bracketDone : isBlind ? blindDone : true)
+	);
 	const exportOptions = $derived({
 		title: title.trim() || defaultTitle,
 		author: data.username ?? "",
@@ -333,61 +338,92 @@
 	description="Drop in some pictures or names, rank them, and save it as an image. No account needed."
 />
 
-<header class="band band-top quick-head">
-	<div class="cover" aria-hidden="true">
-		{#each [0, 1, 2, 3] as i (i)}
-			{@const src = items[i]?.preview}
-			<span class="cover-tile"
-				>{#if src}<img {src} alt="" />{/if}</span
-			>
-		{/each}
-		<span class="cover-chip">From your first 4 items</span>
-	</div>
-	<div class="head-main">
-		<p class="kicker">
-			{isBracket
-				? "Quick bracket"
-				: isBlind
-					? "Quick blind ranking"
-					: "Quick tier list"}
-		</p>
-		{#if phase === "edit" && mode === "setup"}
-			<label class="visually-hidden" for="quick-name">Name</label>
-			<input
-				class="name-input"
-				id="quick-name"
-				type="text"
-				maxlength="100"
-				placeholder="Name it (optional)"
-				autocomplete="off"
-				bind:value={title}
-			/>
-		{:else}
-			<h1>{title.trim() || defaultTitle}</h1>
+<HeadBand
+	cover={items.slice(0, 4).map((i) => i.preview ?? null)}
+	coverChip={mode === "setup" && phase === "edit"
+		? "From your first 4 items"
+		: null}
+	back={phase === "edit" && mode === "rank"
+		? { label: "Back to setup", onclick: backToSetup, disabled: submitting }
+		: null}
+	kicker={isBracket
+		? "Quick bracket"
+		: isBlind
+			? "Quick blind ranking"
+			: "Quick tier list"}
+>
+	{#if phase === "edit" && mode === "setup"}
+		<label class="visually-hidden" for="quick-name">Name</label>
+		<input
+			class="title-input"
+			id="quick-name"
+			type="text"
+			maxlength="100"
+			placeholder="Name it (optional)"
+			autocomplete="off"
+			bind:value={title}
+		/>
+	{:else if phase === "edit"}
+		<label class="visually-hidden" for="quick-title">Title</label>
+		<!-- A textarea so long titles wrap on phones; it stays one line of text -->
+		<textarea
+			class="title-input"
+			id="quick-title"
+			form="quick-form"
+			name="title"
+			rows="1"
+			required
+			maxlength="100"
+			bind:value={title}
+			onkeydown={(e) => {
+				if (e.key === "Enter") e.preventDefault();
+			}}
+			oninput={() => (title = title.replace(/\s*\n\s*/g, " "))}></textarea>
+		{#if data.user}
+			<div class="visibility">
+				<label for="quick-visibility">Who can see it?</label>
+				<select
+					id="quick-visibility"
+					form="quick-form"
+					name="list_visibility"
+					bind:value={visibility}
+				>
+					<option value="unlisted">Only people with the link</option>
+					<option value="private">Only me</option>
+				</select>
+			</div>
 		{/if}
-		<p class="muted lead">
-			{#if mode === "rank" && isBlind}
-				Place each item without knowing what comes next.
-			{:else if mode === "rank" && isBracket}
-				Pick the winner of each match.
-			{:else if mode === "rank"}
-				Drag the items into the tiers.
-			{:else if phase === "edit"}
-				Left empty, it’s called “{defaultTitle}”.
-			{/if}
-			{data.user
-				? "Save it to get a link."
-				: "No account needed. Save it as an image, or log in to get a link."}
-		</p>
-	</div>
-	{#if phase === "edit" && items.length}
-		<button
-			type="button"
-			class="link-button muted start-over"
-			onclick={() => startOverDialog?.open()}>Start over</button
-		>
+	{:else}
+		<h1>{title.trim() || defaultTitle}</h1>
 	{/if}
-</header>
+	<p class="lead">
+		{#if mode === "rank" && isBlind}
+			Place each item without knowing what comes next.
+		{:else if mode === "rank" && isBracket}
+			Pick the winner of each match.
+		{:else if mode === "rank"}
+			Drag the items into the tiers.
+		{:else if phase === "edit"}
+			Left empty, it’s called “{defaultTitle}”.
+		{/if}
+		{data.user
+			? "Save it to get a link."
+			: "No account needed. Save it as an image, or log in to get a link."}
+	</p>
+	{#snippet actions()}
+		{#if phase === "edit" && items.length}
+			{#if canShare}<ExportImage
+					options={exportOptions}
+					noLinkHint={`Save your ${nounFor(format)} to get a link to share.`}
+				/>{/if}
+			<button
+				type="button"
+				class="link-button muted start-over"
+				onclick={() => startOverDialog?.open()}>Start over</button
+			>
+		{/if}
+	{/snippet}
+</HeadBand>
 
 {#if phase === "loading"}
 	<p class="muted">Loading…</p>
@@ -542,16 +578,8 @@
 			>
 		</div>
 	{:else}
-		<p class="back">
-			<button
-				type="button"
-				class="link-button muted"
-				onclick={backToSetup}
-				disabled={submitting}>← Back to setup</button
-			>
-		</p>
-
 		<form
+			id="quick-form"
 			method="POST"
 			bind:this={formEl}
 			use:enhance={async ({ formData, cancel }) => {
@@ -605,33 +633,6 @@
 				};
 			}}
 		>
-			<div class="meta-fields">
-				<div class="field">
-					<label for="quick-title">Title</label>
-					<input
-						id="quick-title"
-						name="title"
-						type="text"
-						required
-						maxlength="100"
-						bind:value={title}
-					/>
-				</div>
-				{#if data.user}
-					<div class="field">
-						<label for="quick-visibility">Who can see it?</label>
-						<select
-							id="quick-visibility"
-							name="list_visibility"
-							bind:value={visibility}
-						>
-							<option value="unlisted">Only people with the link</option>
-							<option value="private">Only me</option>
-						</select>
-					</div>
-				{/if}
-			</div>
-
 			<input type="hidden" name="format" value={format} />
 			{#if isBracket && seed}
 				<input type="hidden" name="bracket_order" value={bracketOrder} />
@@ -681,10 +682,6 @@
 					</p>
 				{/if}
 				<div class="save-actions">
-					<ExportImage
-						options={exportOptions}
-						noLinkHint={`Save your ${nounFor(format)} to get a link to share.`}
-					/>
 					<button
 						class="btn"
 						type="submit"
@@ -716,110 +713,6 @@
 />
 
 <style>
-	.quick-head {
-		display: grid;
-		grid-template-columns: 160px minmax(0, 1fr) auto;
-		gap: 28px;
-		align-items: center;
-		margin-bottom: 24px;
-		padding-block: 32px;
-	}
-	.cover {
-		position: relative;
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 4px;
-		width: 160px;
-		aspect-ratio: 1;
-		border-radius: 14px;
-		overflow: hidden;
-	}
-	.cover-tile {
-		position: relative;
-		background: var(--surface-2);
-	}
-	.cover-tile img {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-	.cover-chip {
-		position: absolute;
-		left: 50%;
-		bottom: 8px;
-		translate: -50% 0;
-		padding: 3px 10px;
-		border-radius: 999px;
-		background: rgb(0 0 0 / 0.7);
-		font-size: 0.6875rem;
-		font-weight: 600;
-		white-space: nowrap;
-	}
-	.head-main {
-		display: grid;
-		gap: 6px;
-		min-width: 0;
-	}
-	.kicker {
-		margin: 0;
-		color: var(--ink-soft);
-		font-size: 0.875rem;
-		font-weight: 600;
-	}
-	.quick-head h1 {
-		margin: 0;
-		font-size: clamp(1.75rem, 4.5vw, 3.25rem);
-		overflow-wrap: anywhere;
-	}
-	/* A big, quiet title field: like writing the name on top of the page */
-	.name-input {
-		min-height: 0;
-		padding: 2px 0 6px;
-		border: none;
-		border-bottom: 2px dashed var(--surface-3);
-		border-radius: 0;
-		background: none;
-		font-family: var(--font-display);
-		font-size: clamp(1.75rem, 4.5vw, 3.25rem);
-		font-weight: 800;
-		line-height: 1.1;
-	}
-	.name-input:focus {
-		outline: none;
-		border-bottom-color: var(--accent);
-	}
-	.name-input::placeholder {
-		color: var(--ink-faint);
-	}
-	.lead {
-		margin: 4px 0 0;
-	}
-	.start-over {
-		align-self: start;
-	}
-	@media (max-width: 860px) {
-		.quick-head {
-			grid-template-columns: minmax(0, 1fr) auto;
-			gap: 16px;
-			padding-block: 20px 24px;
-		}
-		.cover {
-			grid-column: 1 / -1;
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-			width: 100%;
-			aspect-ratio: auto;
-		}
-		.cover-tile {
-			aspect-ratio: 1;
-		}
-		.cover-chip {
-			left: auto;
-			right: 8px;
-			translate: none;
-		}
-	}
 	.resume {
 		max-width: 560px;
 	}
@@ -895,15 +788,6 @@
 		padding: 0;
 		margin-bottom: 6px;
 	}
-	.back {
-		margin: 0 0 12px;
-	}
-	.meta-fields {
-		display: grid;
-		grid-template-columns: 2fr 1fr;
-		gap: 12px;
-		margin-bottom: 20px;
-	}
 	.save-bar {
 		position: sticky;
 		bottom: 0;
@@ -942,9 +826,6 @@
 		.setup-bar .btn {
 			flex: none;
 			white-space: nowrap;
-		}
-		.meta-fields {
-			grid-template-columns: 1fr;
 		}
 	}
 	.visually-hidden {

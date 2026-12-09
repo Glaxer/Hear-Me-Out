@@ -7,6 +7,12 @@ export function formatNoun(format: TemplateFormat | null | undefined): string {
 	return "tier list";
 }
 
+/** The format as a label on its own: "Blind ranking". */
+export function formatLabel(format: TemplateFormat | null | undefined): string {
+	const noun = formatNoun(format);
+	return noun[0].toUpperCase() + noun.slice(1);
+}
+
 /** Short label for a chip on template cards ("Tier list" templates get none). */
 export function formatChip(
 	format: TemplateFormat | null | undefined

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, untrack } from "svelte";
+	import { untrack } from "svelte";
 	import BlindView from "./BlindView.svelte";
 	import ConfirmDialog from "./ConfirmDialog.svelte";
 	import { imageUrl } from "$lib/images";
@@ -16,8 +16,8 @@
 
 	/**
 	 * Filling out a blind ranking: one item at a time, put it in a free spot of the ranking
-	 * without knowing what comes next. Placed items are locked. Starts with a short
-	 * explanation; a draft (`initial`) carries on where it was.
+	 * without knowing what comes next. Placed items are locked. Starts on the first item right
+	 * away; a draft (`initial`) carries on where it was.
 	 */
 	let {
 		items,
@@ -35,44 +35,37 @@
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
+	const fresh = () =>
+		startBlind(
+			dealOrder(
+				items.map((i) => i.id),
+				shuffled
+			)
+		);
 	// The editor owns the ranking after the first render
-	let ranking = $state.raw<BlindState | null>(untrack(() => initial));
+	let ranking = $state.raw<BlindState>(untrack(() => initial ?? fresh()));
 
-	const item = $derived(
-		ranking ? byId.get(currentItem(ranking) ?? "") : undefined
-	);
-	const done = $derived(!!ranking && isDone(ranking));
-	const shownNumber = $derived(ranking ? handledCount(ranking) + 1 : 0);
-	const progress = $derived(
-		ranking ? `Item ${shownNumber} of ${ranking.order.length}` : ""
-	);
+	const item = $derived(byId.get(currentItem(ranking) ?? ""));
+	const done = $derived(isDone(ranking));
+	const shownNumber = $derived(handledCount(ranking) + 1);
+	const progress = $derived(`Item ${shownNumber} of ${ranking.order.length}`);
 
 	/** Brief highlight on the chosen spot before the next item, so the tap feels confirmed. */
 	let justPlaced = $state<number | null>(null);
 
-	function update(next: BlindState | null) {
+	function update(next: BlindState) {
 		ranking = next;
 		onchange?.(next);
 	}
 
-	let gameEl = $state<HTMLElement>();
-
-	async function start() {
-		update(
-			startBlind(
-				dealOrder(
-					items.map((i) => i.id),
-					shuffled
-				)
-			)
-		);
-		// Bring the whole game into view (on phones the intro sits lower on the page)
-		await tick();
-		gameEl?.scrollIntoView({ block: "start", behavior: "smooth" });
+	/** A new deal; the draft is cleared until the first item is placed again. */
+	function startOver() {
+		ranking = fresh();
+		onchange?.(null);
 	}
 
 	function placeAt(slot: number) {
-		if (!ranking || justPlaced !== null || ranking.slots[slot] !== null) return;
+		if (justPlaced !== null || ranking.slots[slot] !== null) return;
 		justPlaced = slot;
 		update(place(ranking, slot));
 		setTimeout(() => (justPlaced = null), 220);
@@ -97,27 +90,11 @@
 	confirmLabel="Start over"
 	cancelLabel="Keep going"
 	danger
-	onconfirm={() => update(null)}
+	onconfirm={startOver}
 />
 
 <div class="blind-editor">
-	{#if !ranking}
-		<div class="card intro">
-			<h2>How blind ranking works</h2>
-			<ol>
-				<li>
-					The items show up <strong>one at a time</strong>. You don’t know which
-					one comes next.
-				</li>
-				<li>
-					Put each one in a free spot of your <strong>top {items.length}</strong
-					>. Once placed, it can’t move.
-				</li>
-				<li>Every item gets a spot, so think about what might still come.</li>
-			</ol>
-			<button class="btn" type="button" onclick={start}>Start ranking</button>
-		</div>
-	{:else if done}
+	{#if done}
 		<div class="finished">
 			<div class="finished-head">
 				<p class="done-title">Your top {ranking.slots.length} is set</p>
@@ -126,7 +103,7 @@
 			<BlindView slots={ranking.slots} {items} />
 		</div>
 	{:else}
-		<div class="game" style:--slots={ranking.slots.length} bind:this={gameEl}>
+		<div class="game" style:--slots={ranking.slots.length}>
 			<div class="game-head card">
 				<div>
 					<p class="muted progress-text">{progress}</p>
@@ -190,22 +167,6 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 	}
-	.intro {
-		display: grid;
-		gap: 12px;
-		justify-items: start;
-		max-width: 620px;
-	}
-	.intro h2,
-	.intro ol {
-		margin: 0;
-	}
-	.intro ol {
-		display: grid;
-		gap: 8px;
-		padding-left: 1.25rem;
-	}
-
 	/* The game: a strip with the name on top, then the big picture and the spots side by side */
 	.game {
 		/* Height of the picture; the spots share the same height */
@@ -218,8 +179,6 @@
 		display: grid;
 		gap: 12px;
 		justify-items: center;
-		/* Below the sticky site header when scrolled into view */
-		scroll-margin-top: 76px;
 	}
 	.game-head {
 		width: 100%;

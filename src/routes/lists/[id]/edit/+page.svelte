@@ -4,7 +4,8 @@
 	import BlindView from "$lib/components/BlindView.svelte";
 	import { enhance } from "$app/forms";
 	import { toastFailure } from "$lib/formErrors.svelte";
-	import { formatNoun } from "$lib/formats";
+	import { formatLabel, formatNoun } from "$lib/formats";
+	import { imageUrl } from "$lib/images";
 	import RankHead from "$lib/components/RankHead.svelte";
 	import type { ListVisibility } from "$lib/types";
 	import type { PageData } from "./$types";
@@ -25,6 +26,8 @@
 		href: `/lists/${data.list.id}`,
 		label: `Back to ${formatNoun(data.template.format)}`
 	}}
+	kicker={formatLabel(data.template.format)}
+	cover={data.items.slice(0, 4).map((i) => imageUrl(i.image_path))}
 	formId="edit-form"
 	bind:title
 	bind:visibility

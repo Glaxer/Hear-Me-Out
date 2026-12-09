@@ -2,8 +2,7 @@
 	import { enhance } from "$app/forms";
 	import { onMount, untrack } from "svelte";
 	import BracketEditor from "./BracketEditor.svelte";
-	import ExportImage from "./ExportImage.svelte";
-	import type { ExportOptions } from "$lib/exportImage";
+	import type { ExportOptions, ShareTarget } from "$lib/exportImage";
 	import {
 		champion,
 		emptyPicks,
@@ -33,6 +32,7 @@
 		guest = false,
 		autoSubmit = false,
 		exportInfo = null,
+		share = $bindable(null),
 		editing = false
 	}: {
 		items: TemplateItem[];
@@ -51,11 +51,13 @@
 		guest?: boolean;
 		/** Submit straight away (used when coming back from logging in). */
 		autoSubmit?: boolean;
-		/** Shows "Share" (copy or download a picture of the bracket so far). */
+		/** Lets the page show "Share" (copy or download a picture of the bracket) once it's finished. */
 		exportInfo?: Pick<
 			ExportOptions,
 			"author" | "templateTitle" | "link"
 		> | null;
+		/** Set to what "Share" needs, so the page can show it in its header; null until the bracket is finished. */
+		share?: ShareTarget | null;
 		/** Editing a saved bracket, which already has a link. */
 		editing?: boolean;
 	} = $props();
@@ -71,6 +73,7 @@
 			matches(seed, currentPicks).every((m) => m.winner)
 	);
 	const winner = $derived(complete ? champion(currentPicks) : null);
+
 	const exportOptions = $derived<ExportOptions | null>(
 		exportInfo
 			? {
@@ -86,6 +89,16 @@
 				}
 			: null
 	);
+
+	$effect(() => {
+		share =
+			exportOptions && complete
+				? {
+						options: exportOptions,
+						noLinkHint: "Save your bracket to get a link to share."
+					}
+				: null;
+	});
 
 	// Keep the draft up to date. Skips the first run, so simply opening the page never
 	// overwrites a draft that the page hasn't loaded yet.
@@ -186,10 +199,6 @@
 				Your champion is in. Save to get a link to share.
 			{/if}
 		</p>
-		{#if exportOptions}<ExportImage
-				options={exportOptions}
-				noLinkHint="Save your bracket to get a link to share."
-			/>{/if}
 		<button class="btn" type="submit" disabled={submitting || !complete}>
 			{submitting ? (guest ? "One moment…" : "Saving…") : submitLabel}
 		</button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Share from "@lucide/svelte/icons/share";
 	import X from "@lucide/svelte/icons/x";
 	import {
 		imageFileName,
@@ -136,7 +137,7 @@
 </script>
 
 <button class="btn btn-secondary btn-small export" type="button" onclick={open}>
-	Share
+	<Share size={16} aria-hidden="true" />Share
 </button>
 
 <dialog

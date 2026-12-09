@@ -58,7 +58,3 @@ export function clearRankDraft(templateId: string) {
 		// Nothing to do
 	}
 }
-
-/** True when at least one item has been placed in a tier. */
-export const hasPlacements = (placements: Placements) =>
-	Object.values(placements).some((ids) => ids.length > 0);
