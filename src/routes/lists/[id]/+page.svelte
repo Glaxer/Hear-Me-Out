@@ -141,13 +141,13 @@
 			<!-- Everything on one line if it fits; if not, all but the template link moves down -->
 			<div class="crumbs-clip">
 				<p class="muted crumbs">
-					{#if !data.template.is_quick}<span class="seg"
-							><a
-								class="back-link"
-								href="/templates/{data.template.id}"
-								title={data.template.title}>← {data.template.title}</a
-							></span
-						>{/if}<span class="seg"
+					<span class="seg"
+						><a
+							class="back-link"
+							href="/templates/{data.template.id}"
+							title={data.template.title}>← {data.template.title}</a
+						></span
+					><span class="seg"
 						><Avatar
 							name={data.list.profiles?.username}
 							path={data.list.profiles?.avatar_path}
