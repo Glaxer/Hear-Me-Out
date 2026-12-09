@@ -1,5 +1,6 @@
 import { parsePicks, type Slot } from "$lib/bracket";
 import { parseBlindSlots } from "$lib/blind";
+import { parseKothRun } from "$lib/koth";
 import { parsePlacements, parseTiers } from "$lib/tiers";
 import type {
 	ListVisibility,
@@ -116,6 +117,49 @@ export function readBlindForm(
 	return {
 		ok: true,
 		value: { title, visibility, tiers: [], placements: {}, picks }
+	};
+}
+
+/** Reads and validates a finished king of the hill run: every match has a winner. */
+export function readKothForm(
+	form: FormData,
+	items: TemplateItem[]
+):
+	| {
+			ok: true;
+			value: {
+				title: string;
+				visibility: ListVisibility;
+				tiers: Tier[];
+				placements: Placements;
+				picks: string[];
+				run_order: string[];
+			};
+	  }
+	| { ok: false; error: string } {
+	const title = String(form.get("title") ?? "").trim();
+	const visibility = parseListVisibility(form.get("visibility"));
+	if (!title || title.length > 100)
+		return {
+			ok: false,
+			error: "Give your king of the hill a title (max 100 characters)."
+		};
+	const run = parseKothRun(
+		form.get("run_order"),
+		form.get("picks"),
+		items.map((i) => i.id)
+	);
+	if (!run) return { ok: false, error: "Pick a winner in every match first." };
+	return {
+		ok: true,
+		value: {
+			title,
+			visibility,
+			tiers: [],
+			placements: {},
+			picks: run.winners,
+			run_order: run.order
+		}
 	};
 }
 

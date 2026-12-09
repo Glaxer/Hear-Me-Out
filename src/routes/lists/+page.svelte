@@ -11,7 +11,8 @@
 	const FILTERS: { format: TemplateFormat; label: string; noun: string }[] = [
 		{ format: "tier_list", label: "Tier lists", noun: "tier list" },
 		{ format: "bracket", label: "Brackets", noun: "bracket" },
-		{ format: "blind", label: "Blind", noun: "blind ranking" }
+		{ format: "blind", label: "Blind", noun: "blind ranking" },
+		{ format: "koth", label: "King of the hill", noun: "king of the hill" }
 	];
 	const formatOf = (list: PageData["lists"][number]): TemplateFormat =>
 		list.templates?.format ?? "tier_list";

@@ -6,6 +6,8 @@
 	import { page } from "$app/state";
 	import BlindForm from "$lib/components/BlindForm.svelte";
 	import BracketForm from "$lib/components/BracketForm.svelte";
+	import KothForm from "$lib/components/KothForm.svelte";
+	import { restoreKoth } from "$lib/koth";
 	import { restoreBlind } from "$lib/blind";
 	import ListForm from "$lib/components/ListForm.svelte";
 	import RankHead from "$lib/components/RankHead.svelte";
@@ -27,6 +29,7 @@
 		)
 	);
 	const isBlind = $derived(data.template.format === "blind");
+	const isKoth = $derived(data.template.format === "koth");
 	const guestTitle = $derived(
 		`My ${data.template.title} ranking`.slice(0, 100)
 	);
@@ -42,6 +45,7 @@
 
 	// An unsaved ranking from earlier (browser storage only exists in the browser, so read it after load)
 	let share = $state<ShareTarget | null>(null);
+	let kothStarted = $state(false);
 	let draft = $state.raw<RankDraft | null>(null);
 	let autoSubmit = $state(false);
 	/** A blind ranking in progress from the draft, if it still fits the items. */
@@ -49,6 +53,16 @@
 		draft?.blind
 			? restoreBlind(
 					draft.blind,
+					data.items.map((i) => i.id)
+				)
+			: null
+	);
+
+	/** A king of the hill run in progress from the draft, if it still fits the items. */
+	const draftKoth = $derived(
+		draft?.koth
+			? restoreKoth(
+					draft.koth,
 					data.items.map((i) => i.id)
 				)
 			: null
@@ -79,6 +93,7 @@
 	bind:title
 	bind:visibility
 	{share}
+	compact={kothStarted}
 >
 	{#snippet side()}
 		{#if data.user?.id === data.template.owner_id}
@@ -135,6 +150,22 @@
 				templateTitle: data.template.title,
 				link: `${page.url.host}/templates/${data.template.id}`
 			}}
+		/>
+	{:else if isKoth}
+		<KothForm
+			items={data.items}
+			shuffled={data.template.bracket_order !== "ordered"}
+			koth={draftKoth}
+			bind:started={kothStarted}
+			bind:title
+			bind:visibility
+			bind:share
+			id="rank-form"
+			metaOutside
+			draftKey={data.template.id}
+			guest={!data.user}
+			submitLabel={data.user ? "Save & get link" : "Save & share"}
+			{autoSubmit}
 		/>
 	{:else}
 		<ListForm

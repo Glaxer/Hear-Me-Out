@@ -26,12 +26,18 @@
 			label: "Blind ranking",
 			short: "Blind",
 			hint: `Items show up one at a time. Place each in a top ${MAX_BLIND_ITEMS} without knowing what’s next.`
+		},
+		{
+			value: "koth",
+			label: "King of the hill",
+			short: "King of the hill",
+			hint: "The pick you like stays in and faces the next one, until one king is left."
 		}
 	];
 </script>
 
 <script lang="ts">
-	/** The three formats as cards with a small drawing each; the chosen one has a coral border. */
+	/** The formats as cards with a small drawing each; the chosen one has a coral border. */
 	let {
 		value = $bindable(),
 		name = "format_choice",
@@ -71,6 +77,54 @@
 							stroke="var(--surface-3)"
 						/><path d="M40 20h10" stroke="var(--accent)" /></svg
 					>
+				{:else if f.value === "koth"}
+					<svg viewBox="0 0 64 40" fill="none"
+						><g
+							transform="translate(5 0) scale(0.6)"
+							stroke="var(--accent)"
+							stroke-width="2.6"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							><path
+								d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"
+							/><path d="M5 21h14" /></g
+						><rect
+							x="2"
+							y="16"
+							width="22"
+							height="22"
+							rx="4"
+							fill="var(--accent)"
+						/><text
+							x="32"
+							y="31"
+							font-size="9"
+							font-weight="800"
+							fill="var(--ink-soft)"
+							text-anchor="middle">VS</text
+						><rect
+							x="46"
+							y="10"
+							width="16"
+							height="22"
+							rx="3"
+							fill="var(--surface-2)"
+						/><rect
+							x="43"
+							y="13"
+							width="16"
+							height="22"
+							rx="3"
+							fill="var(--surface-3)"
+						/><rect
+							x="40"
+							y="16"
+							width="18"
+							height="22"
+							rx="3"
+							fill="#3a3b42"
+						/></svg
+					>
 				{:else if f.value === "blind"}
 					<span class="art-blind"
 						><span class="q">?</span><span class="slots"
@@ -105,7 +159,7 @@
 <style>
 	.formats {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
+		grid-template-columns: repeat(4, 1fr);
 		gap: 8px;
 	}
 	.format-option {
@@ -200,8 +254,11 @@
 	.chosen-hint {
 		display: none;
 	}
-	/* Phones: three small tiles in a row, and the chosen format's hint under them */
+	/* Phones: small tiles two by two, and the chosen format's hint under them */
 	@media (max-width: 560px) {
+		.formats {
+			grid-template-columns: repeat(2, 1fr);
+		}
 		.format-option {
 			padding: 6px 6px 10px;
 		}
@@ -214,6 +271,7 @@
 		}
 		.short {
 			display: inline;
+			line-height: 1.15;
 		}
 		.chosen-hint {
 			display: block;

@@ -4,6 +4,7 @@ import type { TemplateFormat } from "./types";
 export function formatNoun(format: TemplateFormat | null | undefined): string {
 	if (format === "bracket") return "bracket";
 	if (format === "blind") return "blind ranking";
+	if (format === "koth") return "king of the hill";
 	return "tier list";
 }
 
@@ -19,5 +20,6 @@ export function formatChip(
 ): string | null {
 	if (format === "bracket") return "Bracket";
 	if (format === "blind") return "Blind ranking";
+	if (format === "koth") return "King of the hill";
 	return null;
 }

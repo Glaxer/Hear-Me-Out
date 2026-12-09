@@ -10,7 +10,8 @@ export type Placements = Record<string, string[]>;
 export type TemplateVisibility = "public" | "unlisted";
 /** tier_list: rank items into tiers; bracket: a knockout tournament between the items. */
 /** "blind": a blind ranking, a top 12 filled one item at a time (see $lib/blind). */
-export type TemplateFormat = "tier_list" | "bracket" | "blind";
+/** "koth": king of the hill, every item challenges the current king (see $lib/koth). */
+export type TemplateFormat = "tier_list" | "bracket" | "blind" | "koth";
 export type ListVisibility = "public" | "unlisted" | "private";
 
 export interface TemplateItem {
@@ -50,8 +51,10 @@ export interface TierList {
 	title: string;
 	tiers: Tier[];
 	placements: Placements;
-	/** Bracket templates only: the winner of every match (see $lib/bracket). */
+	/** Brackets and king of the hill: the winner of every match; blind: the top list. */
 	picks?: (string | null)[] | null;
+	/** King of the hill only: the order the items came in (see $lib/koth). */
+	run_order?: string[] | null;
 	visibility: ListVisibility;
 	created_at: string;
 	updated_at: string;

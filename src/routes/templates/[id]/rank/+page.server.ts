@@ -2,6 +2,7 @@ import { error, fail, redirect } from "@sveltejs/kit";
 import {
 	readBlindForm,
 	readBracketForm,
+	readKothForm,
 	readListForm
 } from "$lib/server/listForm";
 import { formatNoun } from "$lib/formats";
@@ -33,7 +34,9 @@ export const actions: Actions = {
 				? readBracketForm(form, template.bracket_seed)
 				: template.format === "blind"
 					? readBlindForm(form, items)
-					: readListForm(form, items);
+					: template.format === "koth"
+						? readKothForm(form, items)
+						: readListForm(form, items);
 		if (!result.ok) return fail(400, { error: result.error });
 
 		const { data, error: err } = await locals.supabase

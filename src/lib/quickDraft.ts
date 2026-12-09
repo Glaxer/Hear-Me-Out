@@ -1,4 +1,5 @@
 import type { BlindState } from "./blind";
+import type { KothState } from "./koth";
 import type { BracketOrder, Picks, Slot } from "./bracket";
 import type { ListVisibility, Placements, TemplateFormat, Tier } from "./types";
 
@@ -30,6 +31,8 @@ export interface QuickDraft {
 	picks?: Picks;
 	/** Blind rankings: the order and spots so far, with item keys. */
 	blind?: BlindState | null;
+	/** King of the hill: the order and winners so far, with item keys. */
+	koth?: KothState | null;
 	updatedAt: number;
 }
 

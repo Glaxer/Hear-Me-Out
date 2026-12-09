@@ -8,6 +8,8 @@
 	import TierListView from "$lib/components/TierListView.svelte";
 	import BracketView from "$lib/components/BracketView.svelte";
 	import BlindView from "$lib/components/BlindView.svelte";
+	import KothView from "$lib/components/KothView.svelte";
+	import { savedRun } from "$lib/koth";
 	import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
 	import Trophy from "@lucide/svelte/icons/trophy";
 	import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -32,12 +34,22 @@
 		data.template.format === "bracket" && !!data.template.bracket_seed
 	);
 	const isBlind = $derived(data.template.format === "blind");
+	const kothRun = $derived(
+		data.template.format === "koth" ? savedRun(data.list) : null
+	);
+	const isKoth = $derived(data.template.format === "koth");
 	const listNoun = $derived(formatNoun(data.template.format));
 	let deleteForm = $state<HTMLFormElement>();
 	let deleteDialog = $state<ReturnType<typeof ConfirmDialog>>();
 	let deleteConfirmed = false;
 	const noun = $derived(
-		isBracket ? "bracket" : isBlind ? "blind ranking" : "ranking"
+		isBracket
+			? "bracket"
+			: isBlind
+				? "blind ranking"
+				: isKoth
+					? "king of the hill"
+					: "ranking"
 	);
 	const blindSlots = $derived(isBlind ? (data.list.picks ?? []) : []);
 	const shareButton = "Share";
@@ -112,7 +124,9 @@
 		? `${author}’s champion of “${data.template.title}”: ${championLabel ?? "?"}. Do you agree? Fill out your own bracket and compare.`
 		: isBlind
 			? `${author}’s blind top ${blindSlots.length} of “${data.template.title}”, with #1: ${data.items.find((i) => i.id === blindSlots[0])?.label ?? "?"}. Could you do better without knowing what’s next?`
-			: `${author} ranked ${rankedCount} ${rankedCount === 1 ? "item" : "items"} from “${data.template.title}”. Do you agree? Make your own ranking and compare.`}
+			: isKoth
+				? `${author}’s king of the hill of “${data.template.title}”: ${data.items.find((i) => i.id === data.list.picks?.at(-1))?.label ?? "?"}. Would it survive your challengers?`
+				: `${author} ranked ${rankedCount} ${rankedCount === 1 ? "item" : "items"} from “${data.template.title}”. Do you agree? Make your own ranking and compare.`}
 />
 
 <header class="band band-top head-band">
@@ -142,18 +156,19 @@
 			<h1>{data.list.title}</h1>
 		</div>
 		<div class="row">
-			<ExportImage
-				options={exportOptions}
-				optional={!isBracket && !isBlind && data.hotTakes?.length
-					? { key: "hotTakes", label: "Include hot takes" }
-					: null}
-				shareUrl={data.list.visibility === "private"
-					? null
-					: `${page.url.origin}/lists/${data.list.id}`}
-				noLinkHint={isOwner
-					? "This list is private. Edit it to share a link."
-					: ""}
-			/>
+			{#if !isKoth}
+				<ExportImage
+					options={exportOptions}
+					optional={!isBracket && !isBlind && data.hotTakes?.length
+						? { key: "hotTakes", label: "Include hot takes" }
+						: null}
+					shareUrl={data.list.visibility === "private"
+						? null
+						: `${page.url.origin}/lists/${data.list.id}`}
+					noLinkHint={isOwner
+						? "This list is private. Edit it to share a link."
+						: ""}
+				/>{/if}
 			{#if isOwner}
 				<a class="btn btn-secondary btn-small" href="/lists/{data.list.id}/edit"
 					>Edit</a
@@ -312,6 +327,17 @@
 			</section>
 		{:else if isBlind}
 			<BlindView slots={blindSlots} items={data.items} {itemHref} />
+		{:else if isKoth}
+			{#if kothRun}
+				<div class="koth-view">
+					<KothView
+						run={kothRun}
+						items={data.items}
+						label="{data.isOwner ? 'Your' : `${author}’s`} king of the hill"
+						{itemHref}
+					/>
+				</div>
+			{/if}
 		{:else}
 			<TierListView
 				tiers={data.list.tiers}
@@ -331,7 +357,7 @@
 				championItem,
 				"desk-only"
 			)}{/if}
-		{#if !isBracket && !isBlind}
+		{#if !isBracket && !isBlind && !isKoth}
 			<HotTakes
 				status={data.hotTakesState}
 				takes={data.hotTakes}
@@ -364,9 +390,13 @@
 						? data.template.list_count === 1
 							? "bracket"
 							: "brackets"
-						: data.template.list_count === 1
-							? "ranking"
-							: "rankings"}</span
+						: isKoth
+							? data.template.list_count === 1
+								? "run"
+								: "runs"
+							: data.template.list_count === 1
+								? "ranking"
+								: "rankings"}</span
 				>
 			</a>
 			<a class="btn" href="/templates/{data.template.id}/rank"
@@ -374,14 +404,18 @@
 					? "Fill out my bracket"
 					: isBlind
 						? "Try it blind"
-						: "Make my ranking"}</a
+						: isKoth
+							? "Play it myself"
+							: "Make my ranking"}</a
 			>
 			<a class="see-all" href="/templates/{data.template.id}"
 				>{isBracket
 					? "See all brackets"
 					: isBlind
 						? "See all blind rankings"
-						: "See all rankings"}</a
+						: isKoth
+							? "See all runs"
+							: "See all rankings"}</a
 			>
 		</section>
 	</aside>
@@ -451,6 +485,10 @@
 	.nowrap {
 		flex: none;
 		white-space: nowrap;
+	}
+	.koth-view {
+		display: flex;
+		justify-content: center;
 	}
 	.tip {
 		margin: 8px 0 0;

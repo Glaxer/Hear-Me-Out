@@ -1,6 +1,7 @@
 import { MAX_BRACKET_ITEMS, type BracketOrder } from "$lib/bracket";
 import { MAX_BLIND_ITEMS, MIN_BLIND_ITEMS } from "$lib/blind";
 import { MAX_ITEMS } from "$lib/items";
+import { MIN_KOTH_ITEMS } from "$lib/koth";
 import { CATEGORIES, parseTiers } from "$lib/tiers";
 import type { TemplateFormat, TemplateVisibility, Tier } from "$lib/types";
 import { parseTemplateVisibility } from "$lib/visibility";
@@ -37,7 +38,9 @@ export function readTemplateForm(
 	const visibility = parseTemplateVisibility(form.get("visibility"));
 	const rawFormat = form.get("format");
 	const format: TemplateFormat =
-		rawFormat === "bracket" || rawFormat === "blind" ? rawFormat : "tier_list";
+		rawFormat === "bracket" || rawFormat === "blind" || rawFormat === "koth"
+			? rawFormat
+			: "tier_list";
 	const bracketOrder: BracketOrder =
 		form.get("bracket_order") === "ordered" ? "ordered" : "shuffled";
 	const maxItems =
@@ -72,6 +75,11 @@ export function readTemplateForm(
 		return {
 			ok: false,
 			error: `A blind ranking needs at least ${MIN_BLIND_ITEMS} items.`
+		};
+	if (format === "koth" && labels.length < MIN_KOTH_ITEMS)
+		return {
+			ok: false,
+			error: `King of the hill needs at least ${MIN_KOTH_ITEMS} items.`
 		};
 	if (labels.length > maxItems)
 		return {

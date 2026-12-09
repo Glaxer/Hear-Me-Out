@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
+	import ArrowLeft from "@lucide/svelte/icons/arrow-left";
+	import Pencil from "@lucide/svelte/icons/pencil";
 
 	type Back = {
 		label: string;
@@ -17,6 +19,7 @@
 		coverChip = null,
 		back = null,
 		kicker,
+		compact = null,
 		actions,
 		children
 	}: {
@@ -24,12 +27,33 @@
 		coverChip?: string | null;
 		back?: Back | null;
 		kicker: string;
+		/** Phones: shrink the header to one line with this title (e.g. while swiping). */
+		compact?: string | null;
 		actions?: Snippet;
 		children: Snippet;
 	} = $props();
+	let expanded = $state(false);
+	const slim = $derived(!!compact && !expanded);
 </script>
 
-<header class="band band-top head-band">
+{#if compact}
+	<div class="band band-top compact-bar" class:shown={slim}>
+		{#if back?.href}<a
+				class="icon-link"
+				href={back.href}
+				aria-label={back.label}><ArrowLeft size={20} aria-hidden="true" /></a
+			>{/if}
+		<strong class="compact-title">{compact}</strong>
+		<button
+			type="button"
+			class="icon-link pencil"
+			aria-label="Edit the title and who can see it"
+			onclick={() => (expanded = true)}
+			><Pencil size={18} aria-hidden="true" /></button
+		>
+	</div>
+{/if}
+<header class="band band-top head-band" class:slim>
 	<div class="cover" aria-hidden="true">
 		{#each [0, 1, 2, 3] as i (i)}
 			{@const src = cover[i]}
@@ -56,7 +80,14 @@
 		>
 	</p>
 	<div class="main">{@render children()}</div>
-	{#if actions}<div class="actions">{@render actions()}</div>{/if}
+	{#if actions || (compact && expanded)}<div class="actions">
+			{#if actions}{@render actions()}{/if}
+			{#if compact && expanded}<button
+					type="button"
+					class="btn btn-secondary btn-small collapse"
+					onclick={() => (expanded = false)}>Done</button
+				>{/if}
+		</div>{/if}
 </header>
 
 <style>
@@ -206,7 +237,48 @@
 		color: var(--ink-soft);
 	}
 
+	.compact-bar,
+	.collapse {
+		display: none;
+	}
 	@media (max-width: 860px) {
+		.compact-bar.shown {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			margin-bottom: 12px;
+			padding-block: 8px;
+			border-bottom: 1px solid var(--line);
+		}
+		.head-band.slim {
+			display: none;
+		}
+		.compact-title {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.icon-link {
+			display: grid;
+			place-items: center;
+			flex: none;
+			width: 40px;
+			height: 40px;
+			padding: 0;
+			border: none;
+			border-radius: 50%;
+			background: none;
+			color: var(--ink);
+			cursor: pointer;
+		}
+		.pencil {
+			border: 2px solid var(--line);
+		}
+		.collapse {
+			display: inline-flex;
+		}
 		.head-band {
 			grid-template-columns: minmax(0, 1fr);
 			grid-template-areas: "cover" "crumb" "main" "actions";
