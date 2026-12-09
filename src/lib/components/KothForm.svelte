@@ -6,9 +6,9 @@
 	import {
 		isDone,
 		kothHotTakes,
-		MIN_MEETINGS,
-		type KothState,
-		type PairStats
+		MIN_OTHER_RUNS,
+		type KothRanks,
+		type KothState
 	} from "$lib/koth";
 	import { kothExtras } from "$lib/exportImage";
 	import { clearRankDraft, saveRankDraft } from "$lib/drafts";
@@ -25,7 +25,7 @@
 		items,
 		shuffled,
 		koth = null,
-		stats = null,
+		ranks = null,
 		title = $bindable(""),
 		visibility = $bindable("public"),
 		id = undefined,
@@ -43,8 +43,8 @@
 		shuffled: boolean;
 		/** A run in progress, from a draft. */
 		koth?: KothState | null;
-		/** Other runs' results per pair, for the hottest takes at the end. */
-		stats?: PairStats | null;
+		/** Everyone's leaderboard places, for the hottest takes at the end. */
+		ranks?: KothRanks | null;
 		title?: string;
 		visibility?: ListVisibility;
 		/** The form's id, for title and visibility fields placed outside it (form="…"). */
@@ -77,13 +77,8 @@
 
 	const complete = $derived(!!run && isDone(run));
 	const takes = $derived(
-		complete &&
-			run &&
-			stats &&
-			Object.values(stats).some(
-				(c) => Object.values(c).reduce((n, x) => n + x, 0) >= MIN_MEETINGS
-			)
-			? kothHotTakes(run, stats)
+		complete && run && ranks && ranks.runs >= MIN_OTHER_RUNS
+			? kothHotTakes(run, ranks)
 			: []
 	);
 	$effect(() => {
@@ -195,7 +190,7 @@
 		{items}
 		{shuffled}
 		initial={koth}
-		{stats}
+		{ranks}
 		onchange={(s) => (run = s)}
 	/>
 

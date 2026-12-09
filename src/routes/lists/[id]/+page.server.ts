@@ -9,8 +9,8 @@ import {
 import { computeHotTakes, type HotTake } from "$lib/verdict";
 import {
 	kothHotTakes,
-	MIN_MEETINGS,
-	pairStats,
+	MIN_OTHER_RUNS,
+	overallRanks,
 	savedRun,
 	type KothState,
 	type KothTake
@@ -49,17 +49,17 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	let kothTakes: KothTake[] = [];
 	const run = template.format === "koth" ? savedRun(list) : null;
 	if (canSee && run) {
-		const stats = pairStats(
+		// Compared with everyone else's leaderboard, so this run doesn't count itself
+		const others = overallRanks(
+			items.map((i) => i.id),
 			(await loadCountableRankings(locals.supabase, template.id))
 				.filter((l) => l.id !== list.id)
 				.map(savedRun)
 				.filter((r): r is KothState => !!r)
 		);
-		const enough = Object.values(stats).some(
-			(c) => Object.values(c).reduce((n, x) => n + x, 0) >= MIN_MEETINGS
-		);
+		const enough = others.runs >= MIN_OTHER_RUNS;
 		hotTakesState = enough ? "ready" : "not-enough";
-		kothTakes = enough ? kothHotTakes(run, stats) : [];
+		kothTakes = enough ? kothHotTakes(run, others) : [];
 	}
 
 	// The same count as the template page: public and link-only lists. (template.list_count

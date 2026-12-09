@@ -16,7 +16,11 @@
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
 	const list = $derived(reigns(run));
-	const longest = $derived(Math.max(0, ...list.map((r) => r.beat.length)));
+	// Only marked when one reign is longer than all the others
+	const longest = $derived.by(() => {
+		const max = Math.max(0, ...list.map((r) => r.beat.length));
+		return list.filter((r) => r.beat.length === max).length === 1 ? max : -1;
+	});
 	const name = (id: string) => byId.get(id)?.label ?? "?";
 	const matches = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
 </script>
@@ -47,7 +51,7 @@
 						{:else}
 							{reign.crownedIn === null ? "Opened the hill · " : ""}King for {matches(
 								reign.beat.length
-							)}{reign.beat.length === longest && longest > 0 && list.length > 1
+							)}{reign.beat.length === longest && longest > 0
 								? " · longest reign"
 								: ""}
 						{/if}

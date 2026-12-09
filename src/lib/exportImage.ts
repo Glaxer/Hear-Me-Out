@@ -1061,7 +1061,7 @@ const K_PIC = 200;
 const K_ROW_PIC = 52;
 const K_ROW_H = 72;
 const K_BEAT = 26;
-const K_TAKE_H = 96;
+const K_TAKE_H = 68;
 const K_CARD_HEAD = 64;
 
 async function renderKothImage(
@@ -1188,7 +1188,9 @@ async function renderKothImage(
 		y += 16;
 		card(y, reignsH - 16);
 		cardTitle("Reign timeline", y);
-		const longest = Math.max(0, ...list.map((r) => r.beat.length));
+		const max = Math.max(0, ...list.map((r) => r.beat.length));
+		const longest =
+			list.filter((r) => r.beat.length === max).length === 1 ? max : -1;
 		list.forEach((reign, i) => {
 			const rowY = y + K_CARD_HEAD + i * K_ROW_H;
 			const isLast = i === list.length - 1;
@@ -1221,7 +1223,7 @@ async function renderKothImage(
 			const length =
 				reign.crownedIn === null && !n
 					? "opened"
-					: `${n} ${n === 1 ? "match" : "matches"}${n === longest && longest > 0 && list.length > 1 ? " · longest" : ""}${isLast ? " · king" : ""}`;
+					: `${n} ${n === 1 ? "match" : "matches"}${n === longest && longest > 0 ? " · longest" : ""}${isLast ? " · king" : ""}`;
 			ctx.font = `500 17px ${BODY}`;
 			ctx.fillStyle = isLast ? ACCENT : COLORS.inkSoft;
 			ctx.fillText(length, after, rowY + 22);
@@ -1282,33 +1284,20 @@ async function renderKothImage(
 			ctx.font = `700 19px ${BODY}`;
 			ctx.fillStyle = COLORS.ink;
 			ctx.textAlign = "left";
-			ctx.fillText(ellipsize(ctx, winner.label, 380), left + 58, rowY + 22);
+			ctx.fillText(ellipsize(ctx, winner.label, 380), left + 58, rowY + 14);
 			ctx.textAlign = "right";
-			ctx.fillText(ellipsize(ctx, loser.label, 380), right - 58, rowY + 22);
+			ctx.fillText(ellipsize(ctx, loser.label, 380), right - 58, rowY + 14);
+			ctx.font = `600 15px ${BODY}`;
+			ctx.fillStyle = COLORS.inkSoft;
+			ctx.textAlign = "left";
+			ctx.fillText(`#${take.winnerRank} overall`, left + 58, rowY + 36);
+			ctx.textAlign = "right";
+			ctx.fillStyle = ACCENT;
+			ctx.fillText(`#${take.loserRank} overall`, right - 58, rowY + 36);
 			ctx.textAlign = "center";
 			ctx.font = `700 13px ${BODY}`;
 			ctx.fillStyle = COLORS.inkSoft;
 			ctx.fillText("OVER", width / 2, rowY + 22);
-			const barY = rowY + 56;
-			ctx.fillStyle = COLORS.line;
-			ctx.beginPath();
-			ctx.roundRect(left, barY, right - left, 8, 4);
-			ctx.fill();
-			ctx.fillStyle = ACCENT;
-			ctx.beginPath();
-			ctx.roundRect(left, barY, Math.max(8, (right - left) * take.agree), 8, 4);
-			ctx.fill();
-			ctx.font = `600 15px ${BODY}`;
-			ctx.textAlign = "left";
-			ctx.fillStyle = ACCENT;
-			ctx.fillText(`${Math.round(take.agree * 100)}% agree`, left, barY + 24);
-			ctx.textAlign = "right";
-			ctx.fillStyle = COLORS.inkSoft;
-			ctx.fillText(
-				`${100 - Math.round(take.agree * 100)}% disagree`,
-				right,
-				barY + 24
-			);
 		});
 	}
 

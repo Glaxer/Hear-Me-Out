@@ -198,47 +198,57 @@ export function pairStats(runs: KothState[]): PairStats {
 	return stats;
 }
 
-/** A pair needs to have met this many times in other runs to count as a hot take. */
+/** A pair needs to have met this many times to show up in the verdict's head to head. */
 export const MIN_MEETINGS = 3;
+
+/** Hottest takes need this many other runs to compare against. */
+export const MIN_OTHER_RUNS = 2;
+
+/** Where every item stands on the leaderboard of a set of runs (1 = best; ties share a place). */
+export interface KothRanks {
+	ranks: Record<string, number>;
+	runs: number;
+}
+
+export function overallRanks(itemIds: string[], runs: KothState[]): KothRanks {
+	const rows = kothVerdict(itemIds, runs).rows;
+	const better = (a: KothVerdictRow, b: KothVerdictRow) =>
+		a.crowned > b.crowned ||
+		(a.crowned === b.crowned &&
+			(a.reign > b.reign ||
+				(a.reign === b.reign && a.knockouts > b.knockouts)));
+	const ranks: Record<string, number> = {};
+	for (const row of rows)
+		ranks[row.itemId] = 1 + rows.filter((r) => better(r, row)).length;
+	return { ranks, runs: runs.length };
+}
 
 export interface KothTake {
 	winner: string;
 	loser: string;
-	/** Share of the other runs where this pair met that picked the same winner (0 to 1). */
-	agree: number;
-	meetings: number;
+	/** Their places on everyone else's leaderboard. */
+	winnerRank: number;
+	loserRank: number;
 }
 
-/** Up to three matches in this run that the other runs disagree with most. */
-export function kothHotTakes(run: KothState, others: PairStats): KothTake[] {
+/**
+ * Up to three matches in this run where you kept or crowned an item that ranks well below the
+ * one you dropped, going by everyone else's leaderboard. Biggest gaps first.
+ */
+export function kothHotTakes(run: KothState, others: KothRanks): KothTake[] {
 	const takes: KothTake[] = [];
-	const seen = new Set<string>();
 	run.winners.forEach((winner, i) => {
 		const a = kingAt(run, i);
 		const b = run.order[i + 1];
 		const loser = winner === a ? b : a;
-		const key = pairKey(a, b);
-		if (seen.has(key)) return;
-		seen.add(key);
-		const counts = others[key] ?? {};
-		const meetings = Object.values(counts).reduce((n, c) => n + c, 0);
-		if (meetings < MIN_MEETINGS) return;
-		const agree = (counts[winner] ?? 0) / meetings;
-		if (agree < 0.5) takes.push({ winner, loser, agree, meetings });
+		const winnerRank = others.ranks[winner];
+		const loserRank = others.ranks[loser];
+		if (winnerRank && loserRank && winnerRank - loserRank >= 2)
+			takes.push({ winner, loser, winnerRank, loserRank });
 	});
-	return takes.sort((x, y) => x.agree - y.agree).slice(0, 3);
-}
-
-/** Removes one run's own matches from the counts (e.g. the saved run being looked at). */
-export function withoutRun(stats: PairStats, run: KothState): PairStats {
-	const mine = pairStats([run]);
-	const out: PairStats = {};
-	for (const [key, counts] of Object.entries(stats)) {
-		out[key] = { ...counts };
-		for (const [item, n] of Object.entries(mine[key] ?? {}))
-			out[key][item] = Math.max(0, (out[key][item] ?? 0) - n);
-	}
-	return out;
+	return takes
+		.sort((x, y) => y.winnerRank - y.loserRank - (x.winnerRank - x.loserRank))
+		.slice(0, 3);
 }
 
 export interface KothVerdictRow {
