@@ -239,7 +239,9 @@
 							<th scope="col"><span class="visually-hidden">Item</span></th>
 							<th class="stat" scope="col"
 								><span class="crowned-head"
-									><Crown size={12} aria-hidden="true" />Crowned</span
+									><Crown size={12} aria-hidden="true" /><span
+										class="crowned-word">Crowned</span
+									></span
 								></th
 							>
 							<th class="stat" scope="col">Reign</th>
@@ -558,6 +560,34 @@
 		}
 		.who {
 			gap: 8px;
+		}
+		/* Narrow screens: the crown alone heads its column, so the names keep their room */
+		th {
+			font-size: 0.6875rem;
+		}
+		.crowned-word {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		.crowned-head :global(svg) {
+			width: 16px;
+			height: 16px;
+		}
+		.who strong {
+			font-size: 0.8125rem;
+		}
+	}
+	@media (max-width: 360px) {
+		.card {
+			padding-inline: 10px;
+		}
+		td,
+		th {
+			padding-inline: 2px;
 		}
 	}
 </style>
