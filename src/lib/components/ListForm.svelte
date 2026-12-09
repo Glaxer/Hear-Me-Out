@@ -27,7 +27,9 @@
 		exportInfo = null,
 		share = $bindable(null),
 		guest = false,
-		autoSubmit = false
+		autoSubmit = false,
+		templateTiers = null,
+		baseTiers = null
 	}: {
 		items: TemplateItem[];
 		tiers: Tier[];
@@ -52,6 +54,10 @@
 		guest?: boolean;
 		/** Submit straight away (used when coming back from logging in). */
 		autoSubmit?: boolean;
+		/** Ranking a template: its tiers as they are now. */
+		templateTiers?: Tier[] | null;
+		/** The template's tiers when the draft started; when they differ, the ranking can take the new ones. */
+		baseTiers?: Tier[] | null;
 	} = $props();
 
 	let submitting = $state(false);
@@ -60,6 +66,14 @@
 	// The form owns these after the first render
 	let currentTiers = $state<Tier[]>(untrack(() => tiers));
 	let currentPlacements = $state<Placements>(untrack(() => placements));
+	let currentBase = $state<Tier[] | null>(
+		untrack(() => baseTiers ?? templateTiers)
+	);
+	const tiersOutdated = $derived(
+		!!templateTiers &&
+			!!currentBase &&
+			JSON.stringify(currentBase) !== JSON.stringify(templateTiers)
+	);
 
 	const left = $derived(
 		unrankedIds(
@@ -81,7 +95,8 @@
 			title: title,
 			visibility: visibility,
 			tiers: currentTiers,
-			placements: currentPlacements
+			placements: currentPlacements,
+			templateTiers: currentBase ?? undefined
 		};
 		if (firstRun) {
 			firstRun = false;
@@ -166,6 +181,9 @@
 		initialTiers={tiers}
 		initialPlacements={placements}
 		onchange={onEditorChange}
+		{templateTiers}
+		outdated={tiersOutdated}
+		ontemplatetiers={() => (currentBase = templateTiers)}
 	/>
 
 	<div class="save-bar">

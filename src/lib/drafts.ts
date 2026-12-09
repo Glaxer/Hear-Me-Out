@@ -12,6 +12,8 @@ export interface RankDraft {
 	visibility: ListVisibility;
 	tiers: Tier[];
 	placements: Placements;
+	/** The template's tiers when this ranking started (or last took the template's new ones). */
+	templateTiers?: Tier[];
 	/** Bracket templates: the winner of every match picked so far. */
 	picks?: (string | null)[];
 	/** Blind rankings: the order the items are shown in and the spots filled so far. */

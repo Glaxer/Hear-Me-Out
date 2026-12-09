@@ -181,6 +181,8 @@
 			items={data.items}
 			tiers={draft?.tiers ?? data.template.default_tiers}
 			placements={draft?.placements ?? {}}
+			templateTiers={data.template.default_tiers}
+			baseTiers={draft ? (draft.templateTiers ?? draft.tiers) : null}
 			bind:title
 			bind:visibility
 			bind:share
