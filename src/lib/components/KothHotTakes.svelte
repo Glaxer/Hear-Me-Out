@@ -1,11 +1,11 @@
 <script lang="ts">
 	import KothPic from "./KothPic.svelte";
-	import type { KothTake } from "$lib/koth";
+	import { MIN_OTHER_RUNS, type KothTake } from "$lib/koth";
 	import type { TemplateItem } from "$lib/types";
 
 	/**
-	 * King of the hill's hottest takes: the matches in a run that other runs decided the other
-	 * way most often, with how many agree.
+	 * King of the hill's hottest takes: the matches in a run where the item picked ranks well
+	 * below the one dropped, going by everyone else's leaderboard.
 	 */
 	let {
 		status,
@@ -29,7 +29,6 @@
 	const title = $derived(
 		isOwner ? "Your hottest takes" : `${whose}’s hottest takes`
 	);
-	const percent = (n: number) => `${Math.round(n * 100)}%`;
 </script>
 
 {#if status === "locked"}
@@ -41,17 +40,25 @@
 		</p>
 		{#if rankHref}<a class="btn btn-small" href={rankHref}>Play it</a>{/if}
 	</div>
-{:else if status === "ready"}
+{:else if status === "not-enough"}
+	<div class="card hot">
+		<h2>🔥 {title}</h2>
+		<p class="muted">
+			Not enough runs to compare with yet. Hot takes show up once {MIN_OTHER_RUNS}
+			other people have played it.
+		</p>
+	</div>
+{:else}
 	<div class="card hot">
 		<h2>🔥 {title}</h2>
 		{#if takes.length === 0}
 			<p class="muted">
-				No hot takes here. Every match went the way most people pick it.
+				No hot takes here. Every match went the way everyone’s leaderboard has
+				it.
 			</p>
 		{:else}
 			<p class="muted">
-				Where {isOwner ? "you disagree" : `${whose} disagrees`} most with everyone
-				else.
+				Where {isOwner ? "you went" : `${whose} went`} most against everyone’s leaderboard.
 			</p>
 			<ul class="takes">
 				{#each takes as take (take.winner + take.loser)}
@@ -63,25 +70,22 @@
 								<span class="pic picked"
 									><KothPic item={winner} size={40} /></span
 								>
-								<strong>{winner?.label}</strong>
+								<span class="text"
+									><strong>{winner?.label}</strong><span class="rank"
+										>#{take.winnerRank} overall</span
+									></span
+								>
 							</span>
 							<span class="over">over</span>
 							<span class="side right">
-								<strong>{loser?.label}</strong>
+								<span class="text"
+									><strong>{loser?.label}</strong><span class="rank top"
+										>#{take.loserRank} overall</span
+									></span
+								>
 								<span class="pic"><KothPic item={loser} size={40} /></span>
 							</span>
 						</div>
-						<span class="bar" aria-hidden="true"
-							><span style:width={percent(take.agree)}></span></span
-						>
-						<p class="numbers">
-							<span
-								><strong class="agree">{percent(take.agree)}</strong> agree with {isOwner
-									? "you"
-									: whose}</span
-							>
-							<span class="muted">{percent(1 - take.agree)} disagree</span>
-						</p>
 					</li>
 				{/each}
 			</ul>
@@ -153,26 +157,17 @@
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
-	.bar {
-		display: block;
-		height: 6px;
-		border-radius: 3px;
-		background: var(--surface-3);
-		overflow: hidden;
+	.text {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
 	}
-	.bar span {
-		display: block;
-		height: 100%;
-		background: var(--accent);
+	.rank {
+		color: var(--ink-soft);
+		font-size: 0.75rem;
 	}
-	.numbers {
-		display: flex;
-		justify-content: space-between;
-		gap: 8px;
-		margin: 0;
-		font-size: 0.8125rem;
-	}
-	.agree {
+	.rank.top {
 		color: var(--accent);
+		font-weight: 600;
 	}
 </style>

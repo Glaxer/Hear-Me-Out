@@ -159,7 +159,7 @@
 			items={data.items}
 			shuffled={data.template.bracket_order !== "ordered"}
 			koth={draftKoth}
-			stats={data.kothStats}
+			ranks={data.kothRanks}
 			exportInfo={{
 				author: data.username ?? "",
 				templateTitle: data.template.title,

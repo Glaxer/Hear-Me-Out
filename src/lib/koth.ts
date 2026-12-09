@@ -198,45 +198,121 @@ export function pairStats(runs: KothState[]): PairStats {
 	return stats;
 }
 
-/** A pair needs to have met this many times in other runs to count as a hot take. */
+/** A pair needs to have met this many times to show up in the verdict's head to head. */
 export const MIN_MEETINGS = 3;
+
+/** Hottest takes need this many other runs to compare against. */
+export const MIN_OTHER_RUNS = 2;
+
+/** Where every item stands on the leaderboard of a set of runs (1 = best; ties share a place). */
+export interface KothRanks {
+	ranks: Record<string, number>;
+	runs: number;
+}
+
+export function overallRanks(itemIds: string[], runs: KothState[]): KothRanks {
+	const rows = kothVerdict(itemIds, runs).rows;
+	const better = (a: KothVerdictRow, b: KothVerdictRow) =>
+		a.crowned > b.crowned ||
+		(a.crowned === b.crowned &&
+			(a.reign > b.reign ||
+				(a.reign === b.reign && a.knockouts > b.knockouts)));
+	const ranks: Record<string, number> = {};
+	for (const row of rows)
+		ranks[row.itemId] = 1 + rows.filter((r) => better(r, row)).length;
+	return { ranks, runs: runs.length };
+}
 
 export interface KothTake {
 	winner: string;
 	loser: string;
-	/** Share of the other runs where this pair met that picked the same winner (0 to 1). */
-	agree: number;
-	meetings: number;
+	/** Their places on everyone else's leaderboard. */
+	winnerRank: number;
+	loserRank: number;
 }
 
-/** Up to three matches in this run that the other runs disagree with most. */
-export function kothHotTakes(run: KothState, others: PairStats): KothTake[] {
+/**
+ * Up to three matches in this run where you kept or crowned an item that ranks well below the
+ * one you dropped, going by everyone else's leaderboard. Biggest gaps first.
+ */
+export function kothHotTakes(run: KothState, others: KothRanks): KothTake[] {
 	const takes: KothTake[] = [];
-	const seen = new Set<string>();
 	run.winners.forEach((winner, i) => {
 		const a = kingAt(run, i);
 		const b = run.order[i + 1];
 		const loser = winner === a ? b : a;
-		const key = pairKey(a, b);
-		if (seen.has(key)) return;
-		seen.add(key);
-		const counts = others[key] ?? {};
-		const meetings = Object.values(counts).reduce((n, c) => n + c, 0);
-		if (meetings < MIN_MEETINGS) return;
-		const agree = (counts[winner] ?? 0) / meetings;
-		if (agree < 0.5) takes.push({ winner, loser, agree, meetings });
+		const winnerRank = others.ranks[winner];
+		const loserRank = others.ranks[loser];
+		if (winnerRank && loserRank && winnerRank - loserRank >= 2)
+			takes.push({ winner, loser, winnerRank, loserRank });
 	});
-	return takes.sort((x, y) => x.agree - y.agree).slice(0, 3);
+	return takes
+		.sort((x, y) => y.winnerRank - y.loserRank - (x.winnerRank - x.loserRank))
+		.slice(0, 3);
 }
 
-/** Removes one run's own matches from the counts (e.g. the saved run being looked at). */
-export function withoutRun(stats: PairStats, run: KothState): PairStats {
-	const mine = pairStats([run]);
-	const out: PairStats = {};
-	for (const [key, counts] of Object.entries(stats)) {
-		out[key] = { ...counts };
-		for (const [item, n] of Object.entries(mine[key] ?? {}))
-			out[key][item] = Math.max(0, (out[key][item] ?? 0) - n);
+export interface KothVerdictRow {
+	itemId: string;
+	/** Runs it won. */
+	crowned: number;
+	/** Wins in a row as king, on average over every run (0 in runs where it never was king). */
+	reign: number;
+	/** Kings it took the crown from, over every run. */
+	knockouts: number;
+}
+
+export interface HeadToHead {
+	/** The one that won more often of the two. */
+	leader: string;
+	other: string;
+	leaderWins: number;
+	meetings: number;
+}
+
+/** Everyone's runs combined: a leaderboard of every item, and the pairs that met most often. */
+export function kothVerdict(
+	itemIds: string[],
+	runs: KothState[]
+): { rows: KothVerdictRow[]; headToHead: HeadToHead[] } {
+	const rows = new Map<string, KothVerdictRow>(
+		itemIds.map((id) => [
+			id,
+			{ itemId: id, crowned: 0, reign: 0, knockouts: 0 }
+		])
+	);
+	for (const run of runs) {
+		const king = champion(run);
+		if (king && rows.has(king)) rows.get(king)!.crowned++;
+		for (const r of reigns(run)) {
+			const row = rows.get(r.king);
+			if (!row) continue;
+			row.reign += r.beat.length;
+			if (r.crownedIn !== null) row.knockouts++;
+		}
 	}
-	return out;
+	const n = Math.max(1, runs.length);
+	for (const row of rows.values()) row.reign /= n;
+	const sorted = [...rows.values()].sort(
+		(a, b) =>
+			b.crowned - a.crowned || b.reign - a.reign || b.knockouts - a.knockouts
+	);
+
+	const headToHead = Object.entries(pairStats(runs))
+		.flatMap(([key, counts]) => {
+			const [a, b] = key.split("|");
+			if (!rows.has(a) || !rows.has(b)) return [];
+			const aWins = counts[a] ?? 0;
+			const bWins = counts[b] ?? 0;
+			const meetings = aWins + bWins;
+			if (meetings < MIN_MEETINGS) return [];
+			return [
+				aWins >= bWins
+					? { leader: a, other: b, leaderWins: aWins, meetings }
+					: { leader: b, other: a, leaderWins: bWins, meetings }
+			];
+		})
+		.sort((x, y) => y.meetings - x.meetings)
+		.slice(0, 3);
+
+	return { rows: sorted, headToHead };
 }

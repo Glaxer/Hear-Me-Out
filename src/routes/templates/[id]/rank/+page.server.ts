@@ -7,7 +7,7 @@ import {
 } from "$lib/server/listForm";
 import { formatNoun } from "$lib/formats";
 import { isUuid, loadCountableRankings, loadTemplate } from "$lib/server/data";
-import { pairStats, savedRun, type KothState } from "$lib/koth";
+import { overallRanks, savedRun, type KothState } from "$lib/koth";
 import { needsUsername } from "$lib/server/auth";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -15,17 +15,18 @@ import type { Actions, PageServerLoad } from "./$types";
 export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!isUuid(params.id)) error(404, "Template not found");
 	const loaded = await loadTemplate(locals.supabase, params.id);
-	// King of the hill: how every pair went in other runs, for the hottest takes at the end.
-	// Only counts leave the server, not anyone's runs.
-	const kothStats =
+	// King of the hill: where every item stands on everyone's leaderboard, for the hottest
+	// takes at the end. Only the places leave the server, not anyone's runs.
+	const kothRanks =
 		loaded.template.format === "koth"
-			? pairStats(
+			? overallRanks(
+					loaded.items.map((i) => i.id),
 					(await loadCountableRankings(locals.supabase, params.id))
 						.map(savedRun)
 						.filter((r): r is KothState => !!r)
 				)
 			: null;
-	return { ...loaded, kothStats };
+	return { ...loaded, kothRanks };
 };
 
 export const actions: Actions = {

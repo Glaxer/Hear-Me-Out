@@ -16,6 +16,7 @@
 	import VerdictSection from "$lib/components/VerdictSection.svelte";
 	import ChampionTally from "$lib/components/ChampionTally.svelte";
 	import BlindVerdict from "$lib/components/BlindVerdict.svelte";
+	import KothVerdict from "$lib/components/KothVerdict.svelte";
 	import { slotCount } from "$lib/blind";
 	import { formatChip, formatNoun } from "$lib/formats";
 	import RankingPreview from "$lib/components/RankingPreview.svelte";
@@ -298,7 +299,18 @@
 		loggedIn={!!data.user}
 	/>
 {:else if isKoth}
-	<!-- King of the hill's verdict comes in a later update -->
+	<KothVerdict
+		status={data.verdictState}
+		rows={data.koth?.rows ?? []}
+		headToHead={data.koth?.headToHead ?? []}
+		yourKing={data.koth?.yourKing ?? null}
+		total={data.rankingCount}
+		minRankings={data.minRankings}
+		items={data.items}
+		templateId={data.template.id}
+		templateTitle={data.template.title}
+		loggedIn={!!data.user}
+	/>
 {:else}
 	<VerdictSection
 		status={data.verdictState}

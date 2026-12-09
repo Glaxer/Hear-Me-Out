@@ -17,13 +17,13 @@
 		isDone,
 		kothHotTakes,
 		matchCount,
-		MIN_MEETINGS,
+		MIN_OTHER_RUNS,
 		pick,
 		SEGMENTED_MAX,
 		startKoth,
 		undo,
-		type KothState,
-		type PairStats
+		type KothRanks,
+		type KothState
 	} from "$lib/koth";
 	import type { TemplateItem } from "$lib/types";
 
@@ -36,7 +36,7 @@
 		items,
 		shuffled,
 		initial = null,
-		stats = null,
+		ranks = null,
 		canStartOver = true,
 		onchange
 	}: {
@@ -45,8 +45,8 @@
 		shuffled: boolean;
 		/** A run in progress (from a draft). */
 		initial?: KothState | null;
-		/** How other runs of this template went, for the hottest takes once it's done. */
-		stats?: PairStats | null;
+		/** Everyone's leaderboard places, for the hottest takes once it's done. */
+		ranks?: KothRanks | null;
 		/** Off when replaying a saved run: a new deal would change its order. */
 		canStartOver?: boolean;
 		/** Called after every move (e.g. to keep a draft); null after starting over. */
@@ -70,14 +70,11 @@
 	const challenger = $derived(byId.get(currentChallenger(run) ?? ""));
 	const beaten = $derived(beatenByKing(run).map((id) => byId.get(id)));
 	const segmented = $derived(total <= SEGMENTED_MAX);
-	const takesReady = $derived(
-		!!stats &&
-			Object.values(stats).some(
-				(c) => Object.values(c).reduce((n, x) => n + x, 0) >= MIN_MEETINGS
-			)
+	const takesState = $derived(
+		!ranks ? null : ranks.runs >= MIN_OTHER_RUNS ? "ready" : "not-enough"
 	);
 	const takes = $derived(
-		done && stats && takesReady ? kothHotTakes(run, stats) : []
+		done && ranks && takesState === "ready" ? kothHotTakes(run, ranks) : []
 	);
 
 	function update(next: KothState) {
@@ -239,7 +236,11 @@
 			</div>
 			<div class="results-main">
 				<ReignTimeline {run} {items} />
-				{#if takesReady}<KothHotTakes status="ready" {takes} {items} />{/if}
+				{#if takesState}<KothHotTakes
+						status={takesState}
+						{takes}
+						{items}
+					/>{/if}
 			</div>
 		</div>
 	{:else}
