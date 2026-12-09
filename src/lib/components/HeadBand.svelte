@@ -79,15 +79,15 @@
 				>{/if}{kicker}</span
 		>
 	</p>
-	<div class="main">
-		{@render children()}
-		{#if compact && expanded}<button
-				type="button"
-				class="link-button muted collapse"
-				onclick={() => (expanded = false)}>Done</button
-			>{/if}
-	</div>
-	{#if actions}<div class="actions">{@render actions()}</div>{/if}
+	<div class="main">{@render children()}</div>
+	{#if actions || (compact && expanded)}<div class="actions">
+			{#if actions}{@render actions()}{/if}
+			{#if compact && expanded}<button
+					type="button"
+					class="btn btn-secondary btn-small collapse"
+					onclick={() => (expanded = false)}>Done</button
+				>{/if}
+		</div>{/if}
 </header>
 
 <style>
@@ -277,8 +277,7 @@
 			border: 2px solid var(--line);
 		}
 		.collapse {
-			display: block;
-			justify-self: start;
+			display: inline-flex;
 		}
 		.head-band {
 			grid-template-columns: minmax(0, 1fr);
