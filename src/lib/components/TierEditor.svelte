@@ -2,6 +2,7 @@
 	import { onMount, untrack } from "svelte";
 	import ItemTile from "./ItemTile.svelte";
 	import X from "@lucide/svelte/icons/x";
+	import RefreshCw from "@lucide/svelte/icons/refresh-cw";
 	import { imageUrl } from "$lib/images";
 	import { imagePreview, type PreviewImage } from "$lib/imagePreview";
 	import TierControls from "./TierControls.svelte";
@@ -14,13 +15,22 @@
 		items,
 		initialTiers,
 		initialPlacements = {},
-		onchange
+		onchange,
+		templateTiers = null,
+		outdated = false,
+		ontemplatetiers
 	}: {
 		items: TemplateItem[];
 		initialTiers: Tier[];
 		initialPlacements?: Placements;
 		/** Called after every change to the tiers or the ranking (e.g. to keep a draft). */
 		onchange?: (tiers: Tier[], placements: Placements) => void;
+		/** Ranking a template: its current tiers, which Reset and "Update tiers" bring in. */
+		templateTiers?: Tier[] | null;
+		/** The template's tiers changed since this ranking started: offer to take them. */
+		outdated?: boolean;
+		/** Called once the template's tiers are taken. */
+		ontemplatetiers?: () => void;
 	} = $props();
 
 	const POOL = "__pool";
@@ -123,7 +133,23 @@
 		delete placements[tierId];
 	}
 
+	/** Swaps in the template's tiers: placed items stay in tiers that still exist, the rest go back to the pool. */
+	function useTemplateTiers() {
+		if (!templateTiers) return;
+		const fresh = $state.snapshot(templateTiers) as Tier[];
+		const keep = new Set(fresh.map((t) => t.id));
+		for (const key of Object.keys(placements)) {
+			if (keep.has(key)) continue;
+			pool.push(...placements[key]);
+			delete placements[key];
+		}
+		for (const t of fresh) placements[t.id] ??= [];
+		tiers = fresh;
+		ontemplatetiers?.();
+	}
+
 	function resetAll() {
+		useTemplateTiers();
 		pool = items.map((i) => i.id);
 		for (const key of Object.keys(placements)) placements[key] = [];
 		selectedId = null;
@@ -455,6 +481,23 @@
 	{/if}
 {/snippet}
 
+{#if outdated}
+	<div class="tiers-changed" role="status">
+		<span class="tiers-changed-icon" aria-hidden="true"
+			><RefreshCw size={18} /></span
+		>
+		<div class="tiers-changed-text">
+			<strong>The template’s tiers have changed</strong>
+			<span class="muted"
+				>Get the new tiers. Your placed items stay where they are.</span
+			>
+		</div>
+		<button type="button" class="btn btn-small" onclick={useTemplateTiers}
+			><RefreshCw size={16} aria-hidden="true" />Update tiers</button
+		>
+	</div>
+{/if}
+
 <div class="toolbar">
 	<p class="muted hint">
 		{#if selectedLabel}
@@ -570,6 +613,51 @@
 {/if}
 
 <style>
+	.tiers-changed {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		margin-bottom: 16px;
+		padding: 14px 16px;
+		border-radius: var(--radius);
+		border: 2px solid var(--accent);
+		background: var(--surface);
+	}
+	.tiers-changed-icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		background: rgb(240 93 94 / 0.15);
+		color: var(--accent);
+	}
+	.tiers-changed-text {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		gap: 2px;
+		font-size: 0.875rem;
+		line-height: 1.45;
+	}
+	.tiers-changed-text strong {
+		font-size: 0.9375rem;
+	}
+	.tiers-changed .btn {
+		flex: none;
+		gap: 6px;
+	}
+	@media (max-width: 560px) {
+		.tiers-changed {
+			flex-wrap: wrap;
+			align-items: flex-start;
+			padding: 14px;
+		}
+		.tiers-changed .btn {
+			flex: 1 1 100%;
+		}
+	}
 	.toolbar {
 		display: flex;
 		justify-content: space-between;
