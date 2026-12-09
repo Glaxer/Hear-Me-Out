@@ -81,6 +81,12 @@ export interface ExportOptions {
 	blindVerdict?: {
 		/** `caption` replaces "Avg. #2.3" (e.g. "9 crowned" for king of the hill). */
 		rows: { item: TemplateItem; spot: string; caption?: string }[];
+		/** A table under the podium instead of the rest (king of the hill's leaderboard). */
+		table?: {
+			title: string;
+			columns: string[];
+			rows: { item: TemplateItem; values: string[]; top: boolean[] }[];
+		};
 		/** Title and line for the card under it; "Most divisive" by default. */
 		extraTitle?: string;
 		extraIntro?: string;
@@ -875,6 +881,8 @@ const POD_TEXT_H = 72;
 const POD_PAD = 24;
 const REST_PIC = 64;
 const REST_GAP = 20;
+const T_HEAD = 96;
+const T_ROW = 56;
 
 async function renderBlindVerdictImage(
 	opts: ExportOptions,
@@ -890,24 +898,29 @@ async function renderBlindVerdictImage(
 	const divisive = opts.divisive ?? [];
 	const pictures = new Map<string, ImageBitmap | null>();
 	await Promise.all(
-		[...rows.map((r) => r.item), ...divisive.map((d) => d.item)].map(
-			async (item) => {
-				if (!pictures.has(item.id))
-					pictures.set(item.id, await loadPicture(item.image_path));
-			}
-		)
+		[
+			...rows.map((r) => r.item),
+			...(verdict.table?.rows.map((r) => r.item) ?? []),
+			...divisive.map((d) => d.item)
+		].map(async (item) => {
+			if (!pictures.has(item.id))
+				pictures.set(item.id, await loadPicture(item.image_path));
+		})
 	);
 
 	const width = WIDTH;
 	const inner = width - PAD * 2;
+	const table = verdict.table;
 	const podium = rows.slice(0, 3);
-	const rest = rows.slice(3);
+	const rest = table ? [] : rows.slice(3);
 	const restRows = Math.ceil(rest.length / 3);
 	const top = PAD + HEADER_H;
 	const podiumH = POD_PAD + POD_PIC + POD_TEXT_H + POD_STEP;
-	const restH = restRows
-		? POD_PAD * 2 + restRows * REST_PIC + (restRows - 1) * REST_GAP
-		: 0;
+	const restH = table
+		? T_HEAD + table.rows.length * T_ROW + 12
+		: restRows
+			? POD_PAD * 2 + restRows * REST_PIC + (restRows - 1) * REST_GAP
+			: 0;
 	const height =
 		top +
 		podiumH +
@@ -1037,6 +1050,65 @@ async function renderBlindVerdictImage(
 				ctx.font = `500 15px ${BODY}`;
 				ctx.fillText(ellipsize(ctx, sub, textW), textX, y + REST_PIC / 2 + 20);
 			}
+		});
+	}
+
+	// A table in place of the rest (king of the hill's leaderboard)
+	if (table) {
+		const y0 = top + podiumH + 16;
+		ctx.fillStyle = COLORS.surface;
+		ctx.beginPath();
+		ctx.roundRect(PAD, y0, inner, restH, 16);
+		ctx.fill();
+		const left = PAD + 24;
+		const right = PAD + inner - 24;
+		const colW = 130;
+		const colX = (c: number) => right - (table.columns.length - 1 - c) * colW;
+		ctx.fillStyle = COLORS.ink;
+		ctx.font = `700 22px ${BODY}`;
+		ctx.textAlign = "left";
+		ctx.textBaseline = "alphabetic";
+		ctx.fillText(table.title, left, y0 + 40);
+		ctx.fillStyle = COLORS.inkSoft;
+		ctx.font = `600 15px ${BODY}`;
+		ctx.textAlign = "right";
+		table.columns.forEach((label, c) =>
+			ctx.fillText(label, colX(c), y0 + 40 + 34)
+		);
+		table.rows.forEach((row, i) => {
+			const y = y0 + T_HEAD + i * T_ROW;
+			if (i) {
+				ctx.fillStyle = COLORS.line;
+				ctx.fillRect(left, y - 1, right - left, 1);
+			}
+			ctx.textBaseline = "middle";
+			ctx.textAlign = "left";
+			ctx.fillStyle = COLORS.inkSoft;
+			ctx.font = `600 15px ${BODY}`;
+			ctx.fillText(String(i + 1), left, y + T_ROW / 2);
+			drawItem(
+				ctx,
+				row.item,
+				pictures.get(row.item.id) ?? null,
+				left + 30,
+				y + (T_ROW - 40) / 2,
+				40,
+				false
+			);
+			ctx.fillStyle = COLORS.ink;
+			ctx.font = `700 19px ${BODY}`;
+			ctx.fillText(
+				ellipsize(ctx, row.item.label, colX(0) - colW + 20 - (left + 84)),
+				left + 84,
+				y + T_ROW / 2
+			);
+			ctx.textAlign = "right";
+			row.values.forEach((value, c) => {
+				const top = row.top[c];
+				ctx.fillStyle = top ? ACCENT : COLORS.ink;
+				ctx.font = `${top ? 800 : 600} 19px ${BODY}`;
+				ctx.fillText(value, colX(c), y + T_ROW / 2);
+			});
 		});
 	}
 

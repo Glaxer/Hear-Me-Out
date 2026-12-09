@@ -60,14 +60,39 @@
 	const shown = $derived(showAll ? rows : rows.slice(0, CAP));
 
 	/** "Share": the podium and leaderboard, optionally with head to head. */
-	const boardRows = $derived(
-		rows.slice(0, 12).flatMap((row) => {
+	const podiumRows = $derived(
+		podium.flatMap((row) => {
 			const item = byId.get(row.itemId);
 			return item
-				? [{ item, spot: "", caption: `${row.crowned} crowned` }]
+				? [{ item, spot: "", caption: `${row.crowned} of ${total}` }]
 				: [];
 		})
 	);
+	// The same table as the page's leaderboard (top 15, so the picture stays a sane size)
+	const table = $derived({
+		title: "Leaderboard",
+		columns: ["Crowned", "Reign", "Knockouts"],
+		rows: rows.slice(0, 15).flatMap((row) => {
+			const item = byId.get(row.itemId);
+			return item
+				? [
+						{
+							item,
+							values: [
+								String(row.crowned),
+								reign(row.reign),
+								String(row.knockouts)
+							],
+							top: [
+								row.crowned === best.crowned && best.crowned > 0,
+								row.reign === best.reign && best.reign > 0,
+								row.knockouts === best.knockouts && best.knockouts > 0
+							]
+						}
+					]
+				: [];
+		})
+	});
 	const exportOptions = $derived<ExportOptions>({
 		title: `${templateTitle}: the verdict`,
 		author: "",
@@ -78,7 +103,8 @@
 		items,
 		link: `${page.url.host}/templates/${templateId}`,
 		blindVerdict: {
-			rows: boardRows,
+			rows: podiumRows,
+			table,
 			extraTitle: "Head to head",
 			extraIntro: "The pairs that met most often."
 		},
@@ -103,16 +129,7 @@
 			apply: (o, on) =>
 				on || !o.blindVerdict
 					? o
-					: {
-							...o,
-							blindVerdict: {
-								...o.blindVerdict,
-								rows: o.blindVerdict.rows.slice(
-									0,
-									Math.max(1, Math.min(3, crowned.length))
-								)
-							}
-						}
+					: { ...o, blindVerdict: { ...o.blindVerdict, table: undefined } }
 		},
 		...(headToHead.length
 			? [
