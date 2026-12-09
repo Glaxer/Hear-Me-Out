@@ -366,6 +366,36 @@
 				autocomplete="off"
 				bind:value={title}
 			/>
+		{:else if phase === "edit"}
+			<label class="visually-hidden" for="quick-title">Title</label>
+			<!-- A textarea so long titles wrap on phones; it stays one line of text -->
+			<textarea
+				class="name-input"
+				id="quick-title"
+				form="quick-form"
+				name="title"
+				rows="1"
+				required
+				maxlength="100"
+				bind:value={title}
+				onkeydown={(e) => {
+					if (e.key === "Enter") e.preventDefault();
+				}}
+				oninput={() => (title = title.replace(/\s*\n\s*/g, " "))}></textarea>
+			{#if data.user}
+				<div class="visibility">
+					<label for="quick-visibility">Who can see it?</label>
+					<select
+						id="quick-visibility"
+						form="quick-form"
+						name="list_visibility"
+						bind:value={visibility}
+					>
+						<option value="unlisted">Only people with the link</option>
+						<option value="private">Only me</option>
+					</select>
+				</div>
+			{/if}
 		{:else}
 			<h1>{title.trim() || defaultTitle}</h1>
 		{/if}
@@ -562,6 +592,7 @@
 		</p>
 
 		<form
+			id="quick-form"
 			method="POST"
 			bind:this={formEl}
 			use:enhance={async ({ formData, cancel }) => {
@@ -615,33 +646,6 @@
 				};
 			}}
 		>
-			<div class="meta-fields">
-				<div class="field">
-					<label for="quick-title">Title</label>
-					<input
-						id="quick-title"
-						name="title"
-						type="text"
-						required
-						maxlength="100"
-						bind:value={title}
-					/>
-				</div>
-				{#if data.user}
-					<div class="field">
-						<label for="quick-visibility">Who can see it?</label>
-						<select
-							id="quick-visibility"
-							name="list_visibility"
-							bind:value={visibility}
-						>
-							<option value="unlisted">Only people with the link</option>
-							<option value="private">Only me</option>
-						</select>
-					</div>
-				{/if}
-			</div>
-
 			<input type="hidden" name="format" value={format} />
 			{#if isBracket && seed}
 				<input type="hidden" name="bracket_order" value={bracketOrder} />
@@ -792,6 +796,38 @@
 		font-weight: 800;
 		line-height: 1.1;
 	}
+	textarea.name-input {
+		resize: none;
+		field-sizing: content;
+	}
+	.visibility {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+		margin-top: 4px;
+	}
+	.visibility label {
+		color: var(--ink-soft);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	.visibility select {
+		width: auto;
+		min-height: 36px;
+		font-size: 0.875rem;
+	}
+	@media (max-width: 560px) {
+		.visibility {
+			display: grid;
+			gap: 6px;
+		}
+		.visibility select {
+			width: 100%;
+			min-height: 44px;
+			font-size: 1rem;
+		}
+	}
 	.name-input:focus {
 		outline: none;
 		border-bottom-color: var(--accent);
@@ -908,12 +944,6 @@
 	.back {
 		margin: 0 0 12px;
 	}
-	.meta-fields {
-		display: grid;
-		grid-template-columns: 2fr 1fr;
-		gap: 12px;
-		margin-bottom: 20px;
-	}
 	.save-bar {
 		position: sticky;
 		bottom: 0;
@@ -952,9 +982,6 @@
 		.setup-bar .btn {
 			flex: none;
 			white-space: nowrap;
-		}
-		.meta-fields {
-			grid-template-columns: 1fr;
 		}
 	}
 	.visually-hidden {
