@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { setAuthPreview } from "$lib/authDialog.svelte";
-	import { formatNoun } from "$lib/formats";
+	import { formatLabel, formatNoun } from "$lib/formats";
 	import { imageUrl } from "$lib/images";
 	import { onMount, untrack } from "svelte";
 	import { page } from "$app/state";
@@ -73,6 +73,8 @@
 
 <RankHead
 	back={{ href: `/templates/${data.template.id}`, label: data.template.title }}
+	kicker={formatLabel(data.template.format)}
+	cover={data.items.slice(0, 4).map((i) => imageUrl(i.image_path))}
 	formId="rank-form"
 	bind:title
 	bind:visibility

@@ -119,6 +119,11 @@
 	<div class="head">
 		<div>
 			<p class="muted crumbs">
+				{#if !data.template.is_quick}<a
+						class="back-link"
+						href="/templates/{data.template.id}"
+						title={data.template.title}>← {data.template.title}</a
+					><span class="sep" aria-hidden="true">·</span>{/if}
 				<span class="byline"
 					><Avatar
 						name={data.list.profiles?.username}
@@ -126,7 +131,7 @@
 						size={26}
 					/><strong>{data.list.profiles?.username ?? "someone"}</strong></span
 				>
-				· ranked {timeAgo(data.list.updated_at)}
+				<span class="when">· ranked {timeAgo(data.list.updated_at)}</span>
 				{#if chip}<span class="chip">{chip}</span>{/if}
 			</p>
 			<h1>{data.list.title}</h1>
@@ -396,6 +401,10 @@
 		flex-wrap: wrap;
 		padding-block: 18px 20px;
 	}
+	.head > :first-child {
+		min-width: 0;
+		max-width: 100%;
+	}
 	.head h1 {
 		margin: 0;
 		font-size: clamp(1.625rem, 4vw, 2.125rem);
@@ -403,9 +412,28 @@
 	.head form {
 		margin: 0;
 	}
+	/* One line: the template link gets "…" before anything wraps */
 	.crumbs {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
 		margin: 0 0 4px;
 		font-size: 0.875rem;
+	}
+	.crumbs > :not(.back-link) {
+		flex: none;
+		white-space: nowrap;
+	}
+	.back-link {
+		min-width: 0;
+		max-width: 280px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--ink);
+		font-weight: 600;
+		text-decoration: underline;
 	}
 	.tip {
 		margin: 8px 0 0;
