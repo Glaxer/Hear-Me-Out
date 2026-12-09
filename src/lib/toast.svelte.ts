@@ -6,6 +6,12 @@ export interface Toast {
 	title: string;
 	message: string;
 	kind: ToastKind;
+	link?: ToastLink;
+}
+
+export interface ToastLink {
+	label: string;
+	href: string;
 }
 
 /** The bold first line, when a toast doesn't bring its own. */
@@ -31,10 +37,11 @@ export function toast(
 	message: string,
 	kind: ToastKind = "success",
 	durationMs = 5000,
-	title = DEFAULT_TITLES[kind]
+	title = DEFAULT_TITLES[kind],
+	link?: ToastLink
 ) {
 	const id = nextId++;
-	toasts.push({ id, title, message, kind });
+	toasts.push({ id, title, message, kind, link });
 	setTimeout(() => dismissToast(id), durationMs);
 }
 

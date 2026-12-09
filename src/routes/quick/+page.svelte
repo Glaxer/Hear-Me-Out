@@ -126,6 +126,13 @@
 	let formEl = $state<HTMLFormElement>();
 	let submitting = $state(false);
 	let status = $state<string | null>(null);
+	let templateBtn = $state<HTMLButtonElement>();
+	const ready = $derived(
+		!(isBracket && !bracketDone) &&
+			!(isBlind && !blindDone) &&
+			!(isKoth && !kothDone)
+	);
+	let makingTemplate = $state(false);
 
 	const nounFor = (f: TemplateFormat | undefined) => formatNoun(f);
 	const titleFor = (f: TemplateFormat) =>
@@ -203,7 +210,8 @@
 
 	onMount(async () => {
 		const draft = await loadQuickDraft();
-		const resume = page.url.searchParams.get("resume") === "1";
+		const resumeWith = page.url.searchParams.get("resume");
+		const resume = resumeWith === "1" || resumeWith === "template";
 		if (draft && resume && data.user) {
 			// Back from logging in after pressing "Save & share": finish saving straight away
 			if (
@@ -215,7 +223,9 @@
 				draft.title = titleFor(draft.format ?? "tier_list");
 			restore(draft);
 			await tick();
-			formEl?.requestSubmit();
+			formEl?.requestSubmit(
+				resumeWith === "template" ? templateBtn : undefined
+			);
 		} else if (draft && draft.items.length) {
 			found = draft;
 			phase = "choose";
@@ -674,7 +684,7 @@
 			id="quick-form"
 			method="POST"
 			bind:this={formEl}
-			use:enhance={async ({ formData, cancel }) => {
+			use:enhance={async ({ formData, cancel, submitter }) => {
 				if (isBracket && !bracketDone) {
 					showError("Pick a winner in every match first.");
 					cancel();
@@ -691,6 +701,7 @@
 					return;
 				}
 				submitting = true;
+				makingTemplate = submitter === templateBtn;
 				// Make sure the latest version is kept, e.g. while logging in
 				clearTimeout(saveTimer);
 				await saveQuickDraft(snapshot());
@@ -726,6 +737,7 @@
 						await clearQuickDraft();
 					await update({ reset: false });
 					submitting = false;
+					makingTemplate = false;
 					status = null;
 				};
 			}}
@@ -795,25 +807,27 @@
 			<div class="save-bar">
 				{#if !data.user}
 					<p class="muted note">
-						Want a link to share instead? Log in or sign up to save it. Your
+						Log in or sign up to save it or make it a template. Your
 						{nounFor(format)} is kept while you do.
 					</p>
 				{/if}
 				<div class="save-actions">
 					<button
-						class="btn"
+						class="btn btn-secondary"
 						type="submit"
-						disabled={submitting ||
-							(isBracket && !bracketDone) ||
-							(isBlind && !blindDone) ||
-							(isKoth && !kothDone)}
+						name="make_template"
+						value="1"
+						bind:this={templateBtn}
+						disabled={submitting || !ready}
 					>
-						{status ??
-							(submitting
-								? "One moment…"
-								: data.user
-									? "Save & get link"
-									: "Save & share")}
+						{makingTemplate ? (status ?? "One moment…") : "Make it a template"}
+					</button>
+					<button class="btn" type="submit" disabled={submitting || !ready}>
+						{!makingTemplate && submitting
+							? (status ?? "One moment…")
+							: data.user
+								? "Save & get link"
+								: "Save & share"}
 					</button>
 				</div>
 			</div>
@@ -932,6 +946,16 @@
 		margin: 0;
 		font-size: 0.875rem;
 		flex: 1 1 260px;
+	}
+	@media (max-width: 560px) {
+		.save-actions {
+			flex: 1 1 100%;
+		}
+		.save-actions .btn {
+			flex: 1;
+			padding-inline: 12px;
+			white-space: nowrap;
+		}
 	}
 	@media (max-width: 640px) {
 		/* One row: the text shrinks instead of pushing the button down */

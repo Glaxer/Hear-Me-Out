@@ -15,6 +15,7 @@ import {
 	type KothState,
 	type KothTake
 } from "$lib/koth";
+import { templateTitleFrom } from "$lib/quickTemplate";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -93,5 +94,47 @@ export const actions: Actions = {
 			.eq("owner_id", locals.user.id);
 		if (err) return fail(500, { error: "Could not delete the tier list." });
 		redirect(303, `/templates/${list.template_id}?toast=list-deleted`);
+	},
+	// A quick list's hidden template becomes a normal public one, with this list as its
+	// first public ranking
+	makeTemplate: async ({ locals, params }) => {
+		const user = locals.user;
+		if (!user)
+			redirect(
+				303,
+				`/login?redirectTo=${encodeURIComponent(`/lists/${params.id}`)}`
+			);
+		const list = await loadTierList(locals.supabase, params.id);
+		if (list.owner_id !== user.id) error(403, "This isn’t your list.");
+		const { template } = await loadTemplate(locals.supabase, list.template_id);
+		if (template.owner_id !== user.id || !template.is_quick)
+			return fail(400, { error: "This is already a template." });
+
+		const { error: templateError } = await locals.supabase
+			.from("templates")
+			.update({
+				title: templateTitleFrom(template.title, list.profiles?.username),
+				visibility: "public",
+				is_quick: false
+			})
+			.eq("id", template.id)
+			.eq("owner_id", user.id);
+		if (templateError)
+			return fail(500, {
+				error: "Could not make the template. Please try again."
+			});
+
+		const { error: listError } = await locals.supabase
+			.from("tier_lists")
+			.update({ visibility: "public" })
+			.eq("id", list.id)
+			.eq("owner_id", user.id);
+		if (listError)
+			return fail(500, {
+				error:
+					"The template is made, but your ranking couldn’t be made public. Change it with Edit."
+			});
+
+		redirect(303, `/lists/${list.id}?made=1`);
 	}
 };

@@ -18,7 +18,9 @@
 	import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 	import GitFork from "@lucide/svelte/icons/git-fork";
 	import RoundPanel from "$lib/components/RoundPanel.svelte";
-	import { pushState } from "$app/navigation";
+	import { afterNavigate, pushState, replaceState } from "$app/navigation";
+	import { toast } from "$lib/toast.svelte";
+	import { toastFailure } from "$lib/formErrors.svelte";
 	import { timeAgo } from "$lib/time";
 	import { formatNoun } from "$lib/formats";
 	import { champion, matches, roundName } from "$lib/bracket";
@@ -42,6 +44,24 @@
 	);
 	const isKoth = $derived(data.template.format === "koth");
 	const listNoun = $derived(formatNoun(data.template.format));
+	const isQuickOwner = $derived(isOwner && !!data.template.is_quick);
+	let makingTemplate = $state(false);
+
+	// Once, after "Make it a template": the param goes so a reload doesn't show it again
+	afterNavigate(() => {
+		if (!isOwner || !page.url.searchParams.has("made")) return;
+		toast(
+			`${data.template.title} is public now, so anyone can find and rank it.`,
+			"success",
+			10000,
+			"Template created",
+			{ label: "Edit details", href: `/templates/${data.template.id}/edit` }
+		);
+		const url = new URL(page.url);
+		url.searchParams.delete("made");
+		// The router isn't ready yet while the page first loads
+		setTimeout(() => replaceState(url, page.state));
+	});
 	let deleteForm = $state<HTMLFormElement>();
 	let deleteDialog = $state<ReturnType<typeof ConfirmDialog>>();
 	let deleteConfirmed = false;
@@ -396,57 +416,90 @@
 			/>
 		{/if}
 
-		<section class="from" aria-labelledby="from-title">
-			<span class="from-label" id="from-title">Ranked from</span>
-			<a class="from-link" href="/templates/{data.template.id}">
-				<span class="strip" aria-hidden="true">
-					{#each data.items.slice(0, 4) as item (item.id)}
-						{@const src = imageUrl(item.image_path)}
-						<span class="cell"
-							>{#if src}<img
-									{src}
-									alt=""
-									loading="lazy"
-								/>{:else}{item.label}{/if}</span
-						>
-					{/each}
-				</span>
-				<strong>{data.template.title}</strong>
-				<span class="muted small"
-					>{data.items.length} items · {data.rankingCount}
-					{isBracket
-						? data.rankingCount === 1
-							? "bracket"
-							: "brackets"
-						: isKoth
-							? data.rankingCount === 1
-								? "run"
-								: "runs"
-							: data.rankingCount === 1
-								? "ranking"
-								: "rankings"}</span
+		{#if isQuickOwner}
+			<section class="from make" aria-labelledby="make-title">
+				<span class="from-label">Quick {listNoun}</span>
+				{@render strip()}
+				<div>
+					<strong class="make-title" id="make-title">Let others rank it</strong>
+					<p class="muted small make-text">
+						Turn it into a public template. It shows up in browse, and your {noun}
+						becomes its first one.
+					</p>
+				</div>
+				<form
+					method="POST"
+					action="?/makeTemplate"
+					use:enhance={() => {
+						makingTemplate = true;
+						return async ({ result, update }) => {
+							toastFailure(result);
+							await update();
+							makingTemplate = false;
+						};
+					}}
 				>
-			</a>
-			<a class="btn" href="/templates/{data.template.id}/rank"
-				>{isBracket
-					? "Fill out my bracket"
-					: isBlind
-						? "Try it blind"
-						: isKoth
-							? "Play it myself"
-							: "Make my ranking"}</a
-			>
-			<a class="see-all" href="/templates/{data.template.id}"
-				>{isBracket
-					? "See all brackets"
-					: isBlind
-						? "See all blind rankings"
-						: isKoth
-							? "See all runs"
-							: "See all rankings"}</a
-			>
-		</section>
+					<button class="btn make-btn" type="submit" disabled={makingTemplate}
+						>{makingTemplate ? "One moment…" : "Make it a template"}</button
+					>
+				</form>
+			</section>
+		{:else}
+			<section class="from" aria-labelledby="from-title">
+				<span class="from-label" id="from-title">Ranked from</span>
+				<a class="from-link" href="/templates/{data.template.id}">
+					{@render strip()}
+					<strong>{data.template.title}</strong>
+					<span class="muted small"
+						>{data.items.length} items · {data.rankingCount}
+						{isBracket
+							? data.rankingCount === 1
+								? "bracket"
+								: "brackets"
+							: isKoth
+								? data.rankingCount === 1
+									? "run"
+									: "runs"
+								: data.rankingCount === 1
+									? "ranking"
+									: "rankings"}</span
+					>
+				</a>
+				<a class="btn" href="/templates/{data.template.id}/rank"
+					>{isBracket
+						? "Fill out my bracket"
+						: isBlind
+							? "Try it blind"
+							: isKoth
+								? "Play it myself"
+								: "Make my ranking"}</a
+				>
+				<a class="see-all" href="/templates/{data.template.id}"
+					>{isBracket
+						? "See all brackets"
+						: isBlind
+							? "See all blind rankings"
+							: isKoth
+								? "See all runs"
+								: "See all rankings"}</a
+				>
+			</section>
+		{/if}
 	</aside>
+	{#snippet strip()}
+		<span class="strip" aria-hidden="true">
+			{#each data.items.slice(0, 4) as item (item.id)}
+				{@const src = imageUrl(item.image_path)}
+				<span class="cell"
+					>{#if src}<img
+							{src}
+							alt=""
+							loading="lazy"
+						/>{:else}{item.label}{/if}</span
+				>
+			{/each}
+		</span>
+	{/snippet}
 </div>
 
 <style>
@@ -655,6 +708,19 @@
 		padding: 16px;
 		border-radius: var(--radius);
 		background: var(--surface);
+	}
+	.make {
+		border: 2px solid var(--accent);
+	}
+	.make-title {
+		font-size: 1.0625rem;
+	}
+	.make-text {
+		margin: 4px 0 0;
+		line-height: 1.45;
+	}
+	.make-btn {
+		width: 100%;
 	}
 	.from-label {
 		color: var(--ink-soft);

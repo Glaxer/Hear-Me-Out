@@ -33,7 +33,12 @@
 			</svg>
 			<div class="text">
 				<p class="title">{t.title}</p>
-				<p class="message">{t.message}</p>
+				<p class="message">
+					{t.message}{#if t.link}{" "}
+						<a href={t.link.href} onclick={() => dismissToast(t.id)}
+							>{t.link.label}</a
+						>{/if}
+				</p>
 			</div>
 			<button
 				type="button"
@@ -98,6 +103,10 @@
 		font-size: 0.875rem;
 		line-height: 1.4;
 		overflow-wrap: anywhere;
+	}
+	.message a {
+		color: var(--ink);
+		font-weight: 600;
 	}
 	.close {
 		flex: none;

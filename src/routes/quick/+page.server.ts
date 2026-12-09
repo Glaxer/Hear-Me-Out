@@ -6,26 +6,26 @@ import { parseKothRun } from "$lib/koth";
 import { formatNoun } from "$lib/formats";
 import { readTemplateForm } from "$lib/server/templateForm";
 import { parsePlacements } from "$lib/tiers";
+import { templateTitleFrom } from "$lib/quickTemplate";
 import type { Actions } from "./$types";
 
 /**
  * Quick tier lists, brackets and blind rankings are made in the browser. Saving one creates a
  * link-only template (so it doesn't show up in browse) with the items, plus the ranking itself.
+ * "Make it a template" saves the same, but as a normal public template with a public ranking.
  */
 export const actions: Actions = {
 	default: async ({ request, locals }) => {
-		// Coming back after logging in restores the draft and saves it (?resume=1)
+		const form = await request.formData();
+		const makeTemplate = form.get("make_template") === "1";
+		// Coming back after logging in restores the draft and saves it, with the same button
+		const resume = `/quick?resume=${makeTemplate ? "template" : "1"}`;
 		const user = locals.user;
-		if (!user)
-			redirect(
-				303,
-				`/login?redirectTo=${encodeURIComponent("/quick?resume=1")}`
-			);
+		if (!user) redirect(303, `/login?redirectTo=${encodeURIComponent(resume)}`);
 		if (await needsUsername(locals.supabase, user.id)) {
-			redirect(303, `/welcome?next=${encodeURIComponent("/quick?resume=1")}`);
+			redirect(303, `/welcome?next=${encodeURIComponent(resume)}`);
 		}
 
-		const form = await request.formData();
 		form.set("visibility", "unlisted");
 		form.set("category", "Other");
 		form.set("description", "");
@@ -51,8 +51,20 @@ export const actions: Actions = {
 		const isBlind = format === "blind";
 		const isKoth = format === "koth";
 		const noTiers = isBracket || isBlind || isKoth;
-		const listVisibility =
-			form.get("list_visibility") === "private" ? "private" : "unlisted";
+		const listVisibility = makeTemplate
+			? "public"
+			: form.get("list_visibility") === "private"
+				? "private"
+				: "unlisted";
+		let templateTitle = title;
+		if (makeTemplate) {
+			const { data: profile } = await locals.supabase
+				.from("profiles")
+				.select("username")
+				.eq("id", user.id)
+				.maybeSingle();
+			templateTitle = templateTitleFrom(title, profile?.username);
+		}
 
 		// Placements arrive with the browser's item keys; they're swapped for the new ids below
 		const keys = form.getAll("item_key").map((k) => String(k));
@@ -99,12 +111,12 @@ export const actions: Actions = {
 			.from("templates")
 			.insert({
 				owner_id: user.id,
-				title,
+				title: templateTitle,
 				description: "",
 				category: "Other",
-				visibility: "unlisted",
+				visibility: makeTemplate ? "public" : "unlisted",
 				// Kept out of "My templates": the ranking is what the user made
-				is_quick: true,
+				is_quick: !makeTemplate,
 				format,
 				bracket_order: bracketOrder,
 				default_tiers: tiers
@@ -187,6 +199,6 @@ export const actions: Actions = {
 			});
 		}
 
-		redirect(303, `/lists/${list.id}?saved=1`);
+		redirect(303, `/lists/${list.id}?${makeTemplate ? "made" : "saved"}=1`);
 	}
 };
