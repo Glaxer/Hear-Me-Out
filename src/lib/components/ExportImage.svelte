@@ -4,7 +4,8 @@
 	import {
 		imageFileName,
 		renderTierListImage,
-		type ExportOptions
+		type ExportOptions,
+		type ShareExtra
 	} from "$lib/exportImage";
 	import { copyText } from "$lib/clipboard";
 	import Skeleton from "./Skeleton.svelte";
@@ -15,26 +16,34 @@
 	 * copy the link, copy the picture, or download the picture.
 	 * Without `shareUrl` (not saved yet, or private) only the picture options are offered,
 	 * with `noLinkHint` explaining why.
-	 * `optional` adds a checkbox for leaving an extra section (e.g. hot takes) out of the picture.
+	 * `optional` adds a checkbox for leaving an extra section (e.g. hot takes) out of the picture;
+	 * `extras` adds several, each with its own starting state.
 	 */
 	let {
 		options,
 		shareUrl = null,
 		noLinkHint = "",
-		optional = null
+		optional = null,
+		extras = []
 	}: {
 		options: ExportOptions;
 		shareUrl?: string | null;
 		noLinkHint?: string;
 		optional?: { key: "divisive" | "hotTakes"; label: string } | null;
+		extras?: ShareExtra[];
 	} = $props();
 
 	let includeExtra = $state(true);
-	/** What actually goes into the picture, with or without the optional section. */
+	// svelte-ignore state_referenced_locally
+	let extrasOn = $state(extras.map((e) => e.on));
+	/** What actually goes into the picture, with or without the optional sections. */
 	const pictureOptions = $derived<ExportOptions>(
-		optional && !includeExtra
-			? { ...options, [optional.key]: undefined }
-			: options
+		extras.reduce(
+			(o, e, i) => e.apply(o, extrasOn[i] ?? e.on),
+			optional && !includeExtra
+				? { ...options, [optional.key]: undefined }
+				: options
+		)
 	);
 
 	let dialog = $state<HTMLDialogElement>();
@@ -179,6 +188,19 @@
 			{/if}
 		</div>
 
+		{#each extras as extra, i (extra.label)}
+			<label class="extra">
+				<input
+					type="checkbox"
+					checked={extrasOn[i]}
+					onchange={(e) => {
+						extrasOn[i] = e.currentTarget.checked;
+						render();
+					}}
+				/>
+				{extra.label}
+			</label>
+		{/each}
 		{#if optional}
 			<label class="extra">
 				<input type="checkbox" checked={includeExtra} onchange={toggleExtra} />

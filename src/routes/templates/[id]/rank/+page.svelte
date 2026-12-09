@@ -156,6 +156,12 @@
 			items={data.items}
 			shuffled={data.template.bracket_order !== "ordered"}
 			koth={draftKoth}
+			stats={data.kothStats}
+			exportInfo={{
+				author: data.username ?? "",
+				templateTitle: data.template.title,
+				link: `${page.url.host}/templates/${data.template.id}`
+			}}
 			bind:started={kothStarted}
 			bind:title
 			bind:visibility

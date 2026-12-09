@@ -6,6 +6,7 @@
 	import { onDestroy, onMount, tick } from "svelte";
 	import BlindEditor from "$lib/components/BlindEditor.svelte";
 	import KothEditor from "$lib/components/KothEditor.svelte";
+	import { kothExtras } from "$lib/exportImage";
 	import {
 		isDone as kothIsDone,
 		MAX_KOTH_ITEMS,
@@ -355,12 +356,10 @@
 		placements = p;
 	}
 
-	// Tier lists can be shared as they are; brackets and blind rankings once they're done.
-	// King of the hill gets its own picture to share in a later update.
+	// Tier lists can be shared as they are; the other formats once they're done
 	const canShare = $derived(
 		mode === "rank" &&
-			!isKoth &&
-			(isBracket ? bracketDone : isBlind ? blindDone : true)
+			(isBracket ? bracketDone : isBlind ? blindDone : isKoth ? kothDone : true)
 	);
 	const exportOptions = $derived({
 		title: title.trim() || defaultTitle,
@@ -371,7 +370,8 @@
 		items: boardItems,
 		link: page.url.host,
 		bracket: isBracket && seed ? { seed, picks } : undefined,
-		blind: isBlind && blind ? { slots: blind.slots } : undefined
+		blind: isBlind && blind ? { slots: blind.slots } : undefined,
+		koth: isKoth && koth ? { run: koth, reigns: true, takes: null } : undefined
 	});
 </script>
 
@@ -464,6 +464,7 @@
 			{#if canShare}<ExportImage
 					options={exportOptions}
 					noLinkHint={`Save your ${nounFor(format)} to get a link to share.`}
+					extras={isKoth ? kothExtras(false) : []}
 				/>{/if}
 			<button
 				type="button"

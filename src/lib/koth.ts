@@ -61,18 +61,9 @@ export function pick(s: KothState, crown: boolean): KothState {
 export const undo = (s: KothState): KothState =>
 	s.winners.length ? { ...s, winners: s.winners.slice(0, -1) } : s;
 
-/** The challengers the current king has beaten since it was crowned, oldest first. */
+/** Who the current king has beaten (including the king it took the crown from), oldest first. */
 export function beatenByKing(s: KothState): string[] {
-	const king = currentKing(s);
-	const beaten: string[] = [];
-	for (let i = s.winners.length - 1; i >= 0; i--) {
-		if (s.winners[i] !== king) break;
-		const challenger = s.order[i + 1];
-		// The match where the king itself came in as challenger ends its reign's start
-		if (challenger === king) break;
-		beaten.unshift(challenger);
-	}
-	return beaten;
+	return reigns(s).at(-1)?.beat ?? [];
 }
 
 function validRun(order: string[], winners: string[]): boolean {
@@ -151,4 +142,101 @@ export function savedRun(list: {
 	const winners = (list.picks ?? []).filter((p): p is string => !!p);
 	if (order.length < 2 || winners.length !== order.length - 1) return null;
 	return { order, winners };
+}
+
+export interface Reign {
+	king: string;
+	/** The match it took the crown in (0-based), or null for the item that opened the hill. */
+	crownedIn: number | null;
+	/** Who it beat: the king it took the crown from, then every challenger it held off. */
+	beat: string[];
+	/** Who took the crown from it, and in which match (0-based); null if it's still king. */
+	lostTo: { item: string; match: number } | null;
+}
+
+/** Who held the crown, in order: one entry per king, with who it beat and who dethroned it. */
+export function reigns(s: KothState): Reign[] {
+	if (!s.order.length) return [];
+	const list: Reign[] = [
+		{ king: s.order[0], crownedIn: null, beat: [], lostTo: null }
+	];
+	s.winners.forEach((winner, i) => {
+		const current = list[list.length - 1];
+		const challenger = s.order[i + 1];
+		if (winner === current.king) current.beat.push(challenger);
+		else {
+			current.lostTo = { item: challenger, match: i };
+			list.push({
+				king: challenger,
+				crownedIn: i,
+				beat: [current.king],
+				lostTo: null
+			});
+		}
+	});
+	return list;
+}
+
+/** "a|b" with the ids sorted, so a pair has one key whichever way round it met. */
+const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+/** Per pair of items that met: how often each one won. */
+export type PairStats = Record<string, Record<string, number>>;
+
+/** Counts every match in these runs: for each pair that met, how many times each side won. */
+export function pairStats(runs: KothState[]): PairStats {
+	const stats: PairStats = {};
+	for (const run of runs)
+		run.winners.forEach((winner, i) => {
+			const a = kingAt(run, i);
+			const b = run.order[i + 1];
+			if (!a || !b) return;
+			const key = pairKey(a, b);
+			stats[key] ??= {};
+			stats[key][winner] = (stats[key][winner] ?? 0) + 1;
+		});
+	return stats;
+}
+
+/** A pair needs to have met this many times in other runs to count as a hot take. */
+export const MIN_MEETINGS = 3;
+
+export interface KothTake {
+	winner: string;
+	loser: string;
+	/** Share of the other runs where this pair met that picked the same winner (0 to 1). */
+	agree: number;
+	meetings: number;
+}
+
+/** Up to three matches in this run that the other runs disagree with most. */
+export function kothHotTakes(run: KothState, others: PairStats): KothTake[] {
+	const takes: KothTake[] = [];
+	const seen = new Set<string>();
+	run.winners.forEach((winner, i) => {
+		const a = kingAt(run, i);
+		const b = run.order[i + 1];
+		const loser = winner === a ? b : a;
+		const key = pairKey(a, b);
+		if (seen.has(key)) return;
+		seen.add(key);
+		const counts = others[key] ?? {};
+		const meetings = Object.values(counts).reduce((n, c) => n + c, 0);
+		if (meetings < MIN_MEETINGS) return;
+		const agree = (counts[winner] ?? 0) / meetings;
+		if (agree < 0.5) takes.push({ winner, loser, agree, meetings });
+	});
+	return takes.sort((x, y) => x.agree - y.agree).slice(0, 3);
+}
+
+/** Removes one run's own matches from the counts (e.g. the saved run being looked at). */
+export function withoutRun(stats: PairStats, run: KothState): PairStats {
+	const mine = pairStats([run]);
+	const out: PairStats = {};
+	for (const [key, counts] of Object.entries(stats)) {
+		out[key] = { ...counts };
+		for (const [item, n] of Object.entries(mine[key] ?? {}))
+			out[key][item] = Math.max(0, (out[key][item] ?? 0) - n);
+	}
+	return out;
 }

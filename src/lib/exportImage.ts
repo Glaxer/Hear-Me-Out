@@ -11,6 +11,12 @@ import {
 	type Slot
 } from "./bracket";
 import { imageUrl } from "./images";
+import {
+	champion as kothChampion,
+	reigns,
+	type KothState,
+	type KothTake
+} from "./koth";
 import { textOn } from "./tiers";
 import type { Placements, TemplateItem, Tier } from "./types";
 
@@ -18,6 +24,30 @@ import type { Placements, TemplateItem, Tier } from "./types";
 export interface ShareTarget {
 	options: ExportOptions;
 	noLinkHint: string;
+	/** Sections the picture can leave out (checkboxes in the Share dialog). */
+	extras?: ShareExtra[];
+}
+
+export interface ShareExtra {
+	label: string;
+	on: boolean;
+	apply: (options: ExportOptions, on: boolean) => ExportOptions;
+}
+
+/** King of the hill's checkboxes: the reign timeline (on) and, if there are any, the hottest takes (off). */
+export function kothExtras(hasTakes: boolean): ShareExtra[] {
+	const reignsBox: ShareExtra = {
+		label: "Reign timeline",
+		on: true,
+		apply: (o, on) => (o.koth ? { ...o, koth: { ...o.koth, reigns: on } } : o)
+	};
+	const takesBox: ShareExtra = {
+		label: "Hottest takes",
+		on: false,
+		apply: (o, on) =>
+			o.koth && !on ? { ...o, koth: { ...o.koth, takes: null } } : o
+	};
+	return hasTakes ? [reignsBox, takesBox] : [reignsBox];
 }
 
 export interface ExportOptions {
@@ -49,6 +79,8 @@ export interface ExportOptions {
 	/** A blind ranking verdict: a podium for the top three, then the rest, best first. */
 	/** Spots are the averages ("#2.4"); empty for a personal ranking. */
 	blindVerdict?: { rows: { item: TemplateItem; spot: string }[] };
+	/** King of the hill: the king, with the reign timeline and the hottest takes if wanted. */
+	koth?: { run: KothState; reigns: boolean; takes: KothTake[] | null };
 }
 
 export interface HotTakeRow {
@@ -412,7 +444,9 @@ function drawHeader(
 		? "bracket"
 		: opts.blind
 			? "blind ranking"
-			: "ranking";
+			: opts.koth
+				? "king of the hill"
+				: "ranking";
 	ctx.textAlign = "left";
 	ctx.textBaseline = "alphabetic";
 	ctx.fillStyle = COLORS.ink;
@@ -1018,7 +1052,269 @@ async function renderBlindVerdictImage(
 	return toPng(canvas);
 }
 
+// King of the hill picture: the king, then the reigns and the hottest takes as lists
+const K_PIC = 200;
+const K_ROW_PIC = 52;
+const K_ROW_H = 72;
+const K_BEAT = 26;
+const K_TAKE_H = 96;
+const K_CARD_HEAD = 64;
+
+async function renderKothImage(
+	opts: ExportOptions,
+	koth: NonNullable<ExportOptions["koth"]>
+): Promise<Blob> {
+	await Promise.all([
+		document.fonts.load(`800 40px ${DISPLAY}`),
+		document.fonts.load(`700 22px ${BODY}`),
+		document.fonts.load(`500 16px ${BODY}`)
+	]).catch(() => undefined);
+
+	const byId = new Map(opts.items.map((i) => [i.id, i]));
+	const king = byId.get(kothChampion(koth.run) ?? "");
+	const allReigns = reigns(koth.run);
+	const list = koth.reigns ? allReigns : [];
+	const takes = (koth.takes ?? []).filter(
+		(t) => byId.has(t.winner) && byId.has(t.loser)
+	);
+	const pictures = new Map<string, ImageBitmap | null>();
+	const wanted = new Set<string>([
+		...(king ? [king.id] : []),
+		...list.flatMap((r) => [r.king, ...r.beat]),
+		...takes.flatMap((t) => [t.winner, t.loser])
+	]);
+	await Promise.all(
+		[...wanted].map(async (id) =>
+			pictures.set(id, await loadPicture(byId.get(id)?.image_path ?? null))
+		)
+	);
+
+	const width = WIDTH;
+	const inner = width - PAD * 2;
+	const top = PAD + HEADER_H;
+	const champH = K_PIC + 48;
+	const reignsH = list.length
+		? 16 + K_CARD_HEAD + list.length * K_ROW_H + 12
+		: 0;
+	const takesH = takes.length
+		? 16 + K_CARD_HEAD + takes.length * K_TAKE_H + 12
+		: 0;
+	const height = top + champH + reignsH + takesH + FOOTER_H + PAD / 2;
+
+	const canvas = document.createElement("canvas");
+	canvas.width = width * SCALE;
+	canvas.height = height * SCALE;
+	const ctx = canvas.getContext("2d")!;
+	ctx.scale(SCALE, SCALE);
+	ctx.fillStyle = COLORS.bg;
+	ctx.fillRect(0, 0, width, height);
+	drawHeader(ctx, opts, width);
+
+	const card = (y: number, h: number) => {
+		ctx.fillStyle = COLORS.surface;
+		ctx.beginPath();
+		ctx.roundRect(PAD, y, inner, h, 16);
+		ctx.fill();
+	};
+	const cardTitle = (text: string, y0: number) => {
+		ctx.fillStyle = COLORS.ink;
+		ctx.font = `800 24px ${DISPLAY}`;
+		ctx.textAlign = "left";
+		ctx.textBaseline = "alphabetic";
+		ctx.fillText(text, PAD + 24, y0 + 42);
+	};
+
+	// The king: picture with a coral ring, then the name
+	card(top, champH);
+	const picX = PAD + 24;
+	const picY = top + 24;
+	ctx.fillStyle = ACCENT;
+	ctx.beginPath();
+	ctx.roundRect(picX - 4, picY - 4, K_PIC + 8, K_PIC + 8, 16);
+	ctx.fill();
+	if (king)
+		drawItem(
+			ctx,
+			king,
+			pictures.get(king.id) ?? null,
+			picX,
+			picY,
+			K_PIC,
+			false
+		);
+	const textX = picX + K_PIC + 32;
+	const textW = inner - (textX - PAD) - 24;
+	ctx.textAlign = "left";
+	ctx.textBaseline = "alphabetic";
+	ctx.fillStyle = ACCENT;
+	ctx.font = `700 22px ${BODY}`;
+	ctx.fillText("King of the hill", textX, picY + 50);
+	ctx.fillStyle = COLORS.ink;
+	const big = fitText(
+		ctx,
+		king?.label ?? "?",
+		DISPLAY,
+		800,
+		{ w: textW, h: 110 },
+		56,
+		28,
+		1.05
+	);
+	ctx.font = `800 ${big.size}px ${DISPLAY}`;
+	big.lines.forEach((line, i) =>
+		ctx.fillText(line, textX, picY + 60 + big.size * (i + 1) * 1.05)
+	);
+	const last = allReigns.at(-1);
+	if (last) {
+		ctx.fillStyle = COLORS.inkSoft;
+		ctx.font = `500 18px ${BODY}`;
+		ctx.fillText(
+			last.crownedIn === null
+				? "Opened the hill and never lost"
+				: `Took the crown in match ${last.crownedIn + 1} and kept it`,
+			textX,
+			picY + K_PIC - 8
+		);
+	}
+
+	let y = top + champH;
+
+	// Reign timeline: one row per king, with who it beat as small pictures
+	if (list.length) {
+		y += 16;
+		card(y, reignsH - 16);
+		cardTitle("Reign timeline", y);
+		const longest = Math.max(0, ...list.map((r) => r.beat.length));
+		list.forEach((reign, i) => {
+			const rowY = y + K_CARD_HEAD + i * K_ROW_H;
+			const isLast = i === list.length - 1;
+			if (isLast) {
+				ctx.fillStyle = ACCENT;
+				ctx.beginPath();
+				ctx.roundRect(PAD + 21, rowY - 3, K_ROW_PIC + 6, K_ROW_PIC + 6, 11);
+				ctx.fill();
+			}
+			const item = byId.get(reign.king);
+			if (item)
+				drawItem(
+					ctx,
+					item,
+					pictures.get(item.id) ?? null,
+					PAD + 24,
+					rowY,
+					K_ROW_PIC,
+					false
+				);
+			const tx = PAD + 24 + K_ROW_PIC + 16;
+			ctx.textAlign = "left";
+			ctx.textBaseline = "alphabetic";
+			ctx.fillStyle = COLORS.ink;
+			ctx.font = `700 20px ${BODY}`;
+			const label = ellipsize(ctx, item?.label ?? "?", 420);
+			ctx.fillText(label, tx, rowY + 22);
+			const after = tx + ctx.measureText(label).width + 12;
+			const n = reign.beat.length;
+			const length =
+				reign.crownedIn === null && !n
+					? "opened"
+					: `${n} ${n === 1 ? "match" : "matches"}${n === longest && longest > 0 && list.length > 1 ? " · longest" : ""}${isLast ? " · king" : ""}`;
+			ctx.font = `500 17px ${BODY}`;
+			ctx.fillStyle = isLast ? ACCENT : COLORS.inkSoft;
+			ctx.fillText(length, after, rowY + 22);
+			reign.beat.slice(0, 24).forEach((id, k) => {
+				const beaten = byId.get(id);
+				if (beaten)
+					drawItem(
+						ctx,
+						beaten,
+						pictures.get(id) ?? null,
+						tx + k * (K_BEAT + 4),
+						rowY + 30,
+						K_BEAT,
+						false
+					);
+			});
+		});
+		y += reignsH - 16;
+	}
+
+	// Hottest takes: winner over loser, with how many agree
+	if (takes.length) {
+		y += 16;
+		card(y, takesH - 16);
+		cardTitle(
+			opts.author ? `${opts.author}’s hottest takes` : "Hottest takes",
+			y
+		);
+		takes.forEach((take, i) => {
+			const rowY = y + K_CARD_HEAD + i * K_TAKE_H;
+			const left = PAD + 24;
+			const right = PAD + inner - 24;
+			const winner = byId.get(take.winner)!;
+			const loser = byId.get(take.loser)!;
+			ctx.fillStyle = ACCENT;
+			ctx.beginPath();
+			ctx.roundRect(left - 3, rowY - 3, 50, 50, 10);
+			ctx.fill();
+			drawItem(
+				ctx,
+				winner,
+				pictures.get(winner.id) ?? null,
+				left,
+				rowY,
+				44,
+				false
+			);
+			drawItem(
+				ctx,
+				loser,
+				pictures.get(loser.id) ?? null,
+				right - 44,
+				rowY,
+				44,
+				false
+			);
+			ctx.textBaseline = "middle";
+			ctx.font = `700 19px ${BODY}`;
+			ctx.fillStyle = COLORS.ink;
+			ctx.textAlign = "left";
+			ctx.fillText(ellipsize(ctx, winner.label, 380), left + 58, rowY + 22);
+			ctx.textAlign = "right";
+			ctx.fillText(ellipsize(ctx, loser.label, 380), right - 58, rowY + 22);
+			ctx.textAlign = "center";
+			ctx.font = `700 13px ${BODY}`;
+			ctx.fillStyle = COLORS.inkSoft;
+			ctx.fillText("OVER", width / 2, rowY + 22);
+			const barY = rowY + 56;
+			ctx.fillStyle = COLORS.line;
+			ctx.beginPath();
+			ctx.roundRect(left, barY, right - left, 8, 4);
+			ctx.fill();
+			ctx.fillStyle = ACCENT;
+			ctx.beginPath();
+			ctx.roundRect(left, barY, Math.max(8, (right - left) * take.agree), 8, 4);
+			ctx.fill();
+			ctx.font = `600 15px ${BODY}`;
+			ctx.textAlign = "left";
+			ctx.fillStyle = ACCENT;
+			ctx.fillText(`${Math.round(take.agree * 100)}% agree`, left, barY + 24);
+			ctx.textAlign = "right";
+			ctx.fillStyle = COLORS.inkSoft;
+			ctx.fillText(
+				`${Math.round((1 - take.agree) * 100)}% disagree`,
+				right,
+				barY + 24
+			);
+		});
+	}
+
+	drawFooter(ctx, opts, height - PAD / 2 - FOOTER_H / 2 + 6);
+	pictures.forEach((p) => p?.close());
+	return toPng(canvas);
+}
+
 export async function renderTierListImage(opts: ExportOptions): Promise<Blob> {
+	if (opts.koth) return renderKothImage(opts, opts.koth);
 	if (opts.bracket)
 		return renderBracketImage(opts, opts.bracket.seed, opts.bracket.picks);
 	if (opts.blindVerdict)
