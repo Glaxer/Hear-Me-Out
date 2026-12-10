@@ -10,13 +10,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // Plain "violence" is left out: game art with swords and the like is fine
 const BLOCKED = ["sexual", "sexual/minors", "violence/graphic"];
 const AT_ONCE = 5;
+/** Tuned on real uploads: see the "Picture check" lines in Vercel's logs. */
+const SEXUAL_SCORE = 0.3;
 const MODERATION_URL = "https://api.openai.com/v1/moderations";
 
 export type ImageVerdict = "ok" | "blocked" | "unchecked";
 
 export async function checkImage(url: string): Promise<ImageVerdict> {
 	const key = env.OPENAI_API_KEY;
-	if (!key) return "unchecked";
+	if (!key) {
+		console.warn("Picture check skipped: OPENAI_API_KEY isn't set");
+		return "unchecked";
+	}
 	try {
 		const res = await fetch(MODERATION_URL, {
 			method: "POST",
@@ -35,9 +40,18 @@ export async function checkImage(url: string): Promise<ImageVerdict> {
 			return "unchecked";
 		}
 		const body = await res.json();
-		const categories: Record<string, boolean> =
-			body?.results?.[0]?.categories ?? {};
-		return BLOCKED.some((c) => categories[c]) ? "blocked" : "ok";
+		const result = body?.results?.[0] ?? {};
+		const categories: Record<string, boolean> = result.categories ?? {};
+		const scores: Record<string, number> = result.category_scores ?? {};
+		// OpenAI's own flag only trips on explicit content; a lower bar on "sexual" also catches
+		// lingerie and other suggestive pictures, which don't belong on a tier list site either
+		const blocked =
+			BLOCKED.some((c) => categories[c]) ||
+			(scores.sexual ?? 0) >= SEXUAL_SCORE;
+		console.log(
+			`Picture check: ${blocked ? "blocked" : "ok"} (sexual ${(scores.sexual ?? 0).toFixed(3)}, graphic violence ${(scores["violence/graphic"] ?? 0).toFixed(3)})`
+		);
+		return blocked ? "blocked" : "ok";
 	} catch (e) {
 		// Down or slow: let the save through; reports still catch what slips past
 		console.error("Picture check failed", e);
@@ -78,7 +92,7 @@ export async function blockedItemPictures(
 	skip: Set<string> = new Set()
 ): Promise<number[]> {
 	const paths = items.map((i) => i.image_path).filter((p): p is string => !!p);
-	if (!paths.length || !env.OPENAI_API_KEY) return [];
+	if (!paths.length) return [];
 
 	const { data: known } = await supabase
 		.from("template_items")
