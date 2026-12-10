@@ -25,6 +25,7 @@
 			)
 				return false;
 			if (adminFilters.show === "suspended") return !!u.banned_until;
+			if (adminFilters.show === "flagged") return !!u.flagged;
 			if (adminFilters.show === "week")
 				return (
 					!!u.last_active_at &&
@@ -49,7 +50,9 @@
 						<strong class="name">{u.username}</strong>
 						{#if u.banned_until}<span class="tag tag-bad"
 								>{suspendedUntil(u.banned_until)}</span
-							>{:else if u.is_admin}<span class="tag">Admin</span>{/if}
+							>{:else if u.is_admin}<span class="tag">Admin</span
+							>{/if}{#if u.flagged}<span class="tag tag-bad">Flagged name</span
+							>{/if}
 					</span>
 					<span class="seen muted">
 						<span

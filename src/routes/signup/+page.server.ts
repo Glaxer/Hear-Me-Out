@@ -10,6 +10,10 @@ import {
 	USERNAME_HINT,
 	USERNAME_PATTERN
 } from "$lib/validation";
+import {
+	OFFENSIVE_USERNAME,
+	isOffensiveUsername
+} from "$lib/server/usernameFilter";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, fetch, url }) => {
@@ -33,6 +37,9 @@ export const actions: Actions = {
 		}
 		if (!USERNAME_PATTERN.test(username)) {
 			return fail(400, { ...values, error: USERNAME_HINT });
+		}
+		if (isOffensiveUsername(username)) {
+			return fail(400, { ...values, error: OFFENSIVE_USERNAME });
 		}
 		if (password.length < MIN_PASSWORD_LENGTH) {
 			return fail(400, {

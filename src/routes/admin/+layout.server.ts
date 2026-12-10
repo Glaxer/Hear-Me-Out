@@ -1,4 +1,5 @@
 import { error } from "@sveltejs/kit";
+import { isOffensiveUsername } from "$lib/server/usernameFilter";
 import type { AdminUserRow } from "$lib/admin";
 import type { AdminReport } from "$lib/reports";
 import type { LayoutServerLoad } from "./$types";
@@ -14,7 +15,10 @@ export const load: LayoutServerLoad = async ({ locals, parent }) => {
 	]);
 	if (users.error) error(500, "Could not load the users.");
 	return {
-		users: (users.data ?? []) as AdminUserRow[],
+		users: ((users.data ?? []) as AdminUserRow[]).map((u) => ({
+			...u,
+			flagged: isOffensiveUsername(u.username)
+		})),
 		reports: (reports.data ?? []) as AdminReport[]
 	};
 };

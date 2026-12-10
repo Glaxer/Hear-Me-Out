@@ -1,6 +1,10 @@
 import { fail, redirect } from "@sveltejs/kit";
 import { needsUsername, safeRedirect, suggestUsername } from "$lib/server/auth";
 import { USERNAME_HINT, USERNAME_PATTERN } from "$lib/validation";
+import {
+	OFFENSIVE_USERNAME,
+	isOffensiveUsername
+} from "$lib/server/usernameFilter";
 import type { Actions, PageServerLoad } from "./$types";
 
 /** Where to go after picking a username: back to what they were doing, or their page. */
@@ -27,6 +31,8 @@ export const actions: Actions = {
 		).trim();
 		if (!USERNAME_PATTERN.test(username))
 			return fail(400, { username, error: USERNAME_HINT });
+		if (isOffensiveUsername(username))
+			return fail(400, { username, error: OFFENSIVE_USERNAME });
 
 		// Usernames are unique regardless of upper/lower case
 		const { data: taken } = await locals.supabase

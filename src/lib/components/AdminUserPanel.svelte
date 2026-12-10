@@ -89,6 +89,16 @@
 		</div>
 	</div>
 
+	{#if user.flagged}
+		<div class="suspended">
+			<strong>Flagged name</strong>
+			<span class="muted"
+				>The username filter would refuse “{user.username}” today. Rename them
+				if it’s offensive.</span
+			>
+		</div>
+	{/if}
+
 	{#if user.banned_until}
 		<div class="suspended">
 			<strong>{suspendedUntil(user.banned_until)}</strong>
