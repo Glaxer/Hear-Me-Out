@@ -15,6 +15,8 @@ export interface AdminUserRow {
 	is_admin: boolean;
 	/** The username filter would refuse this name today. */
 	flagged?: boolean;
+	/** Extra templates with the same title as another of theirs. */
+	duplicates?: number;
 }
 
 export interface AdminUserDetail {
@@ -57,6 +59,19 @@ export interface AdminContent {
 	format: TemplateFormat;
 	visibility: string;
 	created_at: string;
+	/** Templates only. */
+	rankings?: number;
+}
+
+const titleKey = (title: string) => title.trim().toLowerCase();
+
+/** How many templates are extra copies of a title already used ("Pizza Toppings" twice: 1). */
+export function duplicateCount(titles: string[]): number {
+	return titles.length - new Set(titles.map(titleKey)).size;
+}
+
+export function isDuplicateTitle(title: string, titles: string[]): boolean {
+	return titles.filter((t) => titleKey(t) === titleKey(title)).length > 1;
 }
 
 export const SUSPEND_LENGTHS = [

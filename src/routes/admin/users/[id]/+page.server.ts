@@ -62,6 +62,15 @@ export const actions: Actions = {
 		if (e) return fail(500, { error: "Could not log them out." });
 		return { message: "Logged out on every device." };
 	},
+	deleteTemplate: async ({ locals, request }) => {
+		const id = String((await request.formData()).get("id") ?? "");
+		if (!isUuid(id)) return fail(400, { error: "Pick a template." });
+		const { error: e } = await locals.supabase.rpc("admin_delete_template", {
+			target: id
+		});
+		if (e) return fail(500, { error: "Could not delete the template." });
+		return { message: "Template deleted." };
+	},
 	rename: async ({ locals, params, request }) => {
 		const form = await request.formData();
 		const username = String(form.get("username") ?? "").trim();
