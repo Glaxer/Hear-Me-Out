@@ -247,7 +247,7 @@
 	bind:this={confirmLogout}
 	title="Log {user.username} out everywhere?"
 	message="They’re logged out on every device the next time their browser checks in. They can log straight back in."
-	confirmLabel="Log out everywhere"
+	confirmLabel="Log out"
 	onconfirm={() => logoutForm?.requestSubmit()}
 />
 

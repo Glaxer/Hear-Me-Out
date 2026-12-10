@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ReportButton from "$lib/components/ReportButton.svelte";
+	import HiddenNotice from "$lib/components/HiddenNotice.svelte";
 	import { enhance } from "$app/forms";
 	import { page } from "$app/state";
 	import Avatar from "$lib/components/Avatar.svelte";
@@ -195,6 +197,15 @@
 					: ""}
 				extras={kothRun ? kothExtras(data.kothTakes.length > 0) : []}
 			/>
+			{#if !isOwner}
+				<ReportButton
+					kind="list"
+					id={data.list.id}
+					title={data.list.title}
+					loggedIn={!!data.user}
+					variant="small"
+				/>
+			{/if}
 			{#if isOwner}
 				<a class="btn btn-secondary btn-small" href="/lists/{data.list.id}/edit"
 					>Edit</a
@@ -229,6 +240,10 @@
 		</div>
 	</div>
 </header>
+
+{#if data.list.hidden_at && isOwner}
+	<HiddenNotice {noun} />
+{/if}
 
 {#if justSaved}
 	<p class="form-success">

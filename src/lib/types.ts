@@ -39,6 +39,8 @@ export interface Template {
 	bracket_seed: (string | null)[] | null;
 	/** Made by the quick tier list: left out of "My templates". */
 	is_quick?: boolean;
+	/** Set when reports hid it: only the owner and admins can see it. */
+	hidden_at?: string | null;
 	list_count: number;
 	created_at: string;
 	profiles?: Profile | null;
@@ -56,6 +58,8 @@ export interface TierList {
 	/** King of the hill only: the order the items came in (see $lib/koth). */
 	run_order?: string[] | null;
 	visibility: ListVisibility;
+	/** Set when reports hid it: only the owner and admins can see it. */
+	hidden_at?: string | null;
 	created_at: string;
 	updated_at: string;
 	profiles?: Profile | null;

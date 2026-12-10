@@ -36,7 +36,9 @@
 				? " to save it"
 				: authDialog.reason === "favorite"
 					? " to save favorites"
-					: " to continue"
+					: authDialog.reason === "report"
+						? " to report it"
+						: " to continue"
 		}`
 	);
 	const subtitle = $derived(
@@ -44,7 +46,9 @@
 			? "Get a link you can share."
 			: authDialog.reason === "favorite"
 				? "Keep the templates you like in one place."
-				: ""
+				: authDialog.reason === "report"
+					? "Only admins see reports, never who made them."
+					: ""
 	);
 
 	$effect(() => {
