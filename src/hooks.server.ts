@@ -13,6 +13,13 @@ const supabase: Handle = async ({ event, resolve }) => {
 		PUBLIC_SUPABASE_URL,
 		PUBLIC_SUPABASE_ANON_KEY,
 		{
+			// Logins happen on the server, so Supabase would record "node" as every session's
+			// device; passing the visitor's browser on lets the admin page show "Chrome on Android"
+			global: {
+				headers: {
+					"user-agent": event.request.headers.get("user-agent") ?? "unknown"
+				}
+			},
 			cookies: {
 				getAll: () => event.cookies.getAll(),
 				setAll: (cookiesToSet) => {

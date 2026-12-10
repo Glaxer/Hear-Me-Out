@@ -107,7 +107,9 @@ export function suspendedUntil(iso: string): string {
 
 /** A rough "Chrome on Android" from a browser's user agent. */
 export function device(userAgent: string | null): string {
-	if (!userAgent) return "Unknown browser";
+	// Sessions from before the site passed the browser on were all recorded as "node"
+	if (!userAgent || userAgent === "node" || userAgent === "unknown")
+		return "Unknown device";
 	const ua = userAgent;
 	const browser = /Edg\//.test(ua)
 		? "Edge"

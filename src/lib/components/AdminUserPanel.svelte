@@ -27,7 +27,7 @@
 	let length = $state("7");
 	let reason = $state("");
 	let newName = $state("");
-	const SHORT = 8;
+	const SHORT = 3;
 	let showAll = $state<Record<string, boolean>>({});
 
 	const isMe = $derived(user.id === me);
@@ -174,8 +174,10 @@
 	</section>
 
 	<section>
-		<h3>Logged in on</h3>
-		{#each user.sessions as s (s.id)}
+		<h3>
+			Logged in on <span class="muted count">({user.sessions.length})</span>
+		</h3>
+		{#each showAll.sessions ? user.sessions : user.sessions.slice(0, SHORT) as s (s.id)}
 			<div class="line">
 				<span>{device(s.user_agent)}</span>
 				<span class="muted">{when(s.active_at)}</span>
@@ -183,6 +185,14 @@
 		{:else}
 			<p class="line muted">Not logged in anywhere.</p>
 		{/each}
+		{#if !showAll.sessions && user.sessions.length > SHORT}
+			<button
+				type="button"
+				class="show-all"
+				onclick={() => (showAll.sessions = true)}
+				>Show all {user.sessions.length}</button
+			>
+		{/if}
 	</section>
 
 	{#each [{ label: "Templates", rows: user.templates, kind: "template" }, { label: "Rankings", rows: user.rankings, kind: "ranking" }] as group (group.kind)}
