@@ -1,6 +1,7 @@
 import { error, fail } from "@sveltejs/kit";
 import { isUuid } from "$lib/server/data";
 import { USERNAME_HINT, USERNAME_PATTERN } from "$lib/validation";
+import { isOffensiveUsername } from "$lib/server/usernameFilter";
 import type { AdminUserDetail } from "$lib/admin";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -12,7 +13,11 @@ export const load: PageServerLoad = async ({ locals, params, parent }) => {
 	});
 	if (loadError) error(500, "Could not load this user.");
 	if (!data) error(404, "User not found");
-	return { target: data as AdminUserDetail, me: locals.user!.id };
+	const target = data as AdminUserDetail;
+	return {
+		target: { ...target, flagged: isOffensiveUsername(target.username) },
+		me: locals.user!.id
+	};
 };
 
 /** Every action is checked again in the database: these functions refuse anyone but admins. */

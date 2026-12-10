@@ -13,6 +13,8 @@ export interface AdminUserRow {
 	rankings: number;
 	banned_until: string | null;
 	is_admin: boolean;
+	/** The username filter would refuse this name today. */
+	flagged?: boolean;
 }
 
 export interface AdminUserDetail {
@@ -26,6 +28,7 @@ export interface AdminUserDetail {
 	last_sign_in_at: string | null;
 	banned_until: string | null;
 	is_admin: boolean;
+	flagged?: boolean;
 	identities: {
 		provider: string;
 		email: string | null;

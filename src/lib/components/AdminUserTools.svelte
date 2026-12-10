@@ -5,7 +5,8 @@
 	const FILTERS = [
 		{ value: "all", label: "All" },
 		{ value: "week", label: "Active this week" },
-		{ value: "suspended", label: "Suspended" }
+		{ value: "suspended", label: "Suspended" },
+		{ value: "flagged", label: "Flagged names" }
 	] as const;
 </script>
 

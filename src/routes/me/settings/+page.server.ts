@@ -12,6 +12,10 @@ import {
 	USERNAME_HINT,
 	USERNAME_PATTERN
 } from "$lib/validation";
+import {
+	OFFENSIVE_USERNAME,
+	isOffensiveUsername
+} from "$lib/server/usernameFilter";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -126,6 +130,13 @@ export const actions: Actions = {
 		).trim();
 		if (!USERNAME_PATTERN.test(username)) {
 			return fail(400, { section: "username", username, error: USERNAME_HINT });
+		}
+		if (isOffensiveUsername(username)) {
+			return fail(400, {
+				section: "username",
+				username,
+				error: OFFENSIVE_USERNAME
+			});
 		}
 
 		// Usernames are unique regardless of upper/lower case
