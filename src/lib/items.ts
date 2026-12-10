@@ -123,3 +123,19 @@ export async function appendItemsToForm(
 		formData.append("item_full_image", fullPath);
 	}
 }
+
+/** Takes the pictures off items the server refused (by position), keeping their names. */
+export function dropPictures(items: EditableItem[], positions: unknown) {
+	if (!Array.isArray(positions)) return;
+	for (const i of positions) {
+		const item = items[i];
+		if (!item) continue;
+		Object.assign(item, {
+			blob: null,
+			fullBlob: null,
+			preview: null,
+			imagePath: null,
+			fullImagePath: null
+		});
+	}
+}

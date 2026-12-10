@@ -1,4 +1,5 @@
 import { fail, redirect } from "@sveltejs/kit";
+import { blockedItemPictures, blockedMessage } from "$lib/server/imageCheck";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { IMAGE_BUCKET } from "$lib/images";
 import { isUuid, loadTemplate, refreshBracketSeed } from "$lib/server/data";
@@ -103,6 +104,20 @@ export const actions: Actions = {
 			tiers,
 			items
 		} = result.value;
+
+		const blocked = await blockedItemPictures(
+			locals.supabase,
+			IMAGE_BUCKET,
+			items,
+			new Set(copied)
+		);
+		if (blocked.length) {
+			await removeCopies();
+			return fail(400, {
+				error: blockedMessage(blocked.map((i) => items[i].label)),
+				blocked
+			});
+		}
 
 		const { data: template, error } = await locals.supabase
 			.from("templates")

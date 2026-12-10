@@ -7,6 +7,8 @@ import { formatNoun } from "$lib/formats";
 import { readTemplateForm } from "$lib/server/templateForm";
 import { parsePlacements } from "$lib/tiers";
 import { templateTitleFrom } from "$lib/quickTemplate";
+import { blockedItemPictures, blockedMessage } from "$lib/server/imageCheck";
+import { IMAGE_BUCKET } from "$lib/images";
 import type { Actions } from "./$types";
 
 /**
@@ -47,6 +49,16 @@ export const actions: Actions = {
 		const result = readTemplateForm(form, user.id);
 		if (!result.ok) return fail(400, { error: result.error });
 		const { title, tiers, items, format, bracketOrder } = result.value;
+		const blocked = await blockedItemPictures(
+			locals.supabase,
+			IMAGE_BUCKET,
+			items
+		);
+		if (blocked.length)
+			return fail(400, {
+				error: blockedMessage(blocked.map((i) => items[i].label)),
+				blocked
+			});
 		const isBracket = format === "bracket";
 		const isBlind = format === "blind";
 		const isKoth = format === "koth";

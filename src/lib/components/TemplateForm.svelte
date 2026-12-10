@@ -9,7 +9,12 @@
 	import TierFold from "./TierFold.svelte";
 	import FormatPicker, { FORMATS } from "./FormatPicker.svelte";
 	import { showError, toastFailure } from "$lib/formErrors.svelte";
-	import { appendItemsToForm, MAX_ITEMS, type EditableItem } from "$lib/items";
+	import {
+		appendItemsToForm,
+		dropPictures,
+		MAX_ITEMS,
+		type EditableItem
+	} from "$lib/items";
 	import { CATEGORIES } from "$lib/tiers";
 	import { TEMPLATE_VISIBILITY } from "$lib/visibility";
 	import type { TemplateFormat, TemplateVisibility, Tier } from "$lib/types";
@@ -144,6 +149,7 @@
 
 		return async ({ result, update }) => {
 			toastFailure(result);
+			if (result.type === "failure") dropPictures(items, result.data?.blocked);
 			await update({ reset: false });
 			submitting = false;
 			status = null;

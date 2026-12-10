@@ -16,6 +16,7 @@ import {
 	OFFENSIVE_USERNAME,
 	isOffensiveUsername
 } from "$lib/server/usernameFilter";
+import { checkImage } from "$lib/server/imageCheck";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Actions, PageServerLoad } from "./$types";
 
@@ -100,6 +101,16 @@ export const actions: Actions = {
 				section: "avatar",
 				error: "That picture couldn’t be saved. Please try again."
 			});
+
+		const bucket = locals.supabase.storage.from(AVATAR_BUCKET);
+		const verdict = await checkImage(bucket.getPublicUrl(path).data.publicUrl);
+		if (verdict === "blocked") {
+			await bucket.remove([path]);
+			return fail(400, {
+				section: "avatar",
+				error: "That picture can’t be used. Pick another one."
+			});
+		}
 
 		if (await setAvatar(locals.supabase, user.id, path))
 			return fail(500, {

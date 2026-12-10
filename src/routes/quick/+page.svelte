@@ -23,7 +23,12 @@
 	import TierFold from "$lib/components/TierFold.svelte";
 	import TierEditor from "$lib/components/TierEditor.svelte";
 	import { showError, toastFormError } from "$lib/formErrors.svelte";
-	import { appendItemsToForm, MAX_ITEMS, type EditableItem } from "$lib/items";
+	import {
+		appendItemsToForm,
+		dropPictures,
+		MAX_ITEMS,
+		type EditableItem
+	} from "$lib/items";
 	import {
 		buildSeed,
 		byeCount,
@@ -735,6 +740,8 @@
 						result.location.startsWith("/lists/")
 					)
 						await clearQuickDraft();
+					if (result.type === "failure")
+						dropPictures(items, result.data?.blocked);
 					await update({ reset: false });
 					submitting = false;
 					makingTemplate = false;
