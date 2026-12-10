@@ -6,7 +6,8 @@
 		{ value: "all", label: "All" },
 		{ value: "week", label: "Active this week" },
 		{ value: "suspended", label: "Suspended" },
-		{ value: "flagged", label: "Flagged names" }
+		{ value: "flagged", label: "Flagged names" },
+		{ value: "duplicates", label: "Duplicate templates" }
 	] as const;
 </script>
 

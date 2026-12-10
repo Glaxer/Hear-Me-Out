@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from "svelte";
 	import { enhance } from "$app/forms";
 	import type { SubmitFunction } from "@sveltejs/kit";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
@@ -8,8 +9,10 @@
 	import {
 		SUSPEND_LENGTHS,
 		device,
+		isDuplicateTitle,
 		suspendedUntil,
 		when,
+		type AdminContent,
 		type AdminUserDetail
 	} from "$lib/admin";
 	import { formatLabel } from "$lib/formats";
@@ -30,6 +33,23 @@
 	/** Errors inside the dialogs show there: a toast would sit behind the dialog's dark backdrop. */
 	let dialogError = $state("");
 	const SHORT = 3;
+	let confirmDelete = $state<ConfirmDialog>();
+	let deleteForm = $state<HTMLFormElement>();
+	let deleting = $state<AdminContent | null>(null);
+	const titles = $derived(user.templates.map((t) => t.title));
+	const templatesFirstDupes = $derived(
+		[...user.templates].sort(
+			(a, b) =>
+				Number(isDuplicateTitle(b.title, titles)) -
+				Number(isDuplicateTitle(a.title, titles))
+		)
+	);
+
+	async function askDelete(row: AdminContent) {
+		deleting = row;
+		await tick();
+		confirmDelete?.open();
+	}
 	let showAll = $state<Record<string, boolean>>({});
 
 	const isMe = $derived(user.id === me);
@@ -216,7 +236,7 @@
 		{/if}
 	</section>
 
-	{#each [{ label: "Templates", rows: user.templates, kind: "template" }, { label: "Rankings", rows: user.rankings, kind: "ranking" }] as group (group.kind)}
+	{#each [{ label: "Templates", rows: templatesFirstDupes, kind: "template" }, { label: "Rankings", rows: user.rankings, kind: "ranking" }] as group (group.kind)}
 		{@const all = showAll[group.kind]}
 		<section>
 			<h3>
@@ -224,20 +244,32 @@
 				<span class="muted count">({group.rows.length})</span>
 			</h3>
 			{#each all ? group.rows : group.rows.slice(0, SHORT) as row (row.id)}
-				<a
-					class="line link"
-					href={group.kind === "template"
-						? `/templates/${row.id}`
-						: `/lists/${row.id}`}
-				>
-					<span
-						><strong>{row.title}</strong>
-						<span class="muted"
-							>· {formatLabel(row.format)} · {row.visibility}</span
-						></span
+				{@const dupe =
+					group.kind === "template" && isDuplicateTitle(row.title, titles)}
+				<div class="line">
+					<a
+						class="link"
+						href={group.kind === "template"
+							? `/templates/${row.id}`
+							: `/lists/${row.id}`}
 					>
-					<ChevronRight size={16} aria-hidden="true" />
-				</a>
+						<strong>{row.title}</strong>
+						<span class="muted"
+							>· {formatLabel(row.format)} · {row.visibility}{#if group.kind === "template"}{` · ${row.rankings ?? 0} ranking${row.rankings === 1 ? "" : "s"}`}{/if}</span
+						>
+					</a>
+					{#if dupe}
+						<span class="tag">Duplicate</span>
+						<button
+							type="button"
+							class="delete"
+							disabled={busy}
+							onclick={() => askDelete(row)}>Delete</button
+						>
+					{:else}
+						<ChevronRight size={16} aria-hidden="true" />
+					{/if}
+				</div>
 			{:else}
 				<p class="line muted">None yet.</p>
 			{/each}
@@ -251,7 +283,27 @@
 			{/if}
 		</section>
 	{/each}
+	<form
+		method="POST"
+		action="?/deleteTemplate"
+		bind:this={deleteForm}
+		use:enhance={submit}
+		hidden
+	>
+		<input type="hidden" name="id" value={deleting?.id ?? ""} />
+	</form>
 </div>
+
+<ConfirmDialog
+	bind:this={confirmDelete}
+	title="Delete “{deleting?.title ?? ''}”?"
+	message={deleting?.rankings
+		? `It has ${deleting.rankings} ranking${deleting.rankings === 1 ? "" : "s"}, which are deleted with it. This can’t be undone.`
+		: "Nobody has ranked it. This can’t be undone."}
+	confirmLabel="Delete"
+	danger
+	onconfirm={() => deleteForm?.requestSubmit()}
+/>
 
 <ConfirmDialog
 	bind:this={confirmLogout}
@@ -476,8 +528,31 @@
 		cursor: pointer;
 	}
 	.link {
+		flex: 1;
+		min-width: 0;
 		color: inherit;
 		text-decoration: none;
+	}
+	.tag {
+		flex: none;
+		padding: 1px 8px;
+		border-radius: 999px;
+		background: #1e2a4a;
+		color: var(--info);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+	.delete {
+		flex: none;
+		padding: 4px 10px;
+		border-radius: 999px;
+		border: 1px solid rgb(242 162 154 / 0.5);
+		background: transparent;
+		color: var(--danger);
+		font: inherit;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		cursor: pointer;
 	}
 	@media (hover: hover) {
 		.link:hover strong {

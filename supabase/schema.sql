@@ -534,7 +534,8 @@ begin
     'templates', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', t.id, 'title', t.title, 'format', t.format,
-        'visibility', t.visibility, 'created_at', t.created_at
+        'visibility', t.visibility, 'created_at', t.created_at,
+        'rankings', (select count(*) from public.tier_lists l where l.template_id = t.id)
       ) order by t.created_at desc)
       from public.templates t where t.owner_id = u.id and not t.is_quick
     ), '[]'::jsonb),
@@ -837,3 +838,17 @@ grant execute on function public.admin_reports() to authenticated;
 grant execute on function public.admin_resolve_reports(text, uuid, boolean) to authenticated;
 -- The restrictive policies call it for visitors too
 grant execute on function public.is_admin() to anon;
+
+-- Admins can delete a duplicate template (its rankings go with it)
+create or replace function public.admin_delete_template(target uuid)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  perform public.assert_admin();
+  delete from public.templates where id = target;
+end;
+$$;
+revoke all on function public.admin_delete_template(uuid) from public, anon;
+grant execute on function public.admin_delete_template(uuid) to authenticated;
