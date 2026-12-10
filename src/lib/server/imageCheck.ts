@@ -11,7 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const BLOCKED = ["sexual", "sexual/minors", "violence/graphic"];
 const AT_ONCE = 5;
 /** Tuned on real uploads: see the "Picture check" lines in Vercel's logs. */
-const SEXUAL_SCORE = 0.3;
+const SEXUAL_SCORE = 0.2;
 const MODERATION_URL = "https://api.openai.com/v1/moderations";
 
 export type ImageVerdict = "ok" | "blocked" | "unchecked";
