@@ -7,6 +7,7 @@ import {
 	refreshBracketSeed
 } from "$lib/server/data";
 import { readTemplateForm } from "$lib/server/templateForm";
+import { blockedItemPictures, blockedMessage } from "$lib/server/imageCheck";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -56,6 +57,17 @@ export const actions: Actions = {
 				full_image_path: i.full_image_path ?? null,
 				position: i.position
 			}));
+
+		const blocked = await blockedItemPictures(
+			locals.supabase,
+			IMAGE_BUCKET,
+			items
+		);
+		if (blocked.length)
+			return fail(400, {
+				error: blockedMessage(blocked.map((i) => items[i].label)),
+				blocked
+			});
 
 		const existingById = new Map(existing.map((i) => [i.id, i]));
 		const kept = items.filter((i) => i.id && existingById.has(i.id));
