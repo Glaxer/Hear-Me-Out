@@ -27,6 +27,8 @@
 	let length = $state("7");
 	let reason = $state("");
 	let newName = $state("");
+	/** Errors inside the dialogs show there: a toast would sit behind the dialog's dark backdrop. */
+	let dialogError = $state("");
 	const SHORT = 3;
 	let showAll = $state<Record<string, boolean>>({});
 
@@ -40,10 +42,17 @@
 	const identity = (provider: string) =>
 		user.identities.find((i) => i.provider === provider) ?? null;
 
-	const submit: SubmitFunction = () => {
+	const submit: SubmitFunction = ({ formElement }) => {
 		busy = true;
+		dialogError = "";
+		const inDialog = !!formElement.closest("dialog");
 		return async ({ result, update }) => {
-			toastFailure(result);
+			if (inDialog && result.type === "failure")
+				dialogError =
+					typeof result.data?.error === "string"
+						? result.data.error
+						: "Something went wrong. Please try again.";
+			else toastFailure(result);
 			if (result.type === "success") {
 				suspendDialog?.close();
 				renameDialog?.close();
@@ -57,12 +66,14 @@
 
 	function openRename() {
 		newName = user.username;
+		dialogError = "";
 		renameDialog?.showModal();
 	}
 
 	function openSuspend() {
 		length = "7";
 		reason = "";
+		dialogError = "";
 		suspendDialog?.showModal();
 	}
 </script>
@@ -272,6 +283,7 @@
 			>
 			<input name="reason" type="text" maxlength="300" bind:value={reason} />
 		</label>
+		{#if dialogError}<p class="dialog-error" role="alert">{dialogError}</p>{/if}
 		<div class="buttons">
 			<button
 				type="button"
@@ -305,12 +317,15 @@
 				maxlength="30"
 				pattern="[a-zA-Z0-9_]+"
 				bind:value={newName}
+				aria-invalid={dialogError ? "true" : undefined}
+				oninput={() => (dialogError = "")}
 			/>
 		</label>
 		<p class="muted small">
 			3–30 letters, numbers and underscores. Their rankings’ titles keep the old
 			name.
 		</p>
+		{#if dialogError}<p class="dialog-error" role="alert">{dialogError}</p>{/if}
 		<div class="buttons">
 			<button
 				type="button"
@@ -518,6 +533,15 @@
 	}
 	.label .muted {
 		font-weight: 400;
+	}
+	.dialog-error {
+		padding: 10px 12px;
+		border-radius: var(--radius-small);
+		border: 1px solid rgb(242 162 154 / 0.5);
+		background: rgb(242 162 154 / 0.1);
+		color: var(--danger);
+		font-size: 0.875rem;
+		font-weight: 600;
 	}
 	.buttons {
 		display: flex;
