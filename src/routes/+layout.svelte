@@ -94,6 +94,11 @@
 				<a href="/lists" aria-current={current((p) => p === "/lists")}
 					>Tier Lists</a
 				>
+				{#if data.isAdmin}
+					<a href="/admin" aria-current={current((p) => p.startsWith("/admin"))}
+						>Admin</a
+					>
+				{/if}
 				<a
 					href="/me"
 					class="avatar"
