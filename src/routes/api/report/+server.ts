@@ -28,7 +28,9 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			{
 				error: error.message.includes("own")
 					? "You can’t report your own."
-					: "Could not send the report. Please try again."
+					: error.message.includes("Too many")
+						? "You’ve sent a lot of reports today. Try again tomorrow."
+						: "Could not send the report. Please try again."
 			},
 			{ status: 400 }
 		);
