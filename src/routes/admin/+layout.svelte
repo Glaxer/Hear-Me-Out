@@ -3,6 +3,7 @@
 
 	let { data, children } = $props();
 	const onReports = $derived(page.url.pathname.startsWith("/admin/reports"));
+	const openReports = $derived(data.reports.filter((r) => r.open > 0).length);
 </script>
 
 <svelte:head>
@@ -16,7 +17,8 @@
 		>Users <span class="muted">({data.users.length})</span></a
 	>
 	<a href="/admin/reports" aria-current={onReports ? "page" : undefined}
-		>Reports</a
+		>Reports{#if openReports}{" "}<span class="badge">({openReports})</span
+			>{/if}</a
 	>
 </nav>
 
@@ -45,6 +47,10 @@
 		color: var(--ink);
 		font-weight: 700;
 		border-bottom-color: var(--accent);
+	}
+	.badge {
+		color: var(--accent);
+		font-weight: 700;
 	}
 	@media (max-width: 560px) {
 		.admin-title {

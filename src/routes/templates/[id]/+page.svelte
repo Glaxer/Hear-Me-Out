@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ReportButton from "$lib/components/ReportButton.svelte";
+	import HiddenNotice from "$lib/components/HiddenNotice.svelte";
 	import Star from "@lucide/svelte/icons/star";
 	import Eye from "@lucide/svelte/icons/eye";
 	import Copy from "@lucide/svelte/icons/copy";
@@ -211,6 +213,14 @@
 						aria-label="Duplicate: make your own template from a copy of this one"
 						use:tooltip={"Duplicate"}><Copy size={19} aria-hidden="true" /></a
 					>
+					{#if !isOwner}
+						<ReportButton
+							kind="template"
+							id={data.template.id}
+							title={data.template.title}
+							loggedIn={!!data.user}
+						/>
+					{/if}
 					{#if isOwner}
 						<a
 							class="round"
@@ -259,6 +269,10 @@
 		</div>
 	</div>
 </div>
+
+{#if data.template.hidden_at && isOwner}
+	<HiddenNotice noun="template" />
+{/if}
 
 {#if data.peeking}
 	<p class="peek-note" role="status">
