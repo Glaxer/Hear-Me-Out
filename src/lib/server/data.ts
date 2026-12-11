@@ -1,8 +1,9 @@
 import { error } from "@sveltejs/kit";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Template, TemplateItem, TierList } from "$lib/types";
+import type { OwnRanking, Template, TemplateItem, TierList } from "$lib/types";
 import type { RankingInput } from "$lib/verdict";
 import { buildSeed, seedMatchesItems, type BracketOrder } from "$lib/bracket";
+import { champion, savedRun } from "$lib/koth";
 
 export const TEMPLATE_CARD_SELECT =
 	"id, owner_id, title, description, category, default_tiers, format, list_count, created_at, profiles(username), template_items(label, image_path, position)";
@@ -120,6 +121,32 @@ export async function hasRanked(
 		.eq("template_id", templateId)
 		.eq("owner_id", userId);
 	return (count ?? 0) > 0;
+}
+
+export async function loadOwnRanking(
+	supabase: SupabaseClient,
+	templateId: string,
+	userId: string | undefined,
+	items: TemplateItem[]
+): Promise<OwnRanking | null> {
+	if (!userId) return null;
+	const { data } = await supabase
+		.from("tier_lists")
+		.select("id, created_at, picks, run_order")
+		.eq("template_id", templateId)
+		.eq("owner_id", userId)
+		.order("created_at", { ascending: false })
+		.limit(1)
+		.maybeSingle();
+	if (!data) return null;
+	const run = savedRun(data);
+	const topId = run ? champion(run) : (data.picks?.[0] ?? null);
+	const item = items.find((i) => i.id === topId);
+	return {
+		id: data.id,
+		created_at: data.created_at,
+		top: item ? { label: item.label, image_path: item.image_path } : null
+	};
 }
 
 /** Whether anyone has filled out (ranked) this template yet, in any visibility. */

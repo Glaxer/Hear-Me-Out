@@ -176,6 +176,8 @@ create table public.tier_lists (
 
 create index tier_lists_template_idx on public.tier_lists (template_id, updated_at desc);
 create index tier_lists_owner_idx on public.tier_lists (owner_id, updated_at desc);
+-- One ranking per person per template (playing again replaces it)
+create unique index tier_lists_one_per_template on public.tier_lists (owner_id, template_id);
 
 -- Keep updated_at fresh
 create function public.touch_updated_at()
