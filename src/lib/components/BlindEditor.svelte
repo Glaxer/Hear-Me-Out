@@ -368,10 +368,9 @@
 	}
 	.finished-head {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		max-width: 720px;
 	}
 	.done-title {
 		margin: 0;

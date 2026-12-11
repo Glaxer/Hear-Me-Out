@@ -31,6 +31,7 @@
 		id = undefined,
 		metaOutside = false,
 		submitLabel = "Save & get link",
+		readyNote = "",
 		draftKey = null,
 		guest = false,
 		autoSubmit = false,
@@ -52,6 +53,8 @@
 		/** The page shows the title and visibility fields itself (bound to `title`, `visibility`). */
 		metaOutside?: boolean;
 		submitLabel?: string;
+		/** Replaces the "done" note when the ranking is finished (e.g. "Lock it in to …"). */
+		readyNote?: string;
 		/** Template id: keeps an unsaved draft of this run in the browser. */
 		draftKey?: string | null;
 		/** Not logged in: saving sends them to log in first (the draft is kept meanwhile). */
@@ -199,10 +202,9 @@
 			{#if !complete}
 				Pick all {Math.max(0, items.length - 1)} matches to save.
 			{:else if guest}
-				Log in or sign up to save it and get a link. Your run is kept while you
-				do.
+				Log in or sign up to lock it in. Your run is kept while you do.
 			{:else}
-				Done! Save to get a link to share.
+				Done! {readyNote || "Save to get a link to share."}
 			{/if}
 		</p>
 		<button class="btn" type="submit" disabled={submitting || !complete}>
