@@ -88,3 +88,11 @@ export interface MyList {
 		template_items: TemplateItem[];
 	} | null;
 }
+
+/** The user's own ranking of a template (everyone has at most one). */
+export interface OwnRanking {
+	id: string;
+	created_at: string;
+	/** The king (king of the hill) or #1 (blind ranking), shown when asking to play again. */
+	top: { label: string; image_path: string | null } | null;
+}

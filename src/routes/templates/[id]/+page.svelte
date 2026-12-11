@@ -12,6 +12,7 @@
 	import { page } from "$app/state";
 	import Avatar from "$lib/components/Avatar.svelte";
 	import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
+	import ReplayDialog from "$lib/components/ReplayDialog.svelte";
 	import ItemTile from "$lib/components/ItemTile.svelte";
 	import ShareLink from "$lib/components/ShareLink.svelte";
 	import SocialMeta from "$lib/components/SocialMeta.svelte";
@@ -39,6 +40,7 @@
 
 	const isOwner = $derived(data.user?.id === data.template.owner_id);
 	const mine = $derived(data.lists.filter((l) => l.owner_id === data.user?.id));
+	let replayDialog = $state<ReturnType<typeof ReplayDialog>>();
 	const others = $derived(
 		data.lists.filter(
 			(l) => l.owner_id !== data.user?.id && l.visibility === "public"
@@ -129,17 +131,32 @@
 							: "rankings"}
 			</p>
 			<div class="actions">
-				<a class="btn rank" href="/templates/{data.template.id}/rank">
-					{#if isBracket}
-						{mine.length ? "Fill it out again" : "Fill out the bracket"}
-					{:else if isBlind}
-						{mine.length ? "Try it again" : "Start blind ranking"}
-					{:else if isKoth}
-						{mine.length ? "Play again" : "Play king of the hill"}
-					{:else}
-						{mine.length ? "Make another ranking" : "Rank this"}
-					{/if}
-				</a>
+				{#if data.own && (isBlind || isKoth)}
+					<button
+						class="btn rank"
+						type="button"
+						onclick={() => replayDialog?.open()}
+						>{isKoth ? "Play again" : "Try it again"}</button
+					>
+				{:else if data.own}
+					<a class="btn rank" href="/lists/{data.own.id}/edit"
+						><Pencil size={16} aria-hidden="true" />{isBracket
+							? "Edit my bracket"
+							: "Edit my ranking"}</a
+					>
+				{:else}
+					<a class="btn rank" href="/templates/{data.template.id}/rank">
+						{#if isBracket}
+							Fill out the bracket
+						{:else if isBlind}
+							Start blind ranking
+						{:else if isKoth}
+							Play king of the hill
+						{:else}
+							Rank this
+						{/if}
+					</a>
+				{/if}
 				<span
 					class="share"
 					title="Anyone with this link can make their own {noun}{unlisted
@@ -451,12 +468,12 @@
 		<div class="section-head">
 			<h2>
 				{isBracket
-					? "Your brackets"
+					? "Your bracket"
 					: isBlind
-						? "Your blind rankings"
+						? "Your blind ranking"
 						: isKoth
-							? "Your runs"
-							: "Your rankings"}
+							? "Your run"
+							: "Your ranking"}
 			</h2>
 		</div>
 		<div class="list-grid">
@@ -557,6 +574,15 @@
 		</p>
 	{/if}
 </section>
+
+{#if data.own && (isBlind || isKoth)}
+	<ReplayDialog
+		bind:this={replayDialog}
+		own={data.own}
+		templateId={data.template.id}
+		koth={isKoth}
+	/>
+{/if}
 
 <style>
 	.show-more {

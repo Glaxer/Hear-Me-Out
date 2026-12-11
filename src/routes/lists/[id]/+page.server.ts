@@ -3,6 +3,7 @@ import {
 	hasRanked,
 	isUuid,
 	loadCountableRankings,
+	loadOwnRanking,
 	loadTemplate,
 	loadTierList
 } from "$lib/server/data";
@@ -79,7 +80,13 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		hotTakes,
 		hotTakesState,
 		kothTakes,
-		isOwner
+		isOwner,
+		own: await loadOwnRanking(
+			locals.supabase,
+			template.id,
+			locals.user?.id,
+			items
+		)
 	};
 };
 

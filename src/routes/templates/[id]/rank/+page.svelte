@@ -11,6 +11,8 @@
 	import { restoreBlind } from "$lib/blind";
 	import ListForm from "$lib/components/ListForm.svelte";
 	import RankHead from "$lib/components/RankHead.svelte";
+	import ReplayDialog from "$lib/components/ReplayDialog.svelte";
+	import { goto } from "$app/navigation";
 	import type { ListVisibility } from "$lib/types";
 	import { clearRankDraft, loadRankDraft, type RankDraft } from "$lib/drafts";
 	import type { ShareTarget } from "$lib/exportImage";
@@ -126,8 +128,14 @@
 			: share
 	);
 
+	let replayDialog = $state<ReturnType<typeof ReplayDialog>>();
+
 	onMount(() => {
 		const saved = loadRankDraft(data.template.id);
+		// Came here some other way than "Play again", with a run already saved: ask first.
+		// A run you already started again (a draft) just carries on.
+		if (data.own && !saved && !page.url.searchParams.has("again"))
+			replayDialog?.open();
 		if (!saved) return;
 		// Logged in since the draft was made: swap the "My … ranking" title for the username one
 		if (saved.title === guestTitle && data.username) saved.title = defaultTitle;
@@ -162,6 +170,16 @@
 		{/if}
 	{/snippet}
 </RankHead>
+
+{#if data.own && (isKoth || isBlind)}
+	<ReplayDialog
+		bind:this={replayDialog}
+		own={data.own}
+		templateId={data.template.id}
+		koth={isKoth}
+		onkeep={() => goto(`/templates/${data.template.id}`)}
+	/>
+{/if}
 
 {#if autoSubmit && !form}
 	<p class="form-success" role="status">Welcome back! Saving your ranking…</p>

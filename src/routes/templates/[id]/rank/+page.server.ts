@@ -6,7 +6,12 @@ import {
 	readListForm
 } from "$lib/server/listForm";
 import { formatNoun } from "$lib/formats";
-import { isUuid, loadCountableRankings, loadTemplate } from "$lib/server/data";
+import {
+	isUuid,
+	loadCountableRankings,
+	loadOwnRanking,
+	loadTemplate
+} from "$lib/server/data";
 import { overallRanks, savedRun, type KothState } from "$lib/koth";
 import { needsUsername } from "$lib/server/auth";
 import type { Actions, PageServerLoad } from "./$types";
@@ -15,6 +20,19 @@ import type { Actions, PageServerLoad } from "./$types";
 export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!isUuid(params.id)) error(404, "Template not found");
 	const loaded = await loadTemplate(locals.supabase, params.id);
+	// One ranking per person: a tier list or bracket you've made is edited, not made again
+	const own = await loadOwnRanking(
+		locals.supabase,
+		params.id,
+		locals.user?.id,
+		loaded.items
+	);
+	if (
+		own &&
+		(loaded.template.format === "tier_list" ||
+			loaded.template.format === "bracket")
+	)
+		redirect(303, `/lists/${own.id}/edit`);
 	// King of the hill: where every item stands on everyone's leaderboard, for the hottest
 	// takes at the end. Only the places leave the server, not anyone's runs.
 	const kothRanks =
@@ -26,7 +44,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 						.filter((r): r is KothState => !!r)
 				)
 			: null;
-	return { ...loaded, kothRanks };
+	return { ...loaded, kothRanks, own };
 };
 
 export const actions: Actions = {
@@ -52,11 +70,30 @@ export const actions: Actions = {
 						: readListForm(form, items);
 		if (!result.ok) return fail(400, { error: result.error });
 
-		const { data, error: err } = await locals.supabase
+		// Playing again replaces your ranking (same link), so nobody counts twice in the verdict
+		const { data: existing } = await locals.supabase
 			.from("tier_lists")
-			.insert({ ...result.value, template_id: params.id, owner_id: user.id })
 			.select("id")
-			.single();
+			.eq("template_id", params.id)
+			.eq("owner_id", user.id)
+			.limit(1)
+			.maybeSingle();
+		const { data, error: err } = existing
+			? await locals.supabase
+					.from("tier_lists")
+					.update({ ...result.value, created_at: new Date().toISOString() })
+					.eq("id", existing.id)
+					.select("id")
+					.single()
+			: await locals.supabase
+					.from("tier_lists")
+					.insert({
+						...result.value,
+						template_id: params.id,
+						owner_id: user.id
+					})
+					.select("id")
+					.single();
 
 		if (err || !data)
 			return fail(500, {

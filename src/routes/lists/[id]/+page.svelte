@@ -16,6 +16,7 @@
 	import { savedRun } from "$lib/koth";
 	import { kothExtras } from "$lib/exportImage";
 	import ConfirmDialog from "$lib/components/ConfirmDialog.svelte";
+	import ReplayDialog from "$lib/components/ReplayDialog.svelte";
 	import Trophy from "@lucide/svelte/icons/trophy";
 	import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 	import GitFork from "@lucide/svelte/icons/git-fork";
@@ -35,6 +36,12 @@
 
 	const isOwner = $derived(data.user?.id === data.list.owner_id);
 	const justSaved = $derived(page.url.searchParams.has("saved"));
+	/** "today" etc. when the ranking was changed on a later day than it was made. */
+	const edited = $derived.by(() => {
+		const made = timeAgo(data.list.created_at);
+		const changed = timeAgo(data.list.updated_at);
+		return changed !== made ? changed : null;
+	});
 	const chip = $derived(visibilityChip(data.list.visibility));
 	const author = $derived(data.list.profiles?.username ?? "Someone");
 	const isBracket = $derived(
@@ -48,6 +55,7 @@
 	const listNoun = $derived(formatNoun(data.template.format));
 	const isQuickOwner = $derived(isOwner && !!data.template.is_quick);
 	let makingTemplate = $state(false);
+	let replayDialog = $state<ReturnType<typeof ReplayDialog>>();
 
 	// Once, after "Make it a template": the param goes so a reload doesn't show it again
 	afterNavigate(() => {
@@ -176,8 +184,9 @@
 							size={26}
 						/><strong class="who"
 							>{data.list.profiles?.username ?? "someone"}</strong
-						><span class="nowrap">· ranked {timeAgo(data.list.updated_at)}</span
-						>{#if chip}<span class="chip nowrap">{chip}</span>{/if}</span
+						><span class="nowrap">· ranked {timeAgo(data.list.created_at)}</span
+						>{#if edited}<span class="nowrap">· edited {edited}</span
+							>{/if}{#if chip}<span class="chip nowrap">{chip}</span>{/if}</span
 					>
 				</p>
 			</div>
@@ -480,15 +489,25 @@
 									: "rankings"}</span
 					>
 				</a>
-				<a class="btn" href="/templates/{data.template.id}/rank"
-					>{isBracket
-						? "Fill out my bracket"
-						: isBlind
-							? "Try it blind"
-							: isKoth
-								? "Play it myself"
-								: "Make my ranking"}</a
-				>
+				{#if data.own && (isBlind || isKoth)}
+					<button class="btn" type="button" onclick={() => replayDialog?.open()}
+						>{isKoth ? "Play again" : "Try it again"}</button
+					>
+				{:else if data.own && data.own.id !== data.list.id}
+					<a class="btn" href="/lists/{data.own.id}"
+						>{isBracket ? "See my bracket" : "See my ranking"}</a
+					>
+				{:else if !data.own}
+					<a class="btn" href="/templates/{data.template.id}/rank"
+						>{isBracket
+							? "Fill out my bracket"
+							: isBlind
+								? "Try it blind"
+								: isKoth
+									? "Play it myself"
+									: "Make my ranking"}</a
+					>
+				{/if}
 				<a class="see-all" href="/templates/{data.template.id}"
 					>{isBracket
 						? "See all brackets"
@@ -516,6 +535,15 @@
 		</span>
 	{/snippet}
 </div>
+
+{#if data.own && (isBlind || isKoth)}
+	<ReplayDialog
+		bind:this={replayDialog}
+		own={data.own}
+		templateId={data.template.id}
+		koth={isKoth}
+	/>
+{/if}
 
 <style>
 	.head-band {

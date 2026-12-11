@@ -1,6 +1,11 @@
 import { error, fail, redirect } from "@sveltejs/kit";
 import { IMAGE_BUCKET } from "$lib/images";
-import { isUuid, loadCountableRankings, loadTemplate } from "$lib/server/data";
+import {
+	isUuid,
+	loadCountableRankings,
+	loadOwnRanking,
+	loadTemplate
+} from "$lib/server/data";
 import { blindVerdict, slotCount, type BlindVerdictRow } from "$lib/blind";
 import {
 	kothVerdict,
@@ -152,7 +157,13 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		revealed,
 		peeking,
 		rankingCount: counted.length,
-		minRankings: VERDICT_MIN_LISTS
+		minRankings: VERDICT_MIN_LISTS,
+		own: await loadOwnRanking(
+			locals.supabase,
+			params.id,
+			locals.user?.id,
+			items
+		)
 	};
 };
 
