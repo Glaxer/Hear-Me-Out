@@ -28,6 +28,7 @@
 		id = undefined,
 		metaOutside = false,
 		submitLabel = "Save & get link",
+		readyNote = "",
 		draftKey = null,
 		guest = false,
 		autoSubmit = false,
@@ -45,6 +46,8 @@
 		/** The page shows the title and visibility fields itself (bound to `title`, `visibility`). */
 		metaOutside?: boolean;
 		submitLabel?: string;
+		/** Replaces the "done" note when the ranking is finished (e.g. "Lock it in to …"). */
+		readyNote?: string;
 		/** Template id: keeps an unsaved draft of this bracket in the browser. */
 		draftKey?: string | null;
 		/** Not logged in: saving sends them to log in first (the draft is kept meanwhile). */
@@ -191,12 +194,11 @@
 			{#if !complete}
 				Pick a winner in every match to save your bracket.
 			{:else if guest}
-				Log in or sign up to save it and get a link. Your bracket is kept while
-				you do.
+				Log in or sign up to lock it in. Your bracket is kept while you do.
 			{:else if winner && editing}
 				Your champion is in. Save to keep your changes.
 			{:else if winner}
-				Your champion is in. Save to get a link to share.
+				Your champion is in. {readyNote || "Save to get a link to share."}
 			{/if}
 		</p>
 		<button class="btn" type="submit" disabled={submitting || !complete}>

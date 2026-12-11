@@ -12,8 +12,11 @@
 	import ListForm from "$lib/components/ListForm.svelte";
 	import RankHead from "$lib/components/RankHead.svelte";
 	import type { ListVisibility } from "$lib/types";
-	import { loadRankDraft, type RankDraft } from "$lib/drafts";
+	import { clearRankDraft, loadRankDraft, type RankDraft } from "$lib/drafts";
 	import type { ShareTarget } from "$lib/exportImage";
+	import { deserialize } from "$app/forms";
+	import { toast } from "$lib/toast.svelte";
+	import { toastFailure } from "$lib/formErrors.svelte";
 	import type { ActionData, PageData } from "./$types";
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -71,6 +74,58 @@
 			: null
 	);
 
+	const noun = $derived(isKoth ? "run" : isBracket ? "bracket" : "ranking");
+	const readyNote =
+		"Lock it in to count in the verdict and compare with everyone else.";
+
+	/** Saves the ranking without leaving the page, for copying or downloading it from Share. */
+	async function saveForShare(): Promise<string | null> {
+		const form = document.getElementById("rank-form");
+		if (!(form instanceof HTMLFormElement)) return null;
+		try {
+			const response = await fetch(form.action, {
+				method: "POST",
+				body: new FormData(form),
+				headers: { "x-sveltekit-action": "true" }
+			});
+			const result = deserialize(await response.text());
+			if (
+				result.type !== "redirect" ||
+				!result.location.startsWith("/lists/")
+			) {
+				toastFailure(result);
+				return null;
+			}
+			clearRankDraft(data.template.id);
+			const path = result.location.split("?")[0];
+			toast(
+				visibility === "private"
+					? `Your ${noun} is private, so only you can see it.`
+					: visibility === "unlisted"
+						? `Your ${noun} counts in the verdict. Only people with the link can see it.`
+						: `Your ${noun} counts in the verdict. It’s public.`,
+				"success",
+				6000,
+				"Saved",
+				{ label: "Change", href: `${path}/edit` }
+			);
+			return path;
+		} catch {
+			toast(`Couldn’t save your ${noun}. Please try again.`, "error");
+			return null;
+		}
+	}
+
+	// Logged in: copying or downloading from Share saves the finished ranking first
+	const headShare = $derived<ShareTarget | null>(
+		share && data.user && share.done !== false
+			? {
+					...share,
+					save: { run: saveForShare, link: visibility !== "private" }
+				}
+			: share
+	);
+
 	onMount(() => {
 		const saved = loadRankDraft(data.template.id);
 		if (!saved) return;
@@ -79,7 +134,7 @@
 		draft = saved;
 		title = saved.title || defaultTitle;
 		visibility = saved.visibility ?? "public";
-		// Back from logging in after pressing "Save & share": finish saving straight away
+		// Back from logging in after pressing "Lock it in": finish saving straight away
 		autoSubmit = !!data.user && page.url.searchParams.get("resume") === "1";
 	});
 </script>
@@ -95,7 +150,7 @@
 	formId="rank-form"
 	bind:title
 	bind:visibility
-	{share}
+	share={headShare}
 	compact={kothStarted}
 >
 	{#snippet side()}
@@ -126,7 +181,8 @@
 			metaOutside
 			draftKey={data.template.id}
 			guest={!data.user}
-			submitLabel={data.user ? "Save & get link" : "Save & share"}
+			submitLabel="Lock it in"
+			{readyNote}
 			{autoSubmit}
 			exportInfo={{
 				author: data.username ?? "",
@@ -146,7 +202,8 @@
 			metaOutside
 			draftKey={data.template.id}
 			guest={!data.user}
-			submitLabel={data.user ? "Save & get link" : "Save & share"}
+			submitLabel="Lock it in"
+			{readyNote}
 			{autoSubmit}
 			exportInfo={{
 				author: data.username ?? "",
@@ -173,7 +230,8 @@
 			metaOutside
 			draftKey={data.template.id}
 			guest={!data.user}
-			submitLabel={data.user ? "Save & get link" : "Save & share"}
+			submitLabel="Lock it in"
+			{readyNote}
 			{autoSubmit}
 		/>
 	{:else}
@@ -190,7 +248,8 @@
 			metaOutside
 			draftKey={data.template.id}
 			guest={!data.user}
-			submitLabel={data.user ? "Save & get link" : "Save & share"}
+			submitLabel="Lock it in"
+			{readyNote}
 			{autoSubmit}
 			exportInfo={{
 				author: data.username ?? "",

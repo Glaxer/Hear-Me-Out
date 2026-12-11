@@ -23,6 +23,7 @@
 		id = undefined,
 		metaOutside = false,
 		submitLabel = "Save & get link",
+		readyNote = "",
 		draftKey = null,
 		exportInfo = null,
 		share = $bindable(null),
@@ -41,6 +42,8 @@
 		/** The page shows the title and visibility fields itself (bound to `title`, `visibility`). */
 		metaOutside?: boolean;
 		submitLabel?: string;
+		/** Replaces the "done" note when the ranking is finished (e.g. "Lock it in to …"). */
+		readyNote?: string;
 		/** Template id: keeps an unsaved draft of this ranking in the browser. */
 		draftKey?: string | null;
 		/** Lets the page show "Share" (copy or download the picture) for the ranking as it is right now. */
@@ -121,7 +124,8 @@
 		share = exportOptions
 			? {
 					options: exportOptions,
-					noLinkHint: "Save your ranking to get a link to share."
+					noLinkHint: "Save your ranking to get a link to share.",
+					done: left === 0
 				}
 			: null;
 	});
@@ -190,8 +194,8 @@
 		<p class="muted guest-note">
 			{left
 				? `${left} ${left === 1 ? "item" : "items"} left to rank`
-				: "Everything is ranked"}{#if guest}. Log in or sign up to save it and
-				get a link; your ranking is kept while you do.{/if}
+				: "Everything is ranked"}{#if guest}. Log in or sign up to lock it in;
+				your ranking is kept while you do.{:else if !left && readyNote}. {readyNote}{/if}
 		</p>
 		<div class="save-actions">
 			<button class="btn" type="submit" disabled={submitting}>

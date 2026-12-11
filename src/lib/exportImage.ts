@@ -26,6 +26,16 @@ export interface ShareTarget {
 	noLinkHint: string;
 	/** Sections the picture can leave out (checkboxes in the Share dialog). */
 	extras?: ShareExtra[];
+	/** False while a tier list still has items left; copying then doesn't save it. */
+	done?: boolean;
+	save?: ShareSave | null;
+}
+
+/** Saves an unsaved ranking before it's shared. `run` resolves to its page, or null if saving failed. */
+export interface ShareSave {
+	run: () => Promise<string | null>;
+	/** Private rankings have no link to copy. */
+	link: boolean;
 }
 
 export interface ShareExtra {

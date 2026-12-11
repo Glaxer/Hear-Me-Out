@@ -1,11 +1,13 @@
 <script lang="ts">
 	import Share from "@lucide/svelte/icons/share";
 	import X from "@lucide/svelte/icons/x";
+	import { goto } from "$app/navigation";
 	import {
 		imageFileName,
 		renderTierListImage,
 		type ExportOptions,
-		type ShareExtra
+		type ShareExtra,
+		type ShareSave
 	} from "$lib/exportImage";
 	import { copyText } from "$lib/clipboard";
 	import Skeleton from "./Skeleton.svelte";
@@ -18,19 +20,23 @@
 	 * with `noLinkHint` explaining why.
 	 * `optional` adds a checkbox for leaving an extra section (e.g. hot takes) out of the picture;
 	 * `extras` adds several, each with its own starting state.
+	 * With `save` (an unsaved ranking), copying or downloading saves it first and then
+	 * opens the saved page.
 	 */
 	let {
 		options,
 		shareUrl = null,
 		noLinkHint = "",
 		optional = null,
-		extras = []
+		extras = [],
+		save = null
 	}: {
 		options: ExportOptions;
 		shareUrl?: string | null;
 		noLinkHint?: string;
 		optional?: { key: "divisive" | "hotTakes"; label: string } | null;
 		extras?: ShareExtra[];
+		save?: ShareSave | null;
 	} = $props();
 
 	let includeExtra = $state(true);
@@ -51,6 +57,8 @@
 	let previewUrl = $state<string | null>(null);
 	let busy = $state(false);
 	let failed = $state(false);
+	let saving = $state(false);
+	const showLink = $derived(!!shareUrl || !!save?.link);
 
 	const fileName = $derived(imageFileName(options.title));
 	// Copying images needs ClipboardItem (all current desktop browsers; some older phones lack it)
@@ -98,17 +106,60 @@
 		dialog?.close();
 	}
 
+	/** Saves first (when there's `save`), then shows the saved page. */
+	async function saveAndOpen(
+		pending: Promise<string | null>,
+		done: () => void
+	) {
+		saving = true;
+		const path = await pending;
+		saving = false;
+		if (!path) return;
+		done();
+		close();
+		await goto(path);
+	}
+
 	async function copyLink() {
-		if (!shareUrl) return;
-		if (await copyText(shareUrl)) {
-			toast("Link copied. Paste it anywhere to share.");
-			close();
+		if (shareUrl) {
+			if (await copyText(shareUrl)) {
+				toast("Link copied. Paste it anywhere to share.");
+				close();
+			} else {
+				toast(
+					"Couldn’t copy the link. Copy it from the address bar instead.",
+					"error"
+				);
+			}
+			return;
+		}
+		if (!save) return;
+		const pending = save.run();
+		const linkOf = (path: string) => new URL(path, location.origin).href;
+		// The clipboard has to be written during the click, so it waits for the save
+		// instead of being written after it (Safari refuses otherwise)
+		let copied: Promise<boolean>;
+		if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+			const text = pending.then((path) => {
+				if (!path) throw new Error("Not saved");
+				return new Blob([linkOf(path)], { type: "text/plain" });
+			});
+			copied = navigator.clipboard
+				.write([new ClipboardItem({ "text/plain": text })])
+				.then(
+					() => true,
+					() => false
+				);
 		} else {
+			copied = pending.then((path) => !!path && copyText(linkOf(path)));
+		}
+		await saveAndOpen(pending, () => {});
+		if (await copied) toast("Link copied. Paste it anywhere to share.");
+		else if (await pending)
 			toast(
 				"Couldn’t copy the link. Copy it from the address bar instead.",
 				"error"
 			);
-		}
 	}
 
 	async function copy() {
@@ -117,21 +168,28 @@
 			await navigator.clipboard.write([
 				new ClipboardItem({ "image/png": blob })
 			]);
-			toast("Image copied. Paste it anywhere with Ctrl+V.");
-			close();
 		} catch {
 			toast("Couldn’t copy the image. Try Download instead.", "error");
+			return;
+		}
+		const copied = () => toast("Image copied. Paste it anywhere with Ctrl+V.");
+		if (save) {
+			await saveAndOpen(save.run(), copied);
+		} else {
+			copied();
+			close();
 		}
 	}
 
-	function download() {
+	async function download() {
 		if (!previewUrl) return;
 		const a = Object.assign(document.createElement("a"), {
 			href: previewUrl,
 			download: fileName
 		});
 		a.click();
-		close();
+		if (save) await saveAndOpen(save.run(), () => {});
+		else close();
 	}
 
 	// The tier list can change (e.g. after editing); render a fresh image next time
@@ -209,26 +267,28 @@
 		{/if}
 
 		<div class="actions">
-			{#if !shareUrl && noLinkHint}
+			{#if !showLink && noLinkHint}
 				<p class="muted no-link">{noLinkHint}</p>
 			{/if}
-			{#if shareUrl}
-				<button type="button" class="btn" onclick={copyLink}>Copy link</button>
+			{#if showLink}
+				<button type="button" class="btn" onclick={copyLink} disabled={saving}
+					>Copy link</button
+				>
 			{/if}
 			{#if canCopy}
 				<button
 					type="button"
 					class="btn"
-					class:btn-secondary={!!shareUrl}
+					class:btn-secondary={showLink}
 					onclick={copy}
-					disabled={busy || !blob}>Copy image</button
+					disabled={busy || !blob || saving}>Copy image</button
 				>
 			{/if}
 			<button
 				type="button"
 				class="btn btn-secondary"
 				onclick={download}
-				disabled={busy || !blob}>Download image</button
+				disabled={busy || !blob || saving}>Download image</button
 			>
 		</div>
 	</div>

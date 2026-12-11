@@ -78,6 +78,7 @@
 				options={share.options}
 				noLinkHint={share.noLinkHint}
 				extras={share.extras ?? []}
+				save={share.save ?? null}
 			/>{/if}
 	{/snippet}
 </HeadBand>
