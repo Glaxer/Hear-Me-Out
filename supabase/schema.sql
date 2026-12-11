@@ -9,6 +9,7 @@
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   username text not null unique check (char_length(username) between 3 and 30),
+  constraint profiles_username_format check (username ~ '^[A-Za-z0-9_]{3,30}$'),
   -- true for Google/Discord sign-ups until they pick a username on /welcome
   needs_username boolean not null default false,
   -- path in the "avatars" storage bucket; always inside the user's own folder
@@ -24,12 +25,15 @@ returns trigger
 language plpgsql
 security definer set search_path = ''
 as $$
+declare
+  wanted text := new.raw_user_meta_data ->> 'username';
+  ok boolean := coalesce(wanted ~ '^[A-Za-z0-9_]{3,30}$', false);
 begin
   insert into public.profiles (id, username, needs_username)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'username', 'user_' || substr(new.id::text, 1, 8)),
-    (new.raw_user_meta_data ->> 'username') is null
+    case when ok then wanted else 'user_' || substr(new.id::text, 1, 8) end,
+    not ok
   );
   return new;
 end;
@@ -719,6 +723,10 @@ begin
   if owner = me then
     raise exception 'You can''t report your own' using errcode = '22023';
   end if;
+  if (select count(*) from public.reports r
+      where r.reporter_id = me and r.created_at > now() - interval '1 day') >= 20 then
+    raise exception 'Too many reports' using errcode = '54000';
+  end if;
 
   insert into public.reports (target_type, target_id, reporter_id, reason, note)
     values (kind, target, me, reason, left(coalesce(note, ''), 300))
@@ -852,3 +860,10 @@ end;
 $$;
 revoke all on function public.admin_delete_template(uuid) from public, anon;
 grant execute on function public.admin_delete_template(uuid) to authenticated;
+
+-- Security sweep: items of hidden templates are hidden too; internal functions aren't callable
+create policy "items only with a visible template" on public.template_items
+  as restrictive for select
+  using (exists (select 1 from public.templates t where t.id = template_id));
+revoke all on function public.sync_display_name() from public, anon, authenticated;
+revoke all on function public.assert_admin() from public, anon, authenticated;

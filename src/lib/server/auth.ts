@@ -9,15 +9,18 @@ export function safeRedirect(
 	target: string | null | undefined,
 	fallback = "/me"
 ): string {
-	if (
-		target &&
-		target.startsWith("/") &&
-		!target.startsWith("//") &&
-		!target.startsWith("/\\")
-	) {
-		return target;
+	// Browsers drop tabs and line breaks from addresses, so "/\t/evil.com" would become
+	// "//evil.com": read it the way a browser does and keep it only if it stays on this site
+	if (!target || !target.startsWith("/")) return fallback;
+	try {
+		const base = "https://hearmeout.invalid";
+		const url = new URL(target, base);
+		if (url.origin !== base) return fallback;
+		const path = url.pathname + url.search + url.hash;
+		return path.startsWith("//") ? fallback : path;
+	} catch {
+		return fallback;
 	}
-	return fallback;
 }
 
 /** The "Continue with …" options we support, in the order they're shown. */
