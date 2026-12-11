@@ -1,5 +1,6 @@
 <script lang="ts">
 	import X from "@lucide/svelte/icons/x";
+	import ColorPicker from "./ColorPicker.svelte";
 	import { MAX_TIER_LABEL, TIER_COLORS, newTierId } from "$lib/tiers";
 	import type { Tier } from "$lib/types";
 
@@ -49,12 +50,7 @@
 <div class="tier-controls">
 	{#each tiers as tier, i (tier.id)}
 		<div class="tier-control-row">
-			<input
-				class="color"
-				type="color"
-				bind:value={tier.color}
-				aria-label="Colour for tier {tier.label}"
-			/>
+			<ColorPicker bind:value={tier.color} label={tier.label} />
 			<!-- A one-line field that grows for long names; line breaks aren't allowed -->
 			<textarea
 				class="name"
@@ -111,15 +107,6 @@
 		grid-template-columns: 40px 1fr 32px 32px 32px;
 		gap: 6px;
 		align-items: center;
-	}
-	.color {
-		width: 40px;
-		height: 36px;
-		padding: 2px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: var(--surface);
-		cursor: pointer;
 	}
 	.name {
 		min-height: 0;

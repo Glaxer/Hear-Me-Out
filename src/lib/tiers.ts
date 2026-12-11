@@ -24,6 +24,54 @@ export const TIER_COLORS = [
 	"#bf7fbf"
 ];
 
+export const TIER_PRESETS: { name: string; colors: string[] }[] = [
+	{ name: "Classic", colors: TIER_COLORS },
+	{
+		name: "Spectrum",
+		colors: [
+			"#ff8fab",
+			"#ffab8f",
+			"#ffd68f",
+			"#fff08f",
+			"#e3ff8f",
+			"#abff8f",
+			"#8fffb4",
+			"#8fffda",
+			"#8fe3ff",
+			"#8fabff",
+			"#988fff",
+			"#be8fff",
+			"#e38fff",
+			"#ff8fda",
+			"#ffd0c7",
+			"#fff1c7",
+			"#c7ffc7",
+			"#c7ecff"
+		]
+	},
+	{
+		name: "Muted",
+		colors: [
+			"#ffffff",
+			"#d4d4d8",
+			"#9b9ba3",
+			"#6f7079",
+			"#4a4b53",
+			"#c49a6c",
+			"#8d6e63",
+			"#1e3a5f",
+			"#14161c"
+		]
+	}
+];
+
+/** Reads a typed hex code ("fb7", "#ffbb77"), or null if it isn't one. */
+export function parseHex(input: string): string | null {
+	let hex = input.trim().replace(/^#/, "").toLowerCase();
+	if (/^[0-9a-f]{3}$/.test(hex)) hex = [...hex].map((c) => c + c).join("");
+	return /^[0-9a-f]{6}$/.test(hex) ? `#${hex}` : null;
+}
+
 /** Longest tier name allowed (the label shrinks its text to fit long names). */
 export const MAX_TIER_LABEL = 80;
 
