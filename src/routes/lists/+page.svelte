@@ -36,7 +36,11 @@
 
 <div class="band band-top head">
 	<div class="head-inner">
-		<a class="back" href="/me">← {data.username ?? "My page"}</a>
+		<a class="back-pill back" href="/me"
+			><span class="arrow" aria-hidden="true">←</span><span class="label"
+				>Back to {data.username ?? "My page"}</span
+			></a
+		>
 		<span class="av-big"
 			><Avatar name={data.username} path={data.avatarPath} size={140} /></span
 		>
@@ -44,7 +48,11 @@
 			><Avatar name={data.username} path={data.avatarPath} size={72} /></span
 		>
 		<div class="head-text">
-			<a class="back back-desktop" href="/me">← {data.username ?? "My page"}</a>
+			<a class="back-pill back back-desktop" href="/me"
+				><span class="arrow" aria-hidden="true">←</span><span class="label"
+					>Back to {data.username ?? "My page"}</span
+				></a
+			>
 			<h1>My tier lists</h1>
 			<p class="muted">
 				{data.lists.length
@@ -140,13 +148,7 @@
 		padding: 32px 0;
 	}
 	.back {
-		color: var(--ink-soft);
-		font-size: 0.875rem;
-		font-weight: 600;
-		text-decoration: none;
-	}
-	.back:hover {
-		color: var(--ink);
+		justify-self: start;
 	}
 	.head-inner > .back,
 	.av-small {
@@ -229,8 +231,9 @@
 			text-align: center;
 		}
 		.head-inner > .back {
-			display: block;
+			display: inline-flex;
 			align-self: flex-start;
+			max-width: 100%;
 		}
 		.back-desktop,
 		.av-big {

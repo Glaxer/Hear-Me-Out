@@ -118,7 +118,11 @@
 
 <svelte:head><title>Settings · Hear Me Out</title></svelte:head>
 
-<p class="muted back"><a href="/me">← My page</a></p>
+<a class="back-pill back" href="/me"
+	><span class="arrow" aria-hidden="true">←</span><span class="label"
+		>Back to My page</span
+	></a
+>
 <h1>Settings</h1>
 
 <div class="settings">
@@ -401,7 +405,7 @@
 
 <style>
 	.back {
-		margin: 0 0 8px;
+		margin: 0 0 12px;
 	}
 	h1 {
 		margin: 0 0 20px;

@@ -76,9 +76,11 @@
 
 <div class="viewer">
 	<div class="topbar">
-		<a class="btn btn-secondary btn-small back" href={listHref} onclick={back}>
-			<span aria-hidden="true">←</span> Back to {data.list.title}
-		</a>
+		<a class="back-pill back" href={listHref} onclick={back}
+			><span class="arrow" aria-hidden="true">←</span><span class="label"
+				>Back to {data.list.title}</span
+			></a
+		>
 		<span class="muted count"
 			>{data.position.index + 1} of {data.position.total}</span
 		>
@@ -184,10 +186,8 @@
 		flex-wrap: wrap;
 	}
 	.back {
+		min-width: 0;
 		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.count {
 		font-size: 0.875rem;
