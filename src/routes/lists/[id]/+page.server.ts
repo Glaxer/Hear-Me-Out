@@ -40,7 +40,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			await loadCountableRankings(locals.supabase, template.id)
 		).filter((l) => l.id !== list.id);
 		if (others.length >= 2) {
-			hotTakes = computeHotTakes(list, others, template.default_tiers);
+			hotTakes = computeHotTakes(list, others, template.default_tiers, 5);
 			hotTakesState = "ready";
 		} else {
 			hotTakesState = "not-enough";

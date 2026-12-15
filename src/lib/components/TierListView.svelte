@@ -164,11 +164,11 @@
 	}
 
 	.large .tier-row {
-		min-height: 104px;
+		min-height: 96px;
 	}
 	.large :global(.item-tile) {
-		width: 96px;
-		height: 96px;
+		width: 88px;
+		height: 88px;
 	}
 
 	@media (max-width: 560px) {

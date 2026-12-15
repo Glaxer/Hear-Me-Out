@@ -1,5 +1,4 @@
 <script lang="ts">
-	import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 	import Podium from "./Podium.svelte";
 	import EveryoneBracket from "./EveryoneBracket.svelte";
 	import { pushState } from "$app/navigation";
@@ -209,11 +208,10 @@
 				aria-labelledby="everyone-screen-heading"
 			>
 				<div class="container">
-					<button
-						type="button"
-						class="back link-button"
-						onclick={() => history.back()}
-						><ArrowLeft size={16} /> {templateTitle}</button
+					<button type="button" class="back-pill" onclick={() => history.back()}
+						><span class="arrow" aria-hidden="true">←</span><span class="label"
+							>Back to {templateTitle}</span
+						></button
 					>
 					<h2 id="everyone-screen-heading">Everyone’s bracket</h2>
 					<p class="muted sub">
@@ -471,12 +469,8 @@
 		padding: 20px 0 40px;
 		background: var(--bg);
 	}
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
+	.everyone-screen .back-pill {
 		margin-bottom: 14px;
-		color: var(--ink-soft);
 	}
 	.everyone-screen h2 {
 		font-family: var(--font-display);

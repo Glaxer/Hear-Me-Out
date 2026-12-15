@@ -10,7 +10,8 @@
 		items,
 		whose,
 		isOwner,
-		rankHref
+		rankHref,
+		slim = false
 	}: {
 		status: "locked" | "not-enough" | "ready";
 		takes: HotTake[] | null;
@@ -19,11 +20,17 @@
 		whose: string;
 		isOwner: boolean;
 		rankHref: string;
+		/** The narrow column beside a big tier list: smaller rows, no explanations. */
+		slim?: boolean;
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
 	const title = $derived(
-		isOwner ? "Your hottest takes" : `${whose}’s hottest takes`
+		slim
+			? "Hottest takes"
+			: isOwner
+				? "Your hottest takes"
+				: `${whose}’s hottest takes`
 	);
 	const subject = $derived(isOwner ? "You" : whose);
 </script>
@@ -38,13 +45,46 @@
 {/snippet}
 
 {#if status === "locked"}
-	<div class="card hot locked-takes">
+	<div class="card hot locked-takes" class:slim>
 		<h2>🔥 {title}</h2>
 		<p class="muted">
 			Make your own ranking of this template to see where {whose} disagrees with everyone
 			else.
 		</p>
 		<a class="btn btn-small" href={rankHref}>Rank it</a>
+	</div>
+{:else if status === "ready" && takes && slim}
+	<div class="card hot slim">
+		<h2>🔥 {title}</h2>
+		<ul class="slim-takes">
+			{#each takes as take (take.itemId)}
+				{@const item = byId.get(take.itemId)}
+				{#if item}
+					{@const src = imageUrl(item.image_path)}
+					<li
+						class="slim-take"
+						title="{item.label}: ranked {take.diff > 0
+							? 'higher'
+							: 'lower'} than everyone else"
+					>
+						<span class="slim-head">
+							<span class="pic small"
+								>{#if src}<img {src} alt="" loading="lazy" />{:else}<span
+										class="text">{item.label}</span
+									>{/if}</span
+							>
+							<strong>{item.label}</strong>
+						</span>
+						<span class="slim-tiers">
+							<span class="who">{subject}</span>
+							{@render badge(take.mine)}
+							<span class="who">vs</span>
+							{@render badge(take.others)}
+						</span>
+					</li>
+				{/if}
+			{/each}
+		</ul>
 	</div>
 {:else if status === "ready" && takes}
 	<div class="card hot">
@@ -183,6 +223,59 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.slim {
+		padding: 12px;
+	}
+	.slim h2 {
+		margin-bottom: 10px;
+		font-size: 0.9375rem;
+	}
+	.slim.locked-takes > p {
+		font-size: 0.8125rem;
+	}
+	.slim-takes {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 8px;
+	}
+	.slim-take {
+		display: grid;
+		gap: 6px;
+		padding: 10px;
+		border-radius: 10px;
+		background: var(--bg);
+	}
+	.slim-head {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+	}
+	.slim-head strong {
+		min-width: 0;
+		font-size: 0.8125rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.pic.small {
+		flex: none;
+		width: 32px;
+		height: 32px;
+		border-radius: 6px;
+	}
+	.slim-tiers {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 4px 5px;
+	}
+	.slim-tiers .badge {
+		height: 20px;
+		font-size: 0.6875rem;
 	}
 	.who {
 		max-width: 64px;

@@ -33,6 +33,11 @@
 		children: Snippet;
 	} = $props();
 	let expanded = $state(false);
+	const backText = $derived(
+		!back || /^back to /i.test(back.label)
+			? back?.label
+			: `Back to ${back.label}`
+	);
 	const slim = $derived(!!compact && !expanded);
 </script>
 
@@ -63,19 +68,26 @@
 		{/each}
 		{#if coverChip}<span class="cover-chip">{coverChip}</span>{/if}
 	</div>
-	<!-- One line on phones: the format always shows in full, the back link gets "…" -->
+	<!-- One line on phones: the format always shows in full, the back pill gets "…" -->
 	<p class="crumb">
-		{#if back}<span class="back"
-				>{#if back.href}<a href={back.href} title={back.label}>← {back.label}</a
-					>{:else}<button
-						type="button"
-						class="link-button"
-						title={back.label}
-						onclick={back.onclick}
-						disabled={back.disabled}>← {back.label}</button
-					>{/if}</span
-			>{/if}<span class="kicker"
-			>{#if back}<span class="sep" aria-hidden="true">&nbsp;·&nbsp;</span
+		{#if back}{#if back.href}<a
+					class="back-pill"
+					href={back.href}
+					title={back.label}
+					><span class="arrow" aria-hidden="true">←</span><span class="label"
+						>{backText}</span
+					></a
+				>{:else}<button
+					type="button"
+					class="back-pill"
+					title={back.label}
+					onclick={back.onclick}
+					disabled={back.disabled}
+					><span class="arrow" aria-hidden="true">←</span><span class="label"
+						>{backText}</span
+					></button
+				>{/if}{/if}<span class="kicker"
+			>{#if back}<span class="sep" aria-hidden="true">·&nbsp;</span
 				>{/if}{kicker}</span
 		>
 	</p>
@@ -95,10 +107,10 @@
 		display: grid;
 		grid-template-columns: 120px minmax(0, 1fr) auto;
 		grid-template-areas:
-			"back kicker kicker"
+			"crumb crumb crumb"
 			"cover main actions";
 		column-gap: 24px;
-		row-gap: 6px;
+		row-gap: 10px;
 		margin-bottom: 24px;
 		padding-block: 24px;
 	}
@@ -138,30 +150,15 @@
 		white-space: nowrap;
 	}
 	.crumb {
-		display: contents;
-		color: var(--ink-soft);
-		font-size: 0.875rem;
-		font-weight: 600;
-	}
-	.back {
-		grid-area: back;
+		grid-area: crumb;
+		display: flex;
+		align-items: center;
+		gap: 12px;
 		min-width: 0;
-		font-size: 0.875rem;
-		font-weight: 600;
-	}
-	.back a,
-	.back button {
-		display: block;
-		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		color: var(--ink);
-		text-align: left;
-		text-decoration: underline;
+		margin: 0;
 	}
 	.kicker {
-		grid-area: kicker;
+		flex: none;
 		color: var(--ink-soft);
 		font-size: 0.875rem;
 		font-weight: 600;
@@ -301,17 +298,7 @@
 			font-size: 0.6875rem;
 		}
 		.crumb {
-			grid-area: crumb;
-			display: flex;
-			align-items: baseline;
-			min-width: 0;
-			margin: 0;
-		}
-		.back {
-			flex: 0 1 auto;
-		}
-		.kicker {
-			flex: none;
+			gap: 6px;
 		}
 		.sep {
 			display: inline;
