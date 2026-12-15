@@ -169,9 +169,11 @@
 			<span class="cover-chip">From your first 4 items</span>
 		</div>
 		<div class="head-main">
-			{#if back}<p class="muted back">
-					<a href={back.href}>← {back.label}</a>
-				</p>{/if}
+			{#if back}<a class="back-pill back" href={back.href}
+					><span class="arrow" aria-hidden="true">←</span><span class="label"
+						>Back to {back.label}</span
+					></a
+				>{/if}
 			<p class="kicker">{kicker}</p>
 			<label class="visually-hidden" for="title">Title</label>
 			<input
@@ -520,8 +522,8 @@
 		min-width: 0;
 	}
 	.back {
-		margin: 0;
-		font-size: 0.875rem;
+		justify-self: start;
+		margin-bottom: 4px;
 	}
 	.kicker {
 		margin: 0;
