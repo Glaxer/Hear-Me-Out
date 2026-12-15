@@ -931,7 +931,8 @@
 			opacity: 0.5;
 		}
 		.pool {
-			height: var(--tray-h, 30vh);
+			/* Two rows of items to start with */
+			height: var(--tray-h, calc(2 * 80px + 4px));
 			overflow-y: auto;
 			overscroll-behavior: contain;
 			align-content: flex-start;
@@ -1048,6 +1049,9 @@
 		}
 		.place-here {
 			height: 64px;
+		}
+		.pool {
+			height: var(--tray-h, calc(2 * 64px + 4px));
 		}
 	}
 </style>
