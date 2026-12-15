@@ -958,6 +958,9 @@
 		flex: 1 1 260px;
 	}
 	@media (max-width: 560px) {
+		.note {
+			display: none;
+		}
 		.save-actions {
 			flex: 1 1 100%;
 		}

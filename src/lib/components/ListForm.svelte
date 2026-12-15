@@ -246,4 +246,18 @@
 			grid-template-columns: 1fr;
 		}
 	}
+	/* Phones: the tray already shows what's left, and the login popup explains
+	   saving, so the button gets the whole bar */
+	@media (max-width: 560px) {
+		.guest-note {
+			display: none;
+		}
+		.save-actions {
+			flex: 1 1 100%;
+			margin-left: 0;
+		}
+		.save-actions .btn {
+			flex: 1;
+		}
+	}
 </style>
