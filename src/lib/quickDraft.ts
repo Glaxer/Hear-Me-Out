@@ -20,6 +20,8 @@ export interface QuickDraft {
 	title: string;
 	visibility: ListVisibility;
 	tiers: Tier[];
+	/** Tier lists: the name of the row for items you can't rank. */
+	unrankableLabel?: string;
 	/** tierId -> item keys */
 	placements: Placements;
 	items: QuickDraftItem[];

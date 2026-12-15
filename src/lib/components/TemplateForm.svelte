@@ -15,7 +15,7 @@
 		MAX_ITEMS,
 		type EditableItem
 	} from "$lib/items";
-	import { CATEGORIES } from "$lib/tiers";
+	import { CATEGORIES, DEFAULT_UNRANKABLE_LABEL } from "$lib/tiers";
 	import { TEMPLATE_VISIBILITY } from "$lib/visibility";
 	import type { TemplateFormat, TemplateVisibility, Tier } from "$lib/types";
 
@@ -46,6 +46,8 @@
 			format: TemplateFormat;
 			bracketOrder: BracketOrder;
 			tiers: Tier[];
+			/** Tier lists: the name of the row for items people can't rank. */
+			unrankableLabel?: string;
 			items: EditableItem[];
 		};
 		submitLabel: string;
@@ -85,6 +87,10 @@
 	// The form owns its state after the first render
 	// svelte-ignore state_referenced_locally
 	let tiers = $state<Tier[]>(structuredClone(initial.tiers));
+	// svelte-ignore state_referenced_locally
+	let unrankableLabel = $state(
+		initial.unrankableLabel ?? DEFAULT_UNRANKABLE_LABEL
+	);
 	// svelte-ignore state_referenced_locally
 	let items = $state<EditableItem[]>(initial.items);
 	/** How many items skip the first round of a bracket (a bye). */
@@ -236,6 +242,7 @@
 	</div>
 	<div class="body">
 		<input type="hidden" name="tiers" value={JSON.stringify(tiers)} />
+		<input type="hidden" name="unrankable_label" value={unrankableLabel} />
 		{#if isBracket}
 			<fieldset class="field">
 				<legend class="field-label">Bracket</legend>
@@ -392,6 +399,7 @@
 		{:else}
 			<TierFold
 				bind:tiers
+				bind:unrankableLabel
 				hint="The starting tiers for new rankings. People can still rename or add tiers in their own ranking."
 			/>
 		{/if}

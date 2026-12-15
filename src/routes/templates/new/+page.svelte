@@ -33,6 +33,7 @@
 					format: source.format ?? "tier_list",
 					bracketOrder: source.bracket_order ?? "shuffled",
 					tiers: source.default_tiers,
+					unrankableLabel: source.unrankable_label,
 					items: sourceItems()
 				}
 			: {

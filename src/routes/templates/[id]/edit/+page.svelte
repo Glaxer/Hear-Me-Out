@@ -22,6 +22,7 @@
 			format: data.template.format ?? "tier_list",
 			bracketOrder: data.template.bracket_order ?? "shuffled",
 			tiers: data.template.default_tiers,
+			unrankableLabel: data.template.unrankable_label,
 			items: data.items.map(fromTemplateItem)
 		}}
 		submitLabel="Save changes"

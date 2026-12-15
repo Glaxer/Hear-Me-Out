@@ -37,8 +37,15 @@ export const actions: Actions = {
 
 		const result = readTemplateForm(await request.formData(), user.id);
 		if (!result.ok) return fail(400, { error: result.error });
-		const { title, description, category, visibility, bracketOrder, tiers } =
-			result.value;
+		const {
+			title,
+			description,
+			category,
+			visibility,
+			bracketOrder,
+			tiers,
+			unrankableLabel
+		} = result.value;
 		let { items } = result.value;
 		// The format is chosen when the template is made and can't change afterwards
 		const isBracket = template.format === "bracket";
@@ -94,6 +101,7 @@ export const actions: Actions = {
 				category,
 				visibility,
 				default_tiers: tiers,
+				unrankable_label: unrankableLabel,
 				// Brackets: the order setting can only change while the items can
 				...((isBracket && !itemsLocked) || orderAnyTime
 					? { bracket_order: bracketOrder }

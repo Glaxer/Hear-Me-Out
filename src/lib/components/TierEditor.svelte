@@ -7,7 +7,8 @@
 	import { imagePreview, type PreviewImage } from "$lib/imagePreview";
 	import TierControls from "./TierControls.svelte";
 	import TierLabel from "./TierLabel.svelte";
-	import { unrankedIds } from "$lib/tiers";
+	import UnrankableLabel from "./UnrankableLabel.svelte";
+	import { UNRANKABLE, unrankedIds } from "$lib/tiers";
 	import { tooltip } from "$lib/tooltip";
 	import type { Placements, TemplateItem, Tier } from "$lib/types";
 
@@ -18,7 +19,8 @@
 		onchange,
 		templateTiers = null,
 		outdated = false,
-		ontemplatetiers
+		ontemplatetiers,
+		unrankableLabel = null
 	}: {
 		items: TemplateItem[];
 		initialTiers: Tier[];
@@ -31,6 +33,8 @@
 		outdated?: boolean;
 		/** Called once the template's tiers are taken. */
 		ontemplatetiers?: () => void;
+		/** Tier lists: the name of the row for items you can't rank (null = no row). */
+		unrankableLabel?: string | null;
 	} = $props();
 
 	const POOL = "__pool";
@@ -44,6 +48,7 @@
 			const p: Placements = {};
 			for (const t of initialTiers)
 				p[t.id] = [...(initialPlacements[t.id] ?? [])];
+			p[UNRANKABLE] = [...(initialPlacements[UNRANKABLE] ?? [])];
 			return p;
 		})
 	);
@@ -184,7 +189,7 @@
 		const fresh = $state.snapshot(templateTiers) as Tier[];
 		const keep = new Set(fresh.map((t) => t.id));
 		for (const key of Object.keys(placements)) {
-			if (keep.has(key)) continue;
+			if (keep.has(key) || key === UNRANKABLE) continue;
 			pool.push(...placements[key]);
 			delete placements[key];
 		}
@@ -608,28 +613,56 @@
 {/if}
 
 <div class="board-layout">
-	<div class="tier-board">
-		{#each tiers as tier (tier.id)}
-			<div class="tier-row">
-				<TierLabel {tier} />
+	<div class="board-col">
+		<div class="tier-board">
+			{#each tiers as tier (tier.id)}
+				<div class="tier-row">
+					<TierLabel {tier} />
+					<div
+						class="tier-items drop-zone"
+						data-zone={tier.id}
+						class:over={hoverZone === tier.id}
+						role="list"
+						aria-label="Tier {tier.label}"
+						ondragover={(e) => onZoneDragOver(e, tier.id)}
+						ondragleave={(e) => onZoneDragLeave(e, tier.id)}
+						ondrop={(e) => onZoneDrop(e, tier.id)}
+					>
+						{#each placements[tier.id] ?? [] as id (id)}
+							{@render tile(id, tier.id)}
+						{/each}
+						{@render dropLine(tier.id)}
+						{@render placeHere(tier.id, tier.label)}
+					</div>
+				</div>
+			{/each}
+		</div>
+		{#if unrankableLabel}
+			<div class="unrankable-row">
+				<UnrankableLabel label={unrankableLabel} />
 				<div
-					class="tier-items drop-zone"
-					data-zone={tier.id}
-					class:over={hoverZone === tier.id}
+					class="tier-items drop-zone unrankable-items"
+					data-zone={UNRANKABLE}
+					class:over={hoverZone === UNRANKABLE}
 					role="list"
-					aria-label="Tier {tier.label}"
-					ondragover={(e) => onZoneDragOver(e, tier.id)}
-					ondragleave={(e) => onZoneDragLeave(e, tier.id)}
-					ondrop={(e) => onZoneDrop(e, tier.id)}
+					aria-label="{unrankableLabel}: doesn’t count in the verdict"
+					ondragover={(e) => onZoneDragOver(e, UNRANKABLE)}
+					ondragleave={(e) => onZoneDragLeave(e, UNRANKABLE)}
+					ondrop={(e) => onZoneDrop(e, UNRANKABLE)}
 				>
-					{#each placements[tier.id] ?? [] as id (id)}
-						{@render tile(id, tier.id)}
+					{#each placements[UNRANKABLE] ?? [] as id (id)}
+						{@render tile(id, UNRANKABLE)}
 					{/each}
-					{@render dropLine(tier.id)}
-					{@render placeHere(tier.id, tier.label)}
+					{@render dropLine(UNRANKABLE)}
+					{@render placeHere(UNRANKABLE, unrankableLabel)}
+					{#if !placements[UNRANKABLE]?.length && !selectedId}
+						<span class="muted unrankable-hint"
+							>Doesn’t count in the verdict</span
+						>
+					{/if}
 				</div>
 			</div>
-		{/each}
+		{/if}
 	</div>
 
 	<div
@@ -770,6 +803,32 @@
 	}
 	.tier-row:last-child {
 		border-bottom: none;
+	}
+	.board-col {
+		min-width: 0;
+	}
+	.unrankable-row {
+		display: grid;
+		grid-template-columns: 104px 1fr;
+		gap: 4px;
+		margin-top: 8px;
+		padding: 4px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--surface-deep);
+	}
+	.unrankable-items {
+		min-height: 80px;
+		padding: 0;
+	}
+	.unrankable-items .editor-tile {
+		filter: grayscale(0.6);
+		opacity: 0.8;
+	}
+	.unrankable-hint {
+		align-self: center;
+		padding-left: 8px;
+		font-size: 0.875rem;
 	}
 	.tier-items {
 		display: flex;
@@ -1043,6 +1102,12 @@
 		.tier-row {
 			grid-template-columns: 76px 1fr;
 			min-height: 72px;
+		}
+		.unrankable-row {
+			grid-template-columns: 72px 1fr;
+		}
+		.unrankable-items {
+			min-height: 64px;
 		}
 		.tier-items {
 			min-height: 72px;

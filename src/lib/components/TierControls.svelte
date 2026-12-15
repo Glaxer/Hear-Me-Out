@@ -1,18 +1,29 @@
 <script lang="ts">
 	import X from "@lucide/svelte/icons/x";
 	import ColorPicker from "./ColorPicker.svelte";
-	import { MAX_TIER_LABEL, TIER_COLORS, newTierId } from "$lib/tiers";
+	import {
+		MAX_TIER_LABEL,
+		TIER_COLORS,
+		looksUnrankable,
+		newTierId
+	} from "$lib/tiers";
 	import type { Tier } from "$lib/types";
 
 	/** Rename, recolour, reorder, add and remove tiers. */
 	let {
 		tiers = $bindable(),
-		onremove
+		onremove,
+		onunrankable
 	}: {
 		tiers: Tier[];
 		/** Called with the removed tier's id, so the editor can send its items back. */
 		onremove?: (id: string) => void;
+		/** When given, a tier named like "Haven't seen" suggests the built-in row instead; called with that tier. */
+		onunrankable?: (tier: Tier) => void;
 	} = $props();
+
+	/** Tiers whose suggestion was closed. */
+	let dismissed = $state<string[]>([]);
 
 	function add() {
 		const color = TIER_COLORS[tiers.length % TIER_COLORS.length];
@@ -86,6 +97,26 @@
 				><X size={16} aria-hidden="true" /></button
 			>
 		</div>
+		{#if onunrankable && tiers.length > 1 && looksUnrankable(tier.label) && !dismissed.includes(tier.id)}
+			<div class="unrankable-tip" role="status">
+				<p>
+					“{tier.label}” as a tier counts as the lowest score. The built-in row
+					keeps those items out of the verdict.
+				</p>
+				<button
+					type="button"
+					class="btn btn-small"
+					onclick={() => onunrankable(tier)}>Use the built-in row</button
+				>
+				<button
+					type="button"
+					class="icon-button close"
+					aria-label="Keep it as a tier"
+					onclick={() => (dismissed = [...dismissed, tier.id])}
+					><X size={14} aria-hidden="true" /></button
+				>
+			</div>
+		{/if}
 	{/each}
 	<button
 		class="btn btn-secondary btn-small add"
@@ -116,5 +147,34 @@
 	}
 	.add {
 		justify-self: start;
+	}
+	/* The ✕ sits beside the text, centred on it */
+	.unrankable-tip {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		gap: 8px 6px;
+		padding: 10px 6px 10px 12px;
+		border: 1px solid var(--accent);
+		border-radius: var(--radius-small);
+		background: rgb(240 93 94 / 0.08);
+	}
+	.unrankable-tip p {
+		grid-column: 1;
+		grid-row: 1;
+		margin: 0;
+		font-size: 0.8125rem;
+		line-height: 1.4;
+	}
+	.unrankable-tip .btn {
+		grid-column: 1;
+		grid-row: 2;
+		justify-self: start;
+	}
+	.close {
+		grid-column: 2;
+		grid-row: 1;
+		width: 28px;
+		height: 28px;
 	}
 </style>

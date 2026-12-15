@@ -55,7 +55,11 @@
 		saveQuickDraft,
 		type QuickDraft
 	} from "$lib/quickDraft";
-	import { defaultTiers } from "$lib/tiers";
+	import {
+		DEFAULT_UNRANKABLE_LABEL,
+		UNRANKABLE,
+		defaultTiers
+	} from "$lib/tiers";
 	import type {
 		ListVisibility,
 		Placements,
@@ -82,6 +86,7 @@
 	let visibility = $state<ListVisibility>("unlisted");
 	// Edited in place by the tier settings in the setup step
 	let tiers = $state<Tier[]>(defaultTiers());
+	let unrankableLabel = $state(DEFAULT_UNRANKABLE_LABEL);
 	// Replaced as a whole on every change (never mutated), so a plain value is enough
 	let placements = $state.raw<Placements>({});
 	let items = $state<EditableItem[]>([]);
@@ -157,6 +162,7 @@
 		title = draft.title;
 		visibility = draft.visibility;
 		tiers = draft.tiers;
+		unrankableLabel = draft.unrankableLabel ?? DEFAULT_UNRANKABLE_LABEL;
 		placements = draft.placements;
 		format = draft.format ?? "tier_list";
 		bracketOrder = draft.bracketOrder ?? "shuffled";
@@ -192,6 +198,7 @@
 		title = "";
 		visibility = "unlisted";
 		tiers = defaultTiers();
+		unrankableLabel = DEFAULT_UNRANKABLE_LABEL;
 		placements = {};
 		items = [];
 		bracketOrder = "shuffled";
@@ -255,6 +262,7 @@
 			visibility,
 			// Plain copy: browser storage can't store Svelte's live state objects
 			tiers: $state.snapshot(tiers) as Tier[],
+			unrankableLabel,
 			placements,
 			items: items.map((i) => ({
 				key: i.key,
@@ -273,7 +281,13 @@
 	$effect(() => {
 		if (phase !== "edit") return;
 		// Read everything that should trigger a save
-		void [title, visibility, JSON.stringify(tiers), JSON.stringify(placements)];
+		void [
+			title,
+			visibility,
+			unrankableLabel,
+			JSON.stringify(tiers),
+			JSON.stringify(placements)
+		];
 		void [format, bracketOrder, seed, picks, blind, koth];
 		void items.map((i) => [i.key, i.label, i.blob]);
 		clearTimeout(saveTimer);
@@ -296,9 +310,9 @@
 	function cleanPlacements(): Placements {
 		const keys = new Set(items.map((i) => i.key));
 		return Object.fromEntries(
-			tiers.map((t) => [
-				t.id,
-				(placements[t.id] ?? []).filter((k) => keys.has(k))
+			[...tiers.map((t) => t.id), UNRANKABLE].map((id) => [
+				id,
+				(placements[id] ?? []).filter((k) => keys.has(k))
 			])
 		);
 	}
@@ -663,6 +677,7 @@
 				{:else}
 					<TierFold
 						bind:tiers
+						bind:unrankableLabel
 						hint="Rename, recolour or reorder them. You can still change them while ranking."
 					/>
 				{/if}
@@ -753,6 +768,7 @@
 			}}
 		>
 			<input type="hidden" name="format" value={format} />
+			<input type="hidden" name="unrankable_label" value={unrankableLabel} />
 			{#if isBracket && seed}
 				<input type="hidden" name="bracket_order" value={bracketOrder} />
 				<input type="hidden" name="bracket_seed" value={JSON.stringify(seed)} />
@@ -810,6 +826,7 @@
 						initialTiers={tiers}
 						initialPlacements={placements}
 						onchange={onBoardChange}
+						{unrankableLabel}
 					/>
 				{/key}
 			{/if}

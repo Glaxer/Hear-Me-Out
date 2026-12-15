@@ -31,6 +31,8 @@ export interface Template {
 	description: string;
 	category: string;
 	default_tiers: Tier[];
+	/** Tier lists: the name of the row for items people can't rank. */
+	unrankable_label: string;
 	visibility: TemplateVisibility;
 	format: TemplateFormat;
 	/** Brackets only: random first round, or the order the items were added. */

@@ -23,7 +23,8 @@
 		templateId,
 		templateTitle,
 		loggedIn,
-		peeking = false
+		peeking = false,
+		unrankableLabel = null
 	}: {
 		status: "locked" | "waiting" | "ready";
 		verdict: Verdict | null;
@@ -36,6 +37,8 @@
 		loggedIn: boolean;
 		/** Seen through "Peek anyway" without ranking, so don't thank them for ranking. */
 		peeking?: boolean;
+		/** Tier lists: the template's name for the row of items people can't rank. */
+		unrankableLabel?: string | null;
 	} = $props();
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
@@ -47,8 +50,13 @@
 	let selectedId = $state<string | null>(null);
 	let detailEl = $state<HTMLElement>();
 	const selected = $derived(
-		selectedId && verdict?.stats[selectedId]
-			? { item: byId.get(selectedId), stats: verdict.stats[selectedId] }
+		selectedId &&
+			(verdict?.stats[selectedId] || verdict?.unrankable[selectedId])
+			? {
+					item: byId.get(selectedId),
+					stats: verdict.stats[selectedId] ?? null,
+					unrankable: verdict.unrankable[selectedId] ?? 0
+				}
 			: null
 	);
 
@@ -181,13 +189,15 @@
 					placements={verdict.placements}
 					{items}
 					showUnranked={false}
+					unrankableLabel={unrankableLabel
+						? `${unrankableLabel} by most people`
+						: null}
 					itemTooltip={tooltipFor}
 					onItemSelect={select}
 					{selectedId}
 				/>
 
 				{#if selected?.item}
-					{@const avgTier = tierOf(selected.stats.tierIndex)}
 					<div class="card detail" bind:this={detailEl}>
 						<div class="detail-media">
 							{#if imageUrl(selected.item.full_image_path ?? selected.item.image_path)}
@@ -213,19 +223,28 @@
 									aria-label="Close"><X size={16} aria-hidden="true" /></button
 								>
 							</div>
-							<p class="avg">
-								<span
-									class="badge"
-									style:background={avgTier.color}
-									style:color={textOn(avgTier.color)}>{avgTier.label}</span
-								>
-								on average, from {selected.stats.votes}
-								{selected.stats.votes === 1 ? "vote" : "votes"}
-							</p>
-							<VoteBars
-								tiers={verdict.tiers}
-								distribution={selected.stats.distribution}
-							/>
+							{#if selected.stats}
+								{@const avgTier = tierOf(selected.stats.tierIndex)}
+								<p class="avg">
+									<span
+										class="badge"
+										style:background={avgTier.color}
+										style:color={textOn(avgTier.color)}>{avgTier.label}</span
+									>
+									on average, from {selected.stats.votes}
+									{selected.stats.votes === 1 ? "vote" : "votes"}
+								</p>
+								<VoteBars
+									tiers={verdict.tiers}
+									distribution={selected.stats.distribution}
+								/>
+							{/if}
+							{#if selected.unrankable && unrankableLabel}
+								<p class="muted unrankable-count">
+									{selected.unrankable} of {selected.unrankable +
+										(selected.stats?.votes ?? 0)} · {unrankableLabel}
+								</p>
+							{/if}
 						</div>
 					</div>
 				{/if}
@@ -398,6 +417,10 @@
 		min-width: 0;
 	}
 	/* Most divisive */
+	.unrankable-count {
+		margin: 8px 0 0;
+		font-size: 0.875rem;
+	}
 	.divisive {
 		position: sticky;
 		top: 16px;

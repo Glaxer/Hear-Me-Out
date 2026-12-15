@@ -2,7 +2,7 @@ import { MAX_BRACKET_ITEMS, type BracketOrder } from "$lib/bracket";
 import { MAX_BLIND_ITEMS, MIN_BLIND_ITEMS } from "$lib/blind";
 import { MAX_ITEMS } from "$lib/items";
 import { MIN_KOTH_ITEMS } from "$lib/koth";
-import { CATEGORIES, parseTiers } from "$lib/tiers";
+import { CATEGORIES, parseTiers, parseUnrankableLabel } from "$lib/tiers";
 import type { TemplateFormat, TemplateVisibility, Tier } from "$lib/types";
 import { parseTemplateVisibility } from "$lib/visibility";
 
@@ -23,6 +23,7 @@ export interface ParsedTemplate {
 	format: TemplateFormat;
 	bracketOrder: BracketOrder;
 	tiers: Tier[];
+	unrankableLabel: string;
 	items: ParsedItem[];
 }
 
@@ -121,6 +122,7 @@ export function readTemplateForm(
 			format,
 			bracketOrder,
 			tiers,
+			unrankableLabel: parseUnrankableLabel(form.get("unrankable_label")),
 			items
 		}
 	};

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import ItemTile from "./ItemTile.svelte";
 	import TierLabel from "./TierLabel.svelte";
-	import { unrankedIds } from "$lib/tiers";
+	import UnrankableLabel from "./UnrankableLabel.svelte";
+	import { UNRANKABLE, unrankedIds } from "$lib/tiers";
 	import { tooltip } from "$lib/tooltip";
 	import type { Placements, TemplateItem, Tier } from "$lib/types";
 
@@ -15,7 +16,8 @@
 		itemHref,
 		itemTooltip,
 		onItemSelect,
-		selectedId = null
+		selectedId = null,
+		unrankableLabel = null
 	}: {
 		tiers: Tier[];
 		placements: Placements;
@@ -31,7 +33,13 @@
 		/** When given, items are buttons that call this instead of links. */
 		onItemSelect?: (itemId: string) => void;
 		selectedId?: string | null;
+		/** Shows the items put in the "can't rank" row under the tiers, under this name. */
+		unrankableLabel?: string | null;
 	} = $props();
+
+	const unrankable = $derived(
+		unrankableLabel ? (placements[UNRANKABLE] ?? []) : []
+	);
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
 	const unranked = $derived(
@@ -88,6 +96,17 @@
 	{/each}
 </div>
 
+{#if unrankable.length}
+	<div class="unrankable-row" class:compact class:large>
+		<UnrankableLabel label={unrankableLabel ?? ""} {compact} />
+		<div class="tier-items muted-items">
+			{#each unrankable as id (id)}
+				{@render tile(id)}
+			{/each}
+		</div>
+	</div>
+{/if}
+
 {#if showUnranked && unranked.length > 0}
 	<div class="unranked">
 		<h3>Not ranked</h3>
@@ -125,6 +144,28 @@
 	}
 	.unranked {
 		margin-top: 20px;
+	}
+	.unrankable-row {
+		display: grid;
+		grid-template-columns: 104px 1fr;
+		gap: 4px;
+		margin-top: 8px;
+		padding: 4px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--surface-deep);
+	}
+	.unrankable-row .tier-items {
+		padding: 0;
+	}
+	.muted-items :global(.item-tile) {
+		filter: grayscale(0.6);
+		opacity: 0.8;
+	}
+	.compact.unrankable-row {
+		grid-template-columns: 52px 1fr;
+		margin-top: 4px;
+		padding: 2px;
 	}
 	.linked {
 		color: inherit;
@@ -187,6 +228,12 @@
 			min-height: 72px;
 		}
 		.compact .tier-row {
+			grid-template-columns: 52px 1fr;
+		}
+		.unrankable-row {
+			grid-template-columns: 72px 1fr;
+		}
+		.compact.unrankable-row {
 			grid-template-columns: 52px 1fr;
 		}
 	}

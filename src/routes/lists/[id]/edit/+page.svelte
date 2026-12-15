@@ -77,6 +77,7 @@
 		items={data.items}
 		tiers={data.list.tiers}
 		placements={data.list.placements}
+		unrankableLabel={data.template.unrankable_label}
 		bind:title
 		bind:visibility
 		id="edit-form"

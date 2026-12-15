@@ -449,6 +449,7 @@
 				showUnranked
 				large
 				{itemHref}
+				unrankableLabel={data.template.unrankable_label}
 			/>
 		{/if}
 		<!-- Under the board, so the main column and the side column start level -->

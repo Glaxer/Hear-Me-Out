@@ -112,6 +112,9 @@ create table public.templates (
   description text not null default '' check (char_length(description) <= 500),
   category text not null default 'Other',
   default_tiers jsonb not null,
+  -- tier lists: the name of the row for items people can't rank (stored under
+  -- "__unrankable" in tier_lists.placements; it doesn't count in the verdict)
+  unrankable_label text not null default 'Unrankable' check (char_length(unrankable_label) between 1 and 40),
   -- public: listed in browse/search; unlisted: only reachable with the link
   visibility text not null default 'public' check (visibility in ('public', 'unlisted')),
   -- tier_list: rank items into tiers; bracket: a knockout tournament between the items

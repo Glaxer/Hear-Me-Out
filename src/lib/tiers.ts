@@ -75,6 +75,31 @@ export function parseHex(input: string): string | null {
 /** Longest tier name allowed (the label shrinks its text to fit long names). */
 export const MAX_TIER_LABEL = 80;
 
+/** Placements key for the row of items someone can't rank (they don't count in the verdict). */
+export const UNRANKABLE = "__unrankable";
+export const DEFAULT_UNRANKABLE_LABEL = "Unrankable";
+export const MAX_UNRANKABLE_LABEL = 40;
+
+/** Reads the creator's name for the row, falling back to the default. */
+export function parseUnrankableLabel(raw: unknown): string {
+	const label = typeof raw === "string" ? raw.trim() : "";
+	return label
+		? label.slice(0, MAX_UNRANKABLE_LABEL)
+		: DEFAULT_UNRANKABLE_LABEL;
+}
+
+/** A tier name that's really meant for items people can't rank, like "Haven't seen" or "N/A". */
+export function looksUnrankable(label: string): boolean {
+	const name = label
+		.trim()
+		.toLowerCase()
+		.replace(/[’`´]/g, "'")
+		.replace(/[.!?]+$/, "");
+	return /^(i )?(haven'?t|have not|havent|never|not|didn'?t|did not) (yet )?(seen|watched|played|tried|read|heard|been|eaten|used|listened)\b|^(n\/?a|na|skip|skipped|idk|unknown|unrankable|unranked|can'?t rank|cannot rank|no opinion|don'?t know|dont know|no idea|not sure|pass)$/.test(
+		name
+	);
+}
+
 export function newTierId(): string {
 	return crypto.randomUUID().slice(0, 8);
 }
@@ -140,14 +165,15 @@ export function parsePlacements(
 			return null;
 		const used = new Set<string>();
 		const result: Placements = {};
-		for (const tier of tiers) {
-			const ids = Array.isArray(value[tier.id]) ? value[tier.id] : [];
-			result[tier.id] = ids.filter((id: unknown): id is string => {
+		for (const key of [...tiers.map((t) => t.id), UNRANKABLE]) {
+			const ids = Array.isArray(value[key]) ? value[key] : [];
+			const kept = ids.filter((id: unknown): id is string => {
 				if (typeof id !== "string" || !itemIds.has(id) || used.has(id))
 					return false;
 				used.add(id);
 				return true;
 			});
+			if (key !== UNRANKABLE || kept.length) result[key] = kept;
 		}
 		return result;
 	} catch {
