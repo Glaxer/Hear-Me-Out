@@ -78,6 +78,50 @@
 	});
 
 	const byId = $derived(new Map(items.map((i) => [i.id, i])));
+	const itemOrder = $derived(new Map(items.map((i, k) => [i.id, k])));
+
+	/** Only changes how the items to rank are shown; their order isn't saved. */
+	let sortAz = $state(false);
+	const shownPool = $derived(
+		[...pool].sort((a, b) =>
+			sortAz
+				? (byId.get(a)?.label ?? "").localeCompare(
+						byId.get(b)?.label ?? "",
+						undefined,
+						{ sensitivity: "base", numeric: true }
+					)
+				: (itemOrder.get(a) ?? 0) - (itemOrder.get(b) ?? 0)
+		)
+	);
+
+	// Phones and tablets: the items to rank sit in a tray docked at the bottom
+	let poolWrap = $state<HTMLElement>();
+	let trayHeight = $state<number | null>(null);
+	const isTray = () =>
+		!!poolWrap && window.matchMedia("(max-width: 900px)").matches;
+
+	function onHandlePointerDown(e: PointerEvent) {
+		const handle = e.currentTarget as HTMLElement;
+		const list = poolWrap?.querySelector<HTMLElement>(".pool");
+		if (!list) return;
+		handle.setPointerCapture(e.pointerId);
+		const startY = e.clientY;
+		const startHeight = list.getBoundingClientRect().height;
+		const move = (ev: PointerEvent) => {
+			const max = window.innerHeight * 0.7;
+			trayHeight = Math.round(
+				Math.min(max, Math.max(72, startHeight + startY - ev.clientY))
+			);
+		};
+		const up = () => {
+			handle.removeEventListener("pointermove", move);
+			handle.removeEventListener("pointerup", up);
+			handle.removeEventListener("pointercancel", up);
+		};
+		handle.addEventListener("pointermove", move);
+		handle.addEventListener("pointerup", up);
+		handle.addEventListener("pointercancel", up);
+	}
 
 	/** The big picture shown on hover (pictures only; text items keep the plain tooltip). */
 	function previewFor(item: TemplateItem): PreviewImage | null {
@@ -122,7 +166,8 @@
 		if (id === beforeId) return;
 		detach(id);
 		const list = listFor(zone);
-		const index = beforeId ? list.indexOf(beforeId) : -1;
+		// The pool is always shown sorted, so where it lands there doesn't matter
+		const index = beforeId && zone !== POOL ? list.indexOf(beforeId) : -1;
 		if (index < 0) list.push(id);
 		else list.splice(index, 0, id);
 		selectedId = null;
@@ -315,6 +360,7 @@
 	function startTouchDrag() {
 		if (!pending) return;
 		touchDragging = true;
+		leftTray = false;
 		draggingId = pending.id;
 		selectedId = null;
 		ghost = { id: pending.id, x: pending.x, y: pending.y };
@@ -365,16 +411,27 @@
 		);
 	}
 
-	/** Scrolls the page while the finger is near the top or bottom edge. */
+	/** Set once the finger has been above the tray, so lifting an item out of it doesn't scroll. */
+	let leftTray = false;
+	const TRAY_EDGE = 36; // px into the tray's top where dragging scrolls the page down
+
+	/**
+	 * Scrolls the page while the finger is near the top edge, or near the bottom edge.
+	 * With the tray, scrolling down happens inside the tray's top strip, and only after
+	 * the finger has been up among the tiers, so the tier right above it stays reachable.
+	 */
 	function autoScroll() {
 		if (!touchDragging || !pending) return;
 		const { y } = pending;
-		const speed =
-			y < EDGE
-				? -Math.ceil((EDGE - y) / 6)
-				: y > window.innerHeight - EDGE
-					? Math.ceil((y - (window.innerHeight - EDGE)) / 6)
-					: 0;
+		let speed = 0;
+		if (y < EDGE) speed = -Math.ceil((EDGE - y) / 6);
+		else if (isTray()) {
+			const top = poolWrap!.getBoundingClientRect().top;
+			if (y < top) leftTray = true;
+			else if (leftTray && y < top + TRAY_EDGE)
+				speed = Math.ceil((y - top + 12) / 4);
+		} else if (y > window.innerHeight - EDGE)
+			speed = Math.ceil((y - (window.innerHeight - EDGE)) / 6);
 		if (speed) {
 			window.scrollBy(0, speed);
 			updateTouchDrop();
@@ -550,51 +607,76 @@
 	</div>
 {/if}
 
-<div class="tier-board">
-	{#each tiers as tier (tier.id)}
-		<div class="tier-row">
-			<TierLabel {tier} />
-			<div
-				class="tier-items drop-zone"
-				data-zone={tier.id}
-				class:over={hoverZone === tier.id}
-				role="list"
-				aria-label="Tier {tier.label}"
-				ondragover={(e) => onZoneDragOver(e, tier.id)}
-				ondragleave={(e) => onZoneDragLeave(e, tier.id)}
-				ondrop={(e) => onZoneDrop(e, tier.id)}
-			>
-				{#each placements[tier.id] ?? [] as id (id)}
-					{@render tile(id, tier.id)}
-				{/each}
-				{@render dropLine(tier.id)}
-				{@render placeHere(tier.id, tier.label)}
+<div class="board-layout">
+	<div class="tier-board">
+		{#each tiers as tier (tier.id)}
+			<div class="tier-row">
+				<TierLabel {tier} />
+				<div
+					class="tier-items drop-zone"
+					data-zone={tier.id}
+					class:over={hoverZone === tier.id}
+					role="list"
+					aria-label="Tier {tier.label}"
+					ondragover={(e) => onZoneDragOver(e, tier.id)}
+					ondragleave={(e) => onZoneDragLeave(e, tier.id)}
+					ondrop={(e) => onZoneDrop(e, tier.id)}
+				>
+					{#each placements[tier.id] ?? [] as id (id)}
+						{@render tile(id, tier.id)}
+					{/each}
+					{@render dropLine(tier.id)}
+					{@render placeHere(tier.id, tier.label)}
+				</div>
+			</div>
+		{/each}
+	</div>
+
+	<div
+		class="pool-wrap"
+		bind:this={poolWrap}
+		style:--tray-h={trayHeight ? `${trayHeight}px` : null}
+	>
+		<button
+			type="button"
+			class="tray-handle"
+			aria-label="Drag to make the items to rank bigger or smaller"
+			onpointerdown={onHandlePointerDown}
+		></button>
+		<div class="pool-head">
+			<h3>Items to rank <span class="muted">({pool.length})</span></h3>
+			<div class="sort" role="group" aria-label="Sort the items to rank">
+				<button
+					type="button"
+					aria-pressed={!sortAz}
+					onclick={() => (sortAz = false)}>As added</button
+				>
+				<button
+					type="button"
+					aria-pressed={sortAz}
+					onclick={() => (sortAz = true)}>A–Z</button
+				>
 			</div>
 		</div>
-	{/each}
-</div>
-
-<div class="pool-wrap">
-	<h3>Items to rank <span class="muted">({pool.length})</span></h3>
-	<div
-		class="tier-items drop-zone pool"
-		data-zone={POOL}
-		class:over={hoverZone === POOL}
-		role="list"
-		aria-label="Unranked items"
-		ondragover={(e) => onZoneDragOver(e, POOL)}
-		ondragleave={(e) => onZoneDragLeave(e, POOL)}
-		ondrop={(e) => onZoneDrop(e, POOL)}
-	>
-		{@render dropLine(POOL)}
-		{#each pool as id (id)}
-			{@render tile(id, POOL)}
-		{:else}
-			{#if !selectedId}<p class="muted all-done">
-					Everything is ranked 🎉
-				</p>{/if}
-		{/each}
-		{@render placeHere(POOL, "unranked")}
+		<div
+			class="tier-items drop-zone pool"
+			data-zone={POOL}
+			class:over={hoverZone === POOL}
+			role="list"
+			aria-label="Unranked items"
+			ondragover={(e) => onZoneDragOver(e, POOL)}
+			ondragleave={(e) => onZoneDragLeave(e, POOL)}
+			ondrop={(e) => onZoneDrop(e, POOL)}
+		>
+			{#each shownPool as id (id)}
+				{@render tile(id, POOL)}
+			{:else}
+				{#if !selectedId}<p class="muted all-done">
+						Everything is ranked 🎉
+					</p>{/if}
+			{/each}
+			{@render placeHere(POOL, "unranked")}
+		</div>
 	</div>
 </div>
 
@@ -734,10 +816,129 @@
 	.pool-wrap {
 		margin-top: 24px;
 	}
+	.pool-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		margin-bottom: 8px;
+	}
+	.pool-head h3 {
+		margin: 0;
+		font-size: 1rem;
+	}
+	.sort {
+		flex: none;
+		display: inline-flex;
+		padding: 2px;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+	}
+	.sort button {
+		min-height: 28px;
+		padding: 0 12px;
+		border: none;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--ink-soft);
+		font: inherit;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.sort button[aria-pressed="true"] {
+		background: var(--surface-2);
+		color: var(--ink);
+	}
 	.pool {
 		border: 2px dashed var(--line);
 		border-radius: var(--radius);
 		padding: 8px;
+	}
+	.tray-handle {
+		display: none;
+	}
+	/* Desktop: the items to rank sit beside the tiers and stay on screen */
+	@media (min-width: 901px) {
+		.board-layout {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) 360px;
+			gap: 16px;
+			align-items: start;
+		}
+		.pool-wrap {
+			position: sticky;
+			top: 80px;
+			display: flex;
+			flex-direction: column;
+			max-height: calc(100vh - 96px - var(--save-bar-h, 0px));
+			margin-top: 0;
+			padding: 12px;
+			border-radius: var(--radius);
+			background: var(--surface);
+			box-sizing: border-box;
+		}
+		/* Always 4 across, whatever the scrollbar takes */
+		.pool {
+			flex: 1 1 auto;
+			min-height: 120px;
+			overflow-y: auto;
+			border: none;
+			padding: 0;
+		}
+		.pool .editor-tile {
+			flex: 0 0 calc((100% - 12px) / 4);
+			width: auto;
+			height: auto;
+			aspect-ratio: 1;
+		}
+		.pool .place-here {
+			flex: 1 1 100%;
+			width: auto;
+		}
+	}
+	/* Phones and tablets: a tray docked at the bottom, above the save bar */
+	@media (max-width: 900px) {
+		.pool-wrap {
+			position: sticky;
+			bottom: var(--save-bar-h, 0px);
+			z-index: 4;
+			margin: 16px calc(50% - 50vw) 0;
+			padding: 4px calc(50vw - 50%) 10px;
+			border-top: 1px solid var(--line);
+			border-radius: 16px 16px 0 0;
+			background: var(--surface-deep);
+			box-shadow: 0 -12px 30px rgb(0 0 0 / 0.35);
+		}
+		.tray-handle {
+			display: block;
+			width: 100%;
+			height: 22px;
+			padding: 0;
+			border: none;
+			background: transparent;
+			cursor: ns-resize;
+			touch-action: none;
+		}
+		.tray-handle::before {
+			content: "";
+			display: block;
+			width: 40px;
+			height: 4px;
+			margin: 0 auto;
+			border-radius: 2px;
+			background: var(--ink-soft);
+			opacity: 0.5;
+		}
+		.pool {
+			/* Two rows of items to start with */
+			height: var(--tray-h, calc(2 * 80px + 4px));
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			align-content: flex-start;
+			border: none;
+			padding: 0;
+		}
 	}
 	.all-done {
 		margin: auto;
@@ -848,6 +1049,9 @@
 		}
 		.place-here {
 			height: 64px;
+		}
+		.pool {
+			height: var(--tray-h, calc(2 * 64px + 4px));
 		}
 	}
 </style>

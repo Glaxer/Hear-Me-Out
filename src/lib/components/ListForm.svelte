@@ -65,6 +65,8 @@
 
 	let submitting = $state(false);
 	let formEl = $state<HTMLFormElement>();
+	/** The tier list's items-to-rank tray docks just above the save bar. */
+	let saveBarHeight = $state(0);
 
 	// The form owns these after the first render
 	let currentTiers = $state<Tier[]>(untrack(() => tiers));
@@ -139,6 +141,7 @@
 	method="POST"
 	{id}
 	bind:this={formEl}
+	style:--save-bar-h="{saveBarHeight}px"
 	use:enhance={() => {
 		submitting = true;
 		return async ({ result, update }) => {
@@ -190,7 +193,7 @@
 		ontemplatetiers={() => (currentBase = templateTiers)}
 	/>
 
-	<div class="save-bar">
+	<div class="save-bar" bind:offsetHeight={saveBarHeight}>
 		<p class="muted guest-note">
 			{left
 				? `${left} ${left === 1 ? "item" : "items"} left to rank`
@@ -241,6 +244,20 @@
 	@media (max-width: 640px) {
 		.meta-fields {
 			grid-template-columns: 1fr;
+		}
+	}
+	/* Phones: the tray already shows what's left, and the login popup explains
+	   saving, so the button gets the whole bar */
+	@media (max-width: 560px) {
+		.guest-note {
+			display: none;
+		}
+		.save-actions {
+			flex: 1 1 100%;
+			margin-left: 0;
+		}
+		.save-actions .btn {
+			flex: 1;
 		}
 	}
 </style>
