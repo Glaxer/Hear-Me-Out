@@ -35,7 +35,7 @@ export interface Verdict {
 	placements: Placements;
 	stats: Record<string, ItemStats>;
 	listCount: number;
-	/** Up to three item ids people disagree about most, most divisive first. */
+	/** Up to five item ids people disagree about most, most divisive first. */
 	divisive: string[];
 }
 
@@ -114,7 +114,7 @@ export function computeVerdict(
 				stats[id].spread >= DIVISIVE_MIN_SPREAD
 		)
 		.sort((a, b) => stats[b].spread - stats[a].spread)
-		.slice(0, 3);
+		.slice(0, 5);
 
 	return {
 		tiers: templateTiers,
@@ -126,13 +126,14 @@ export function computeVerdict(
 }
 
 /**
- * The (up to) three items where `list` differs most from everyone else's rankings.
+ * The (up to) `limit` items where `list` differs most from everyone else's rankings.
  * `others` should not include `list` itself.
  */
 export function computeHotTakes(
 	list: RankingInput,
 	others: RankingInput[],
-	templateTiers: Tier[]
+	templateTiers: Tier[],
+	limit = 3
 ): HotTake[] {
 	const takes: HotTake[] = [];
 
@@ -158,5 +159,7 @@ export function computeHotTakes(
 		}
 	}
 
-	return takes.sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).slice(0, 3);
+	return takes
+		.sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))
+		.slice(0, limit);
 }

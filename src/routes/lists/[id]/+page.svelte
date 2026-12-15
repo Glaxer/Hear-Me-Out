@@ -54,6 +54,14 @@
 	const isKoth = $derived(data.template.format === "koth");
 	const listNoun = $derived(formatNoun(data.template.format));
 	const isQuickOwner = $derived(isOwner && !!data.template.is_quick);
+	// Tier lists: the hottest takes sit in a slim column; without any, the board gets the full width
+	const showTakes = $derived(
+		!isBracket &&
+			!isBlind &&
+			!isKoth &&
+			(data.hotTakesState === "locked" ||
+				(data.hotTakesState === "ready" && !!data.hotTakes?.length))
+	);
 	let makingTemplate = $state(false);
 	let replayDialog = $state<ReturnType<typeof ReplayDialog>>();
 
@@ -90,6 +98,9 @@
 		const id = isBracket && data.list.picks ? champion(data.list.picks) : null;
 		return id ? (data.items.find((i) => i.id === id) ?? null) : null;
 	});
+	const hasSide = $derived(
+		(isBracket && !!championItem) || !!kothRun || showTakes || isQuickOwner
+	);
 	let screenRound = $state(0);
 
 	/** The champion's road: who it beat in which round. */
@@ -133,7 +144,7 @@
 			? {
 					heading: `${author}’s hottest takes`,
 					who: author,
-					rows: data.hotTakes.flatMap((take) => {
+					rows: data.hotTakes.slice(0, 3).flatMap((take) => {
 						const item = data.items.find((i) => i.id === take.itemId);
 						return item
 							? [
@@ -168,16 +179,19 @@
 <header class="band band-top head-band">
 	<div class="head">
 		<div>
-			<!-- Everything on one line if it fits; if not, all but the template link moves down -->
+			<a
+				class="back-pill"
+				href="/templates/{data.template.id}"
+				title={data.template.title}
+				><span class="arrow" aria-hidden="true">←</span><span class="label"
+					>Back to {data.template.title}</span
+				></a
+			>
+			<h1>{data.list.title}</h1>
+			<!-- Everything on one line if it fits; if not, the rest moves down -->
 			<div class="crumbs-clip">
 				<p class="muted crumbs">
 					<span class="seg"
-						><a
-							class="back-link"
-							href="/templates/{data.template.id}"
-							title={data.template.title}>← {data.template.title}</a
-						></span
-					><span class="seg"
 						><Avatar
 							name={data.list.profiles?.username}
 							path={data.list.profiles?.avatar_path}
@@ -190,7 +204,6 @@
 					>
 				</p>
 			</div>
-			<h1>{data.list.title}</h1>
 		</div>
 		<div class="row">
 			<ExportImage
@@ -214,6 +227,30 @@
 					loggedIn={!!data.user}
 					variant="small"
 				/>
+			{/if}
+			{#if !isOwner}
+				{#if data.own && (isBlind || isKoth)}
+					<button
+						class="btn btn-small"
+						type="button"
+						onclick={() => replayDialog?.open()}
+						>{isKoth ? "Play again" : "Try it again"}</button
+					>
+				{:else if data.own}
+					<a class="btn btn-small" href="/lists/{data.own.id}"
+						>{isBracket ? "See my bracket" : "See my ranking"}</a
+					>
+				{:else}
+					<a class="btn btn-small" href="/templates/{data.template.id}/rank"
+						>{isBracket
+							? "Fill out my bracket"
+							: isBlind
+								? "Try it blind"
+								: isKoth
+									? "Play king of the hill"
+									: "Make my ranking"}</a
+					>
+				{/if}
 			{/if}
 			{#if isOwner}
 				<a class="btn btn-secondary btn-small" href="/lists/{data.list.id}/edit"
@@ -314,7 +351,11 @@
 	{/if}
 {/snippet}
 
-<div class="layout" class:wide={isBlind}>
+<div
+	class="layout"
+	class:wide={!hasSide}
+	class:slim-side={hasSide && !isBracket && !isKoth}
+>
 	<div class="main">
 		{#if isBracket && data.template.bracket_seed}
 			<!-- Like the finished bracket: the bracket here, the champion beside it
@@ -414,112 +455,65 @@
 		<p class="muted tip">Click an item to see its picture in full size.</p>
 	</div>
 
-	<aside class="side">
-		{#if isBracket && championItem}{@render championCard(
-				championItem,
-				"desk-only"
-			)}{/if}
-		{#if kothRun}
-			<div class="desk-only">
-				<KothView
-					run={kothRun}
-					items={data.items}
-					label="{data.isOwner ? 'Your' : `${author}’s`} king of the hill"
-					{itemHref}
-				/>
-			</div>
-		{/if}
-		{#if !isBracket && !isBlind && !isKoth}
-			<HotTakes
-				status={data.hotTakesState}
-				takes={data.hotTakes}
-				items={data.items}
-				whose={data.list.profiles?.username ?? "this person"}
-				isOwner={data.isOwner}
-				rankHref="/templates/{data.template.id}/rank"
-			/>
-		{/if}
-
-		{#if isQuickOwner}
-			<section class="from make" aria-labelledby="make-title">
-				<span class="from-label">Quick {listNoun}</span>
-				{@render strip()}
-				<div>
-					<strong class="make-title" id="make-title">Let others rank it</strong>
-					<p class="muted small make-text">
-						Turn it into a public template. It shows up in browse, and your {noun}
-						becomes its first one.
-					</p>
+	{#if hasSide}<aside class="side">
+			{#if isBracket && championItem}{@render championCard(
+					championItem,
+					"desk-only"
+				)}{/if}
+			{#if kothRun}
+				<div class="desk-only">
+					<KothView
+						run={kothRun}
+						items={data.items}
+						label="{data.isOwner ? 'Your' : `${author}’s`} king of the hill"
+						{itemHref}
+					/>
 				</div>
-				<form
-					method="POST"
-					action="?/makeTemplate"
-					use:enhance={() => {
-						makingTemplate = true;
-						return async ({ result, update }) => {
-							toastFailure(result);
-							await update();
-							makingTemplate = false;
-						};
-					}}
-				>
-					<button class="btn make-btn" type="submit" disabled={makingTemplate}
-						>{makingTemplate ? "One moment…" : "Make it a template"}</button
-					>
-				</form>
-			</section>
-		{:else}
-			<section class="from" aria-labelledby="from-title">
-				<span class="from-label" id="from-title">Ranked from</span>
-				<a class="from-link" href="/templates/{data.template.id}">
+			{/if}
+			{#if showTakes}
+				<HotTakes
+					status={data.hotTakesState}
+					takes={data.hotTakes}
+					items={data.items}
+					whose={data.list.profiles?.username ?? "this person"}
+					isOwner={data.isOwner}
+					rankHref="/templates/{data.template.id}/rank"
+					slim
+				/>
+			{/if}
+
+			{#if isQuickOwner}
+				<section class="from make" aria-labelledby="make-title">
+					<span class="from-label">Quick {listNoun}</span>
 					{@render strip()}
-					<strong>{data.template.title}</strong>
-					<span class="muted small"
-						>{data.items.length} items · {data.rankingCount}
-						{isBracket
-							? data.rankingCount === 1
-								? "bracket"
-								: "brackets"
-							: isKoth
-								? data.rankingCount === 1
-									? "run"
-									: "runs"
-								: data.rankingCount === 1
-									? "ranking"
-									: "rankings"}</span
+					<div>
+						<strong class="make-title" id="make-title"
+							>Let others rank it</strong
+						>
+						<p class="muted small make-text">
+							Turn it into a public template. It shows up in browse, and your {noun}
+							becomes its first one.
+						</p>
+					</div>
+					<form
+						method="POST"
+						action="?/makeTemplate"
+						use:enhance={() => {
+							makingTemplate = true;
+							return async ({ result, update }) => {
+								toastFailure(result);
+								await update();
+								makingTemplate = false;
+							};
+						}}
 					>
-				</a>
-				{#if data.own && (isBlind || isKoth)}
-					<button class="btn" type="button" onclick={() => replayDialog?.open()}
-						>{isKoth ? "Play again" : "Try it again"}</button
-					>
-				{:else if data.own && data.own.id !== data.list.id}
-					<a class="btn" href="/lists/{data.own.id}"
-						>{isBracket ? "See my bracket" : "See my ranking"}</a
-					>
-				{:else if !data.own}
-					<a class="btn" href="/templates/{data.template.id}/rank"
-						>{isBracket
-							? "Fill out my bracket"
-							: isBlind
-								? "Try it blind"
-								: isKoth
-									? "Play it myself"
-									: "Make my ranking"}</a
-					>
-				{/if}
-				<a class="see-all" href="/templates/{data.template.id}"
-					>{isBracket
-						? "See all brackets"
-						: isBlind
-							? "See all blind rankings"
-							: isKoth
-								? "See all runs"
-								: "See all rankings"}</a
-				>
-			</section>
-		{/if}
-	</aside>
+						<button class="btn make-btn" type="submit" disabled={makingTemplate}
+							>{makingTemplate ? "One moment…" : "Make it a template"}</button
+						>
+					</form>
+				</section>
+			{/if}
+		</aside>{/if}
 	{#snippet strip()}
 		<span class="strip" aria-hidden="true">
 			{#each data.items.slice(0, 4) as item (item.id)}
@@ -594,17 +588,12 @@
 		margin-right: -6px;
 		text-align: center;
 	}
-	.back-link,
 	.who {
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		color: var(--ink);
-	}
-	.back-link {
-		font-weight: 600;
-		text-decoration: underline;
 	}
 	.nowrap {
 		flex: none;
@@ -738,6 +727,19 @@
 	.layout.wide .side {
 		grid-template-columns: minmax(0, 340px);
 	}
+	.layout.slim-side {
+		grid-template-columns: minmax(0, 1fr) 216px;
+	}
+	.slim-side .side {
+		position: sticky;
+		top: 16px;
+	}
+	.head .back-pill {
+		margin-bottom: 10px;
+	}
+	.head h1 {
+		margin-bottom: 6px;
+	}
 	.main {
 		min-width: 0;
 	}
@@ -770,15 +772,6 @@
 		font-size: 0.8125rem;
 		font-weight: 600;
 	}
-	.from-link {
-		display: grid;
-		gap: 2px;
-		text-decoration: none;
-	}
-	.from-link strong {
-		margin-top: 8px;
-		font-size: 1.0625rem;
-	}
 	.strip {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -806,11 +799,6 @@
 		object-fit: cover;
 	}
 	.small {
-		font-size: 0.875rem;
-	}
-	.see-all {
-		justify-self: center;
-		color: var(--ink-soft);
 		font-size: 0.875rem;
 	}
 	.phone-only,

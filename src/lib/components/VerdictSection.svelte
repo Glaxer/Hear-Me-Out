@@ -83,7 +83,7 @@
 					placements: verdict.placements,
 					items,
 					link: `${page.url.host}/templates/${templateId}`,
-					divisive: verdict.divisive.flatMap((id) => {
+					divisive: verdict.divisive.slice(0, 3).flatMap((id) => {
 						const item = byId.get(id);
 						return item
 							? [
@@ -233,7 +233,7 @@
 			{#if verdict.divisive.length}
 				<div class="card divisive">
 					<h3>🔥 Most divisive</h3>
-					<p class="muted">The items people disagree about most.</p>
+					<p class="muted">What people disagree about most.</p>
 					<ul>
 						{#each verdict.divisive as id (id)}
 							{@const item = byId.get(id)}
@@ -246,11 +246,12 @@
 									>
 										<span class="item-tile small"><ItemTile {item} /></span>
 										<span class="divisive-text">
-											<strong>{item.label}</strong>
-											<span class="muted">{splitSummary(id)}</span>
+											<strong title={item.label}>{item.label}</strong>
+											<span class="muted split">{splitSummary(id)}</span>
 											<StackedVotes
 												tiers={verdict.tiers}
 												distribution={verdict.stats[id].distribution}
+												height={12}
 											/>
 										</span>
 									</button>
@@ -389,37 +390,47 @@
 
 	.verdict-body.with-side {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 340px;
+		grid-template-columns: minmax(0, 1fr) 260px;
 		gap: 16px;
 		align-items: start;
 	}
 	.verdict-main {
 		min-width: 0;
 	}
+	/* Most divisive */
+	.divisive {
+		position: sticky;
+		top: 16px;
+		margin: 0;
+		padding: 14px;
+	}
+	.divisive h3 {
+		font-size: 1rem;
+	}
+	.divisive > p {
+		margin: 0 0 8px;
+		font-size: 0.8125rem;
+	}
 	@media (max-width: 900px) {
 		.verdict-body.with-side {
 			grid-template-columns: minmax(0, 1fr);
 		}
-	}
-	/* Most divisive */
-	.divisive {
-		margin: 0;
-	}
-	.divisive > p {
-		margin: 0 0 10px;
+		.divisive {
+			position: static;
+		}
 	}
 	.divisive ul {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 8px;
+		gap: 4px;
 	}
 	.divisive-row {
 		width: 100%;
 		display: grid;
-		grid-template-columns: 56px 1fr;
-		gap: 12px;
+		grid-template-columns: 44px minmax(0, 1fr);
+		gap: 10px;
 		align-items: center;
 		padding: 6px;
 		border: none;
@@ -434,8 +445,8 @@
 		background: var(--surface-2);
 	}
 	.item-tile.small {
-		width: 56px;
-		height: 56px;
+		width: 44px;
+		height: 44px;
 		font-size: 0.625rem;
 	}
 	.item-tile.small :global(.item-caption) {
@@ -443,7 +454,30 @@
 	}
 	.divisive-text {
 		display: grid;
-		gap: 4px;
+		gap: 6px;
+		min-width: 0;
+	}
+	.divisive-text strong {
+		overflow: hidden;
+		font-size: 0.875rem;
+		line-height: 1.3;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* The bar shows the split on hover; phones can't hover, so they keep the text */
+	.split {
+		font-size: 0.8125rem;
+		line-height: 1.35;
+	}
+	@media (min-width: 901px) {
+		.split {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 
 	@media (max-width: 640px) {

@@ -334,6 +334,47 @@ img {
 	padding: 6px 14px;
 	font-size: 0.875rem;
 }
+/* "← Back to …": the way back to a ranking's template, on every ranking page */
+.back-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	max-width: 100%;
+	min-height: 36px;
+	padding: 6px 16px 6px 14px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--bg);
+	color: var(--ink);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		background-color 0.12s ease,
+		border-color 0.12s ease;
+}
+.back-pill:hover {
+	background: var(--surface-2);
+	border-color: var(--ink-soft);
+}
+.back-pill:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.back-pill .arrow {
+	flex: none;
+	font-weight: 400;
+}
+.back-pill .label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .btn-danger {
 	background: transparent;
 	border-color: var(--surface-3);
