@@ -869,12 +869,23 @@
 			background: var(--surface);
 			box-sizing: border-box;
 		}
+		/* Always 4 across, whatever the scrollbar takes */
 		.pool {
 			flex: 1 1 auto;
 			min-height: 120px;
 			overflow-y: auto;
 			border: none;
 			padding: 0;
+		}
+		.pool .editor-tile {
+			flex: 0 0 calc((100% - 12px) / 4);
+			width: auto;
+			height: auto;
+			aspect-ratio: 1;
+		}
+		.pool .place-here {
+			flex: 1 1 100%;
+			width: auto;
 		}
 	}
 	/* Phones and tablets: a tray docked at the bottom, above the save bar */
