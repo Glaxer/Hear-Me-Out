@@ -30,7 +30,8 @@
 		guest = false,
 		autoSubmit = false,
 		templateTiers = null,
-		baseTiers = null
+		baseTiers = null,
+		unrankableLabel = null
 	}: {
 		items: TemplateItem[];
 		tiers: Tier[];
@@ -61,6 +62,8 @@
 		templateTiers?: Tier[] | null;
 		/** The template's tiers when the draft started; when they differ, the ranking can take the new ones. */
 		baseTiers?: Tier[] | null;
+		/** The template's name for the row of items you can't rank. */
+		unrankableLabel?: string | null;
 	} = $props();
 
 	let submitting = $state(false);
@@ -191,6 +194,7 @@
 		{templateTiers}
 		outdated={tiersOutdated}
 		ontemplatetiers={() => (currentBase = templateTiers)}
+		{unrankableLabel}
 	/>
 
 	<div class="save-bar" bind:offsetHeight={saveBarHeight}>

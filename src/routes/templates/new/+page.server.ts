@@ -102,6 +102,7 @@ export const actions: Actions = {
 			format,
 			bracketOrder,
 			tiers,
+			unrankableLabel,
 			items
 		} = result.value;
 
@@ -129,7 +130,8 @@ export const actions: Actions = {
 				visibility,
 				format,
 				bracket_order: bracketOrder,
-				default_tiers: tiers
+				default_tiers: tiers,
+				unrankable_label: unrankableLabel
 			})
 			.select("id")
 			.single();

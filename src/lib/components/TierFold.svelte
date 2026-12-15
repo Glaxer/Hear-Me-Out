@@ -1,13 +1,31 @@
 <script lang="ts">
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
+	import EyeOff from "@lucide/svelte/icons/eye-off";
+	import Pencil from "@lucide/svelte/icons/pencil";
 	import TierControls from "./TierControls.svelte";
+	import { MAX_UNRANKABLE_LABEL } from "$lib/tiers";
 	import type { Tier } from "$lib/types";
 
 	/**
 	 * The tiers of a form. On narrow screens they fold into one row of chips with "Edit", so
 	 * the items below are reached without scrolling past every tier.
 	 */
-	let { tiers = $bindable(), hint }: { tiers: Tier[]; hint: string } = $props();
+	let {
+		tiers = $bindable(),
+		hint,
+		unrankableLabel = $bindable()
+	}: {
+		tiers: Tier[];
+		hint: string;
+		/** Tier lists: the name of the row for items people can't rank (left out: no row). */
+		unrankableLabel?: string;
+	} = $props();
+
+	/** A "Haven't seen" tier becomes the row's name instead. */
+	function useRow(tier: Tier) {
+		tiers = tiers.filter((t) => t.id !== tier.id);
+		unrankableLabel = tier.label;
+	}
 	let open = $state(false);
 	const bodyId = $props.id();
 </script>
@@ -25,7 +43,9 @@
 			{#each tiers as tier (tier.id)}<span
 					class="chip-tier"
 					style:background={tier.color}>{tier.label}</span
-				>{/each}
+				>{/each}{#if unrankableLabel !== undefined}<span
+					class="chip-tier chip-unrankable">{unrankableLabel}</span
+				>{/if}
 		</span>
 		<span class="edit"
 			>{open ? "Done" : "Edit"}<span class="visually-hidden"> tiers</span>
@@ -34,7 +54,33 @@
 	</button>
 	<div class="body" id={bodyId}>
 		<small>{hint}</small>
-		<TierControls bind:tiers />
+		<TierControls
+			bind:tiers
+			onunrankable={unrankableLabel !== undefined ? useRow : undefined}
+		/>
+		{#if unrankableLabel !== undefined}
+			<div class="unrankable">
+				<span class="unrankable-icon" aria-hidden="true"
+					><EyeOff size={18} /></span
+				>
+				<label class="unrankable-name">
+					<span class="visually-hidden"
+						>Name of the row for items people can’t rank</span
+					>
+					<input
+						type="text"
+						bind:value={unrankableLabel}
+						maxlength={MAX_UNRANKABLE_LABEL}
+						placeholder="Unrankable"
+					/>
+					<Pencil size={14} aria-hidden="true" />
+				</label>
+			</div>
+			<small
+				>For items people can’t rank. They don’t count in the verdict. Rename it
+				to fit, e.g. “Haven’t seen”.</small
+			>
+		{/if}
 	</div>
 </fieldset>
 
@@ -57,6 +103,49 @@
 	.body {
 		display: grid;
 		gap: 6px;
+	}
+	.unrankable {
+		display: grid;
+		grid-template-columns: 40px 1fr;
+		gap: 6px;
+		align-items: center;
+		margin-top: 10px;
+		padding-top: 12px;
+		border-top: 1px solid var(--line);
+	}
+	.unrankable-icon {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		box-sizing: border-box;
+		border: 2px dashed var(--surface-3);
+		border-radius: var(--radius-small);
+		color: var(--ink-soft);
+	}
+	.unrankable-name {
+		position: relative;
+		display: block;
+		margin-right: 114px;
+	}
+	.unrankable-name input {
+		width: 100%;
+		box-sizing: border-box;
+		padding-right: 32px;
+		border-style: dashed;
+	}
+	.unrankable-name :global(svg) {
+		position: absolute;
+		top: 50%;
+		right: 12px;
+		transform: translateY(-50%);
+		color: var(--ink-soft);
+		pointer-events: none;
+	}
+	.chip-tier.chip-unrankable {
+		border: 1px dashed var(--ink-soft);
+		background: transparent;
+		color: var(--ink-soft);
 	}
 	.toggle {
 		display: none;

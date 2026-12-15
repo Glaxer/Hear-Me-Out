@@ -48,7 +48,8 @@ export const actions: Actions = {
 
 		const result = readTemplateForm(form, user.id);
 		if (!result.ok) return fail(400, { error: result.error });
-		const { title, tiers, items, format, bracketOrder } = result.value;
+		const { title, tiers, unrankableLabel, items, format, bracketOrder } =
+			result.value;
 		const blocked = await blockedItemPictures(
 			locals.supabase,
 			IMAGE_BUCKET,
@@ -131,7 +132,8 @@ export const actions: Actions = {
 				is_quick: !makeTemplate,
 				format,
 				bracket_order: bracketOrder,
-				default_tiers: tiers
+				default_tiers: tiers,
+				unrankable_label: unrankableLabel
 			})
 			.select("id")
 			.single();

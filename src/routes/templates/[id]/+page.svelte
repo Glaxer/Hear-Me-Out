@@ -353,6 +353,7 @@
 		templateTitle={data.template.title}
 		loggedIn={!!data.user}
 		peeking={data.peeking}
+		unrankableLabel={data.template.unrankable_label}
 	/>
 {/if}
 

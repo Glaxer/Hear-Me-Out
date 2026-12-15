@@ -258,6 +258,7 @@
 			tiers={draft?.tiers ?? data.template.default_tiers}
 			placements={draft?.placements ?? {}}
 			templateTiers={data.template.default_tiers}
+			unrankableLabel={data.template.unrankable_label}
 			baseTiers={draft ? (draft.templateTiers ?? draft.tiers) : null}
 			bind:title
 			bind:visibility

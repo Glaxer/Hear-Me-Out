@@ -1,3 +1,4 @@
+import { UNRANKABLE } from "./tiers";
 import type { Placements, Tier } from "./types";
 
 /** The verdict only appears once this many rankings count. */
@@ -37,6 +38,8 @@ export interface Verdict {
 	listCount: number;
 	/** Up to five item ids people disagree about most, most divisive first. */
 	divisive: string[];
+	/** How many people put each item in the "can't rank" row. */
+	unrankable: Record<string, number>;
 }
 
 export interface HotTake {
@@ -78,6 +81,10 @@ export function computeVerdict(
 ): Verdict {
 	const n = templateTiers.length;
 	const stats: Record<string, ItemStats> = {};
+	const unrankable: Record<string, number> = {};
+	for (const list of lists)
+		for (const id of list.placements[UNRANKABLE] ?? [])
+			unrankable[id] = (unrankable[id] ?? 0) + 1;
 
 	for (const itemId of itemIds) {
 		const scores = lists
@@ -100,12 +107,19 @@ export function computeVerdict(
 		};
 	}
 
+	// Most people couldn't rank it: it goes in the verdict's own "can't rank" row
+	const mostlyUnrankable = (id: string) =>
+		(unrankable[id] ?? 0) > (stats[id]?.votes ?? 0);
+
 	const placements: Placements = {};
 	templateTiers.forEach((tier, i) => {
 		placements[tier.id] = Object.keys(stats)
-			.filter((id) => stats[id].tierIndex === i)
+			.filter((id) => stats[id].tierIndex === i && !mostlyUnrankable(id))
 			.sort((a, b) => stats[b].average - stats[a].average);
 	});
+	placements[UNRANKABLE] = itemIds
+		.filter(mostlyUnrankable)
+		.sort((a, b) => unrankable[b] - unrankable[a]);
 
 	const divisive = Object.keys(stats)
 		.filter(
@@ -121,7 +135,8 @@ export function computeVerdict(
 		placements,
 		stats,
 		listCount: lists.length,
-		divisive
+		divisive,
+		unrankable
 	};
 }
 
