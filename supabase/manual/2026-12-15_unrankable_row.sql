@@ -5,7 +5,8 @@ alter table public.templates
   add column if not exists unrankable_label text not null default 'Unrankable'
   check (char_length(unrankable_label) between 1 and 40);
 
--- The Marvel template had a "Haven't seen" tier: its items move to the new row, the
+-- The Marvel template (and DCEU & DCU, 8708bb98-52cc-4d84-8d8e-9c6b9443be96, run
+-- the same way) had a "Haven't seen" tier: its items move to the new row, the
 -- tier goes away and the row takes its name. updated_at is left alone, so the
 -- rankings don't show as "edited" today.
 begin;
