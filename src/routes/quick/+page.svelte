@@ -129,6 +129,8 @@
 	let boardKey = $state(0);
 
 	let formEl = $state<HTMLFormElement>();
+	/** The tier list's items-to-rank tray docks just above the save bar. */
+	let saveBarHeight = $state(0);
 	let submitting = $state(false);
 	let status = $state<string | null>(null);
 	let templateBtn = $state<HTMLButtonElement>();
@@ -689,6 +691,7 @@
 			id="quick-form"
 			method="POST"
 			bind:this={formEl}
+			style:--save-bar-h="{saveBarHeight}px"
 			use:enhance={async ({ formData, cancel, submitter }) => {
 				if (isBracket && !bracketDone) {
 					showError("Pick a winner in every match first.");
@@ -811,7 +814,7 @@
 				{/key}
 			{/if}
 
-			<div class="save-bar">
+			<div class="save-bar" bind:offsetHeight={saveBarHeight}>
 				{#if !data.user}
 					<p class="muted note">
 						Log in or sign up to save it or make it a template. Your
