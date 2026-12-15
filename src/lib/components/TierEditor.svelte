@@ -360,6 +360,7 @@
 	function startTouchDrag() {
 		if (!pending) return;
 		touchDragging = true;
+		leftTray = false;
 		draggingId = pending.id;
 		selectedId = null;
 		ghost = { id: pending.id, x: pending.x, y: pending.y };
@@ -410,19 +411,27 @@
 		);
 	}
 
-	/** Scrolls the page while the finger is near the top edge, or near the bottom edge or the tray's top. */
+	/** Set once the finger has been above the tray, so lifting an item out of it doesn't scroll. */
+	let leftTray = false;
+	const TRAY_EDGE = 36; // px into the tray's top where dragging scrolls the page down
+
+	/**
+	 * Scrolls the page while the finger is near the top edge, or near the bottom edge.
+	 * With the tray, scrolling down happens inside the tray's top strip, and only after
+	 * the finger has been up among the tiers, so the tier right above it stays reachable.
+	 */
 	function autoScroll() {
 		if (!touchDragging || !pending) return;
 		const { y } = pending;
-		const bottom = isTray()
-			? poolWrap!.getBoundingClientRect().top
-			: window.innerHeight;
-		const speed =
-			y < EDGE
-				? -Math.ceil((EDGE - y) / 6)
-				: y > bottom - EDGE && y < bottom
-					? Math.ceil((y - (bottom - EDGE)) / 6)
-					: 0;
+		let speed = 0;
+		if (y < EDGE) speed = -Math.ceil((EDGE - y) / 6);
+		else if (isTray()) {
+			const top = poolWrap!.getBoundingClientRect().top;
+			if (y < top) leftTray = true;
+			else if (leftTray && y < top + TRAY_EDGE)
+				speed = Math.ceil((y - top + 12) / 4);
+		} else if (y > window.innerHeight - EDGE)
+			speed = Math.ceil((y - (window.innerHeight - EDGE)) / 6);
 		if (speed) {
 			window.scrollBy(0, speed);
 			updateTouchDrop();
