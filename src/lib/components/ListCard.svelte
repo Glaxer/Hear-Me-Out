@@ -109,6 +109,7 @@
 <style>
 	.list-card {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		align-content: start;
 		gap: 10px;
 		min-width: 0;
@@ -124,6 +125,8 @@
 	.preview {
 		display: block;
 		height: 84px;
+		min-width: 0;
+		overflow: hidden;
 	}
 	.pic {
 		position: relative;
@@ -149,8 +152,8 @@
 		overflow: hidden;
 	}
 	.pic.small {
-		width: 26px;
-		height: 26px;
+		width: 100%;
+		aspect-ratio: 1;
 		border-radius: 5px;
 	}
 	.pic.big {
@@ -169,8 +172,11 @@
 		display: grid;
 		gap: 3px;
 	}
+	/* Pictures shrink to fit narrow cards instead of running past the edge */
 	.tier-row {
-		display: flex;
+		display: grid;
+		grid-template-columns: 26px repeat(5, minmax(0, 26px));
+		align-items: center;
 		gap: 3px;
 	}
 	.label {
@@ -186,6 +192,7 @@
 	}
 	.champion {
 		display: flex;
+		min-width: 0;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
