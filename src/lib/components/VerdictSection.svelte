@@ -83,7 +83,7 @@
 					placements: verdict.placements,
 					items,
 					link: `${page.url.host}/templates/${templateId}`,
-					divisive: verdict.divisive.flatMap((id) => {
+					divisive: verdict.divisive.slice(0, 3).flatMap((id) => {
 						const item = byId.get(id);
 						return item
 							? [

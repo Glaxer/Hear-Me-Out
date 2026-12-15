@@ -35,7 +35,7 @@ export interface Verdict {
 	placements: Placements;
 	stats: Record<string, ItemStats>;
 	listCount: number;
-	/** Up to three item ids people disagree about most, most divisive first. */
+	/** Up to five item ids people disagree about most, most divisive first. */
 	divisive: string[];
 }
 
@@ -114,7 +114,7 @@ export function computeVerdict(
 				stats[id].spread >= DIVISIVE_MIN_SPREAD
 		)
 		.sort((a, b) => stats[b].spread - stats[a].spread)
-		.slice(0, 3);
+		.slice(0, 5);
 
 	return {
 		tiers: templateTiers,
