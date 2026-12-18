@@ -728,12 +728,15 @@
 	.layout.wide .side {
 		grid-template-columns: minmax(0, 340px);
 	}
-	.layout.slim-side {
-		grid-template-columns: minmax(0, 1fr) 216px;
-	}
-	.slim-side .side {
-		position: sticky;
-		top: 16px;
+	/* Desktop only: on phones the hottest takes go under the board */
+	@media (min-width: 901px) {
+		.layout.slim-side {
+			grid-template-columns: minmax(0, 1fr) 216px;
+		}
+		.slim-side .side {
+			position: sticky;
+			top: 16px;
+		}
 	}
 	.head .back-pill {
 		margin-bottom: 10px;
