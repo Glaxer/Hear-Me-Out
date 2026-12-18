@@ -211,11 +211,13 @@
 		min-width: 40px;
 	}
 	.badge {
-		display: grid;
-		place-items: center;
+		display: block;
 		min-width: 24px;
 		height: 24px;
+		box-sizing: border-box;
 		padding: 0 5px;
+		line-height: 24px;
+		text-align: center;
 		border-radius: 6px;
 		font-size: 0.75rem;
 		font-weight: 800;
@@ -273,8 +275,11 @@
 		flex-wrap: wrap;
 		gap: 4px 5px;
 	}
+	/* The whole tier name fits whenever there's room; very long ones end in "…" */
 	.slim-tiers .badge {
+		max-width: 100%;
 		height: 20px;
+		line-height: 20px;
 		font-size: 0.6875rem;
 	}
 	.who {
